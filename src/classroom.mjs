@@ -100,6 +100,29 @@ function hud(){
 }
 back.onclick=()=>{if(['idle','door'].includes(mode))map()}
 $('#leave').onclick=()=>{if(mode==='map'&&game.state().canExit){game.exit();end()}}
+const intro=$('#prologue'),nextScene=$('#nextScene')
+const scenes=[
+ ['23:52　본관 복도','불이 꺼진 교실에서 아이가 소리쳤다.','“선생님, 저 여기 있어요!”'],
+ ['23:53　교실 앞','문고리를 잡는 순간, 뒤에서 같은 목소리가 들렸다.','“선생님… 저 방금 구해 주셨잖아요.”']
+]
+let sceneIndex=0
+function showTitle(){
+ intro.hidden=true
+ cover.hidden=false
+ if(!$('#enter').disabled)$('#enter').focus({preventScroll:true})
+}
+if(practice)intro.hidden=true
+$('#skip').onclick=showTitle
+nextScene.onclick=()=>{
+ if(sceneIndex===scenes.length)return showTitle()
+ const [place,line,voice]=scenes[sceneIndex++]
+ intro.dataset.scene=sceneIndex
+ intro.querySelector('time').textContent=place
+ const text=intro.querySelector('p')
+ text.replaceChildren(line,document.createElement('br'),voice)
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)text.animate([{opacity:0},{opacity:1}],{duration:550})
+ if(sceneIndex===scenes.length){nextScene.textContent='오늘 밤';$('#skip').hidden=true}
+}
 $('#enter').onclick=begin
 $('#home').onclick=()=>{cleanup();result.hidden=true;cover.hidden=false;set('title')}
 function reset(){

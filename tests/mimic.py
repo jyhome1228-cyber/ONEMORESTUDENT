@@ -24,7 +24,7 @@ def check(case):
             if os.getenv("QA_CAPTURE"):t.screenshot(path=f"/tmp/{tag}{mobile}.png")
         def view(name):
             t.wait_for_selector(f'#board[data-view="{name}"]')
-        wait('title');snap('cover')
+        wait('title');snap('opening');go('#nextScene');go('#nextScene');t.wait_for_timeout(600);snap('last');go('#nextScene');snap('cover')
         go('#startAudio');go('#enter');view('plan');t.wait_for_timeout(520);snap('plan')
         go('#wing0');view('hall');snap('hall')
         go('#rooms button:has-text("102호")');go('#open');wait('idle')

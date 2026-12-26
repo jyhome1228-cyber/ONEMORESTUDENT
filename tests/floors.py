@@ -28,6 +28,7 @@ def check(case):
         import json,subprocess
         cases=json.loads(subprocess.check_output(['node','tests/floors.mjs']))
         t.emulate_media(reduced_motion="reduce")
+        go('#skip')
         for j,(zone,seed,name,hint,pattern) in enumerate(cases):
             t.evaluate('''seed=>{let x=seed;Math.random=()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296)}''',seed)
             go('#enter' if not j else '#again');view('plan')
@@ -52,3 +53,4 @@ def check(case):
         b.close()
 if __name__=='__main__':
     for m in [False,True]:check(m)
+

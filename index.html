@@ -65,23 +65,26 @@ main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
  @keyframes impact{25%{translate:-5px 2px}55%{translate:3px -1px}80%{translate:-2px 0}}
 }
 </style><link rel="stylesheet" href="./src/campus.css"><link rel="stylesheet" href="./src/night.css">
-<main><canvas></canvas><header><div><b id="brand">ONE MORE STUDENT</b><small id="where">본관 2층　/　201호</small></div><span id="count"></span><button id="back">복도</button><button id="sound">소리 켜기</button></header>
+<link rel="stylesheet" href="./src/arrival.css"><main><canvas></canvas><header><div><b id="brand">ONE MORE STUDENT</b><small id="where">본관 2층　/　201호</small></div><span id="count"></span><button id="back">복도</button><button id="sound">소리 켜기</button></header>
 <div id="door"><div class="panel"></div><div class="panel"><div id="glass"></div></div></div><canvas id="inside" hidden aria-hidden="true"></canvas><button id="open" hidden>문 열기</button><footer><div id="msg" role="status">교실을 불러오는 중…</div><button id="close" disabled aria-label="문 닫기"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3H2v22h10M16 3h10v22H16M6 10l4 4-4 4m16-8-4 4 4 4M14 4v20"/></svg>문 닫기<kbd>SPACE</kbd></button></footer>
-<section id="cover"><div class="story">
+<section id="prologue" data-scene="0" aria-label="프롤로그">
+<button id="skip">건너뛰기</button>
+<div><time>어젯밤　23:47</time>
+<p aria-live="polite">야간 자율학습이 끝난 지 두 시간.<br>스무 집에서 같은 전화가 왔다.<br>“선생님, 우리 애 아직 학교에 있나요?”</p>
+<button id="nextScene">다음 장면</button></div></section>
+<section id="cover" hidden><div class="story">
 <h1 id="titleSlot">ONE MORE STUDENT</h1>
-<p>학교에 남은 20명 중<br><strong>10명 이상</strong>을 구하고 돌아오세요.</p>
-<div class="entry"><button id="enter" disabled>학교 진입</button><button id="startAudio">소리 켜기</button></div>
+<p>오늘 밤, 다시 교문 앞에 섰다.<br>학교에 남은 20명 중<br><strong>10명 이상</strong>을 구하고 돌아오세요.</p>
+<div class="entry"><button id="enter" disabled>게임 시작</button><button id="startAudio">소리 켜기</button></div>
 <p id="note">갑작스러운 공포 연출이 있습니다.</p>
 </div></section>
 <section id="board" hidden>
 <div id="travel"></div><canvas id="presence" hidden aria-hidden="true"></canvas><button id="mapAudio">소리 켜기</button>
 <div id="status"><div><small>야간 수색</small><h2 id="location"></h2></div><div><b id="score"></b><small id="guide"></small></div></div>
 <div id="plan"><div id="chart">
-<svg viewBox="0 0 600 360" preserveAspectRatio="none" aria-hidden="true">
-<g fill="none" stroke="#a9b8ab" opacity=".55"><path d="M20 15H575V335H360M267 335H20ZM30 30H390V138H30ZM427 96H556V299H427ZM390 105H427V125H390ZM302 335V138H322V335" />
-<rect x="45" y="177" width="221" height="124" rx="62"/><rect x="56" y="188" width="199" height="102" rx="51"/><path d="M155 188V290M312 313V99H470" stroke-dasharray="5 5"/></g></svg>
+<img src="./src/grounds.svg" alt="">
 <button id="wing0">본관<small></small></button><button id="wing1">별관<small></small></button><span>운동장</span><b>정문</b></div>
-<aside><h3>층별 수색 기록</h3><p>숫자는 남은 방 수입니다. 층을 눌러 이동하세요.</p>
+<aside><h3>수색할 층 선택</h3><p>층마다 수색할 방이 두 곳씩 있습니다.</p>
 <strong>본관</strong><div class="route" id="route0"></div>
 <strong>별관</strong><div class="route" id="route1"></div></aside>
 </div>

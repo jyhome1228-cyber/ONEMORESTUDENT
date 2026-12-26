@@ -123,3 +123,6 @@ Python Playwright 환경에서 tests/doors.py, tests/scares.py, tests/campaign.p
 
 ### 14차 심리 공포
 구조한 학생의 모습과 구조 요청을 따라 하는 모방자, 방어 직후 닫힌 문 앞에 남는 귀신을 추가했다. 기기의 한국어 음성 합성이 지원되면 소리를 켰을 때 구조 요청이 들린다. 자막은 항상 표시한다. 시작 화면 #titleSlot에 로고를 넣을 수 있다. node tests/mimic.mjs 및 python tests/mimic.py로 검사한다.
+
+### 15차 프롤로그와 학교 지도
+세 장면의 프롤로그 후 시작 화면으로 이동한다. 건너뛰기와 재도전을 지원한다. 학교 지도에서 건물이나 층을 선택한다.
