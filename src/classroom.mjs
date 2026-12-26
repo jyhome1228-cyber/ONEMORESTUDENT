@@ -1,3 +1,4 @@
+import {hauntRoom,ambient} from './haunt.mjs'
 import {start} from './rescue.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
@@ -87,7 +88,7 @@ function reset(){
  board.hidden=true;main.querySelector('header').hidden=false;$('footer').hidden=false
 
  result.hidden=true;door.className='';actor=null;close.disabled=true
- scene=plate(room);resize()
+ scene=plate(room);hauntRoom(room);resize()
  slots=scene?[[.55,.615,.275],[.455,.8,.5]]:original
  document.querySelectorAll('.target').forEach(el=>el.remove())
  targets=game.search(room).map((id,i)=>{
@@ -96,7 +97,7 @@ function reset(){
   const item={id,i,el}
   el.onclick=()=>{
    if(mode!=='idle')return
-   back.disabled=true;game.call(room,id);ghost=Math.floor(Math.random()*3);actor=item;actor.pattern=["direct","freeze","blackout"][Math.floor(Math.random()*3)];actor.delay=550+Math.random()*500;set('walk');last=performance.now()
+   back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;game.call(room,id);ghost=Math.floor(Math.random()*3);actor=item;actor.pattern=["direct","freeze","blackout","crawl","vanish"][Math.floor(Math.random()*5)];actor.panic=false;actor.delay=550+Math.random()*500;set('walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
    targets.forEach(t=>t.el.hidden=true)
    close.disabled=false;msg.textContent='학생은 기다리고, 변하면 문을 닫으세요'
@@ -124,7 +125,7 @@ function end(){
  $('#again').focus()
 }
 $('#again').onclick=begin
-close.onclick=()=>{if(['walk','freeze','blackout','rush'].includes(mode)){fx('shut');finish(game.close())}}
+close.onclick=()=>{if(['walk','freeze','blackout','vanish','rush'].includes(mode)){fx('shut');finish(game.close())}}
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!close.disabled){e.preventDefault();if(!e.repeat)close.click()}})
 function draw(index,x,y,height,light,side=0){
  const img=images[index],sw=img.width/(index===1?2:1),width=height*sw/img.height
@@ -139,7 +140,7 @@ function prepareSprites(){
    const frame=document.createElement('canvas')
    frame.width=a;frame.height=b
    const c=frame.getContext('2d',{willReadFrequently:true})
-   c.drawImage(images[4+sheet],u,v,a,b,0,0,a,b)
+   c.drawImage(images[[4,5,12,13][sheet]],u,v,a,b,0,0,a,b)
    const dark=document.createElement('canvas')
    dark.width=a;dark.height=b
    const dc=dark.getContext('2d',{willReadFrequently:true})
@@ -147,7 +148,7 @@ function prepareSprites(){
    dc.fillStyle='#030405';dc.fillRect(0,0,a,b)
    sprites.push({frame,dark})
   }
-  images[4+sheet]=null
+  images[[4,5,12,13][sheet]]=null
  }
 }
 function sprite(sheet,row,col,x,y,H,light){
@@ -162,7 +163,7 @@ function sprite(sheet,row,col,x,y,H,light){
  ctx.restore()
 }
 function rush(){
- set('rush');fx('rush')
+ set('rush');main.dataset.attack=actor.pattern;fx('rush')
  msg.textContent='문을 닫으세요!'
 }
 function frame(now){
@@ -170,7 +171,8 @@ function frame(now){
  const dt=Math.max(0,Math.min(100,now-last));last=now
  if(document.hidden||['title','map','end'].includes(mode)){requestAnimationFrame(frame);return}
  time+=dt
- if((mode==='idle'&&idlePainted)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
+ const anomaly=ambient(dt,null,mode)
+ if((mode==='idle'&&idlePainted&&!anomaly)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
   requestAnimationFrame(frame);return
  }
  if(mode==='opening'&&time>=1080)idle()
@@ -199,26 +201,35 @@ function frame(now){
   sprite(0,t.i,0,x,y,H,.045)
   Object.assign(t.el.style,{left:x+'px',top:y-H/2+'px',width:Math.max(44,H*.28)+'px',height:H+'px',transform:'translate(-50%,-50%)'})
  }
- if(mode==='idle')idlePainted=true
+ if(anomaly)ambient(0,canvas,mode,(x,y,H,alpha)=>{
+  const img=sprites[0].dark
+  ctx.globalAlpha=alpha;ctx.drawImage(img,x-H*.22,y-H,H*.44,H)
+ })
+ if(mode==='idle')idlePainted=!anomaly
  if(actor){
   const [sx,sy,sh]=slots[actor.i]
   let p
   if(mode==='walk'){
-   p=Math.min(1,time/6200)
+   p=Math.min(1,actor.panic?.28+(time-1736)/2230:time/6200)
    const r=game.advance(p)
+   if(r.active?.panic&&!actor.panic){
+    actor.panic=true;main.dataset.panic='true'
+    msg.textContent='“살려 주세요!”'
+   }
    if(r.event==='reveal'){
     p=r.active.progress;actor.turn=p=p/(1.32-.32*p)
-    if(actor.pattern==='direct')rush()
+    if(['direct','crawl'].includes(actor.pattern))rush()
     else {
      set(actor.pattern)
-     if(mode==='blackout')fx('off')
+     if(mode==='blackout')fx('off');else if(mode==='vanish')fx('breath')
     }
    }
    else if(r.event)finish(r)
   }
-  if(mode==='freeze'||mode==='blackout'){
+  if(['freeze','blackout','vanish'].includes(mode)){
    p=actor.turn
-   if(time>=(mode==='freeze'?actor.delay:430))rush()
+   if(time>=(mode==='freeze'?actor.delay:mode==='vanish'?720:430))rush()
+   else if(mode==='vanish'){requestAnimationFrame(frame);return}
    else if(mode==='blackout'){
     ctx.fillStyle='#020303'
     ctx.fillRect(0,0,w,h)
@@ -232,9 +243,9 @@ function frame(now){
    if(q===1)finish(game.advance(1))
   }
   if(actor){
-   const fast=mode==='rush',near=fast&&actor.pattern==='blackout'
-   const n=fast?time/143:mode==='freeze'?0:time/590
-   if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(fast?'run':'step',beat%2?.22:-.22)}
+   const fast=mode==='rush',near=fast&&['blackout','vanish'].includes(actor.pattern),crawl=fast&&actor.pattern==='crawl'
+   const n=fast?time/143:mode==='freeze'?0:actor.panic?3+(time-1736)/227:time/590
+   if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
    if(mode==='walk')p=p/(1.32-.32*p)
    const startX=x0+bw*sx,scale=fast?Math.max(0,(time-230)/1130):0
    const zoom=near?.48+.52*scale**3:actor.pattern==='freeze'?scale**1.65:scale**3
@@ -242,13 +253,18 @@ function frame(now){
    const H=bh*(sh+(.85-sh)*p+zoom*1.86)
    const x=startX+(w*.5-startX)*p+Math.sin(n*Math.PI)*H*.013
    const y=y0+bh*(sy+(.96-sy)*p)+zoom*bh*1.66-Math.abs(Math.sin(n*Math.PI))*H*.012
-   if(!fast)sprite(0,actor.i,Math.floor(n*2)%4,x,y,H,Math.min(.95,.06+p*1.8))
+   if(crawl){
+    const k=time/1360
+    sprite(3,0,Math.floor(time/106)%4,x,h*(.72+.27*k+.45*k**5),bh*(.18+.54*k*k+.76*k**5),1)
+   }
+   else if(!fast)sprite(actor.panic?2:0,actor.i,Math.floor(n*2)%4,x,y,H,Math.min(.95,.06+p*1.8))
    else if(ghost)sprite(1,ghost-1,time>1040?3:Math.floor(n*1.5)%3,x,y,H,1.14)
    else draw(!near&&time<230?2:3,x,y,H,1.15)
   }
  }
  if(mode==='caught'){
-  if(ghost)sprite(1,ghost-1,3,w*.5,h*2.84,h*3,1.3)
+  if(main.dataset.attack==='crawl')sprite(3,0,3,w*.5,h*1.77,h*1.98,1)
+  else if(ghost)sprite(1,ghost-1,3,w*.5,h*2.84,h*3,1.3)
   else draw(3,w*.56,h*2.85,h*3,1.35)
   if(time>570)end()
  }
@@ -260,7 +276,7 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 try{
- images=[];for(const path of ['backgrounds/main-2f-classroom','characters/students-01-sheet','characters/mimic-01-uncanny','characters/mimic-01-reveal','characters/walk','characters/run',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'backgrounds/door']){
+ images=[];for(const path of ['backgrounds/main-2f-classroom','characters/students-01-sheet','characters/mimic-01-uncanny','characters/mimic-01-reveal','characters/walk','characters/run',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'backgrounds/door','characters/panic','characters/crawl']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
  prepareSprites();set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)

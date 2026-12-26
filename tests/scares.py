@@ -24,17 +24,20 @@ def check(case):
         wait("idle")
         go("#sound")
         for block in [True,False]:
-            t.evaluate("v=>{Math.random=()=>v}",{"direct":.01,"freeze":.48,"blackout":.92}[pattern])
+            t.evaluate("v=>{Math.random=()=>v}",{"direct":.01,"freeze":.28,"blackout":.48,"crawl":.68,"vanish":.92}[pattern])
             go(".target")
-            if pattern!="direct":
+            if pattern not in ("direct","crawl"):
                 wait(pattern)
                 assert t.is_enabled("#close")
             wait("rush")
+            assert t.get_attribute("main","data-attack")==pattern
             if block:
                 if mobile: go("#close")
                 else: t.keyboard.press("Space")
                 wait("idle")
+                t.evaluate("Math.random=()=>.1")
                 go(".target")
+                t.wait_for_function('document.querySelector("main").dataset.panic==="true"')
                 wait("end")
                 assert "1명 구조" in t.inner_text("#result")
                 t.evaluate("Math.random=()=>.01")
@@ -47,4 +50,4 @@ def check(case):
         b.close()
 if __name__=="__main__":
     with ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(check,[(m,p) for m in [False,True] for p in ["freeze","blackout","direct"]]))
+        list(pool.map(check,[(m,p) for p in ["crawl","vanish","freeze","blackout","direct"] for m in [False,True]]))
