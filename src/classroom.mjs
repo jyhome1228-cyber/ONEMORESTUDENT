@@ -1,4 +1,6 @@
-import './torch.mjs'
+import {resetAim} from './torch.mjs'
+import {inspect} from './discovery.mjs'
+let propImage
 import {campus} from './campus.mjs'
 let navigation,appearances
 import {castSheets,figure,contact,stride} from './cast.mjs'
@@ -39,8 +41,9 @@ openDoor.onclick=()=>{
  set('opening');hud();fx('open');door.className='';openDoor.hidden=true;msg.textContent=''
 }
 function idle(){
- set('idle');hud();targets.forEach(t=>t.el.hidden=false)
- msg.textContent='◇ 실루엣을 눌러 부르세요'
+ resetAim()
+ set('idle');hud();targets.forEach(t=>{t.light=0;t.el.hidden=!!t.spot})
+ msg.textContent=targets.some(t=>t.spot)?'○ 표시를 손전등으로 잠시 비추세요':'◇ 실루엣을 눌러 부르세요'
 }
 const plateCanvas=document.createElement('canvas')
 canvas.before(plateCanvas)
@@ -107,11 +110,11 @@ function reset(){
  targets=game.search(room).map((id,i)=>{
   const el=document.createElement('button')
   el.className='target';el.ariaLabel='실루엣 '+id;main.append(el)
-  const item={id,i,el,look:appearances.get(id)??game.appearance(room,id)%15}
-  while(looks.has(item.look))item.look=(item.look+1)%15
+  const item={id,i,el,spot:game.spot(room,id),look:appearances.get(id)??game.appearance(room,id)%20}
+  while(looks.has(item.look))item.look=(item.look+1)%20
   looks.add(item.look);appearances.set(id,item.look)
   el.onclick=()=>{
-   if(mode!=='idle')return
+   if(mode!=='idle'||item.spot)return
    back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;game.call(room,id,Math.random()>=.76);actor=item;actor.pattern=["direct","freeze","blackout","crawl","vanish"][Math.floor(Math.random()*5)];actor.panic=false;actor.delay=550+Math.random()*500;set('walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
    targets.forEach(t=>t.el.hidden=true)
@@ -119,7 +122,20 @@ function reset(){
   }
   return item
  })
+ for(const t of targets)if(t.spot==="shade")t.side=targets.some(o=>o.spot==="locker")?.21:.79
  if(practice)idle();else ready()
+}
+function discover(t){
+ const kind=game.illuminate(room,t.id)
+ if(kind==='shade'){
+  t.el.remove();targets=targets.filter(other=>other!==t)
+  msg.textContent='빛을 받은 귀신이 사라졌습니다'
+  if(!targets.length){pounding=false;set('pause');hud()}
+ }else{
+  t.spot=null;t.el.hidden=false
+  msg.textContent=(kind==='desk'?'책상 밑':'사물함')+'에서 학생을 찾았습니다. ◇ 눌러 부르세요'
+ }
+ idlePainted=false
 }
 function finish(r){
  pounding=r.event==='blocked'&&Math.random()<.62
@@ -205,6 +221,10 @@ function frame(now){
 
  ctx.globalAlpha=1
  for(const t of targets){
+  if(t.spot){
+   if(mode==='idle')inspect(t,ctx,cast,propImage,w,h,dt,discover)
+   continue
+  }
   const [sx,sy,sh]=slots[t.i],x=x0+bw*sx,y=y0+bh*sy,H=sh*bh
   contact(ctx,x,y,H)
   figure(ctx,cast[0][t.look],x,y,H,.095)
@@ -219,21 +239,21 @@ function frame(now){
   const size=Math.min(h*.92,w*1.06)*(.77+.23*v)
   figure(ctx,cast[2][flash],w*(flash%2?.58:.42),h*.49+size*.5,size,.93,Math.min(1,(1-v)*3))
  }
- if(mode==='idle')idlePainted=!anomaly
+ if(mode==='idle')idlePainted=!anomaly&&!targets.some(t=>t.spot||!t.el.style.left)
  if(actor){
   const [sx,sy,sh]=slots[actor.i]
   let p
   if(mode==='walk'){
    p=Math.min(1,actor.panic?.28+(time-1736)/2230:time/6200)
    const r=game.advance(p)
-   if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,15)
+   if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,20)
    actor.tail=r.active?.tail
    if(r.active?.panic&&!actor.panic){
     actor.panic=true;main.dataset.panic='true'
     msg.textContent='“살려 주세요!”'
    }
    if(r.event==='reveal'){
-    ghost=pick(ghostDeck,15)
+    ghost=pick(ghostDeck,20)
     p=r.active.progress;actor.turn=p=p/(1.32-.32*p)
     if(['direct','crawl'].includes(actor.pattern))rush()
     else {
@@ -300,8 +320,8 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 try{
- images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b','characters/students-c','characters/ghosts-c']){
+ images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b','characters/students-c','characters/ghosts-c','characters/students-d','characters/ghosts-d','characters/hiding']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
- cast=castSheets(images.splice(7));set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
+ propImage=images.pop();cast=castSheets(images.splice(7));set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
 }catch{$('#note').textContent=msg.textContent='이미지를 불러오지 못했습니다. 새로고침해 주세요.'}

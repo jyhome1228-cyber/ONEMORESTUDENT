@@ -4,7 +4,7 @@ export function castSheets(images){
   const frame=document.createElement('canvas')
   frame.width=w;frame.height=h
   const c=frame.getContext('2d',{willReadFrequently:true})
-  c.drawImage(images[i+(3*Math.floor(j/5))],x,y,w,h,0,0,w,h)
+  c.drawImage(images[i+(j>=15?8:3*Math.floor(j/5))],x,y,w,h,0,0,w,h)
   const shade=frame.cloneNode()
   const d=shade.getContext('2d',{willReadFrequently:true})
   d.drawImage(frame,0,0);d.globalCompositeOperation='source-in'

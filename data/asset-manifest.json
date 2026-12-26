@@ -1,6 +1,6 @@
 {
-  "version": "0.10.0",
-  "phase": 10,
+  "version": "0.11.0",
+  "phase": 11,
   "title": "ONE MORE STUDENT — THE HORROR HIGH SCHOOL",
   "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count.",
   "target": {
@@ -11,12 +11,13 @@
   },
   "actual": {
     "backgrounds": 33,
-    "normalStudents": 15,
-    "ghostDesigns": 15,
+    "normalStudents": 20,
+    "ghostDesigns": 20,
     "ghostStages": 4,
-    "imageFiles": 27,
+    "imageFiles": 30,
     "flashFaces": 10,
-    "hallways": 10
+    "hallways": 10,
+    "hidingPlaces": 2
   },
   "scenes": [
     {
@@ -716,6 +717,30 @@
       "height": 941,
       "bytes": 145004,
       "alpha": false
+    },
+    {
+      "path": "assets/characters/students-d.webp",
+      "sha": "8a09e3c069c8311b8cc97c041246166e437f9c1b",
+      "width": 1122,
+      "height": 352,
+      "bytes": 85052,
+      "alpha": true
+    },
+    {
+      "path": "assets/characters/ghosts-d.webp",
+      "sha": "ccaa3d837a2cc49b80e4ba6bb8217b4a5de0ee0f",
+      "width": 1122,
+      "height": 352,
+      "bytes": 112710,
+      "alpha": true
+    },
+    {
+      "path": "assets/characters/hiding.webp",
+      "sha": "003bff1bf02ada8d19d86936d027f26b8397b4b4",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 176794,
+      "alpha": true
     }
   ]
 }

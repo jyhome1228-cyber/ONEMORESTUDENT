@@ -41,7 +41,16 @@ def test(mobile):
     if t.get_attribute('main','data-phase')=='door':
      assert not t.locator('.target').first.is_visible()
      go('#open');wait('idle')
-    print(mobile,run,t.inner_text('#count'),flush=True);go('.target')
+    if not t.is_visible('.target:visible'):
+     for x,y in [(.215,.62),(.81,.46)]:
+      if mobile:t.touchscreen.tap(x*390,y*844)
+      else:t.mouse.move(x*1280,y*720)
+      t.wait_for_timeout(750)
+      if t.is_visible('.target:visible') or t.get_attribute('main','data-phase')!='idle':break
+     if not t.is_visible('.target:visible'):
+      t.wait_for_function('()=>["idle","map"].includes(document.querySelector("main").dataset.phase)')
+      continue
+    print(mobile,run,t.inner_text('#count'),flush=True);go('.target:visible')
     t.wait_for_function('()=>["pause","rush"].includes(document.querySelector("main").dataset.phase)')
     if t.get_attribute('main','data-phase')=='rush':
      if run==0:

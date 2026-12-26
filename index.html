@@ -71,11 +71,14 @@ main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
 <section id="board" hidden>
 <div id="travel"></div><canvas id="presence" hidden aria-hidden="true"></canvas><button id="mapAudio">소리 켜기</button>
 <div id="status"><div><small>야간 수색</small><h2 id="location"></h2></div><div><b id="score"></b><small id="guide"></small></div></div>
-<div id="plan">
+<div id="plan"><div id="chart">
 <svg viewBox="0 0 600 360" preserveAspectRatio="none" aria-hidden="true">
 <g fill="none" stroke="#a9b8ab" opacity=".55"><path d="M20 15H575V335H360M267 335H20ZM30 30H390V138H30ZM427 96H556V299H427ZM390 105H427V125H390ZM302 335V138H322V335" />
 <rect x="45" y="177" width="221" height="124" rx="62"/><rect x="56" y="188" width="199" height="102" rx="51"/><path d="M155 188V290M312 313V99H470" stroke-dasharray="5 5"/></g></svg>
-<button id="wing0">본관<small></small></button><button id="wing1">별관<small></small></button><span>운동장</span><b>정문</b>
+<button id="wing0">본관<small></small></button><button id="wing1">별관<small></small></button><span>운동장</span><b>정문</b></div>
+<aside><h3>층별 수색 현황</h3><p>층을 선택하면 해당 복도로 이동합니다.</p>
+<strong>본관</strong><div class="route" id="route0"></div>
+<strong>별관</strong><div class="route" id="route1"></div></aside>
 </div>
 <div id="rooms"></div>
 <nav id="hallNav"><div id="floors"></div><div><button id="down"></button><button id="planBack">학교 지도</button><button id="up"></button></div></nav>

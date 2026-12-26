@@ -38,7 +38,7 @@ main.addEventListener('pointermove',e=>{
  if(!available()||!lit||!e.isPrimary)return
  if(drag?.id===e.pointerId){
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9)drag.moved=true
- }else if(e.pointerType!=='mouse'||e.target.closest('button'))return
+ }else if(e.pointerType!=='mouse'||e.target.closest('button:not(.target)'))return
  aim(e)
 })
 function release(e){
@@ -52,3 +52,10 @@ main.addEventListener('click',e=>{
  if(e.detail&&performance.now()<blocked){e.preventDefault();e.stopPropagation()}
 },true)
 update()
+let aimed=false
+main.addEventListener('pointermove',e=>{if(main.dataset.phase==='idle'&&e.isPrimary&&lit&&!e.target.closest('header,footer,#torch'))aimed=true})
+main.addEventListener('pointerdown',e=>{if(main.dataset.phase==='idle'&&e.isPrimary&&lit&&!e.target.closest('header,footer,#torch'))aimed=true})
+export function resetAim(){aimed=false}
+export function shining(px,py,w,h){
+ return aimed&&lit&&Math.hypot(x*w-px,y*h-py)<Math.max(52,Math.min(w,h)*.135)
+}

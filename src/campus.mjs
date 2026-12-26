@@ -17,7 +17,22 @@ export function campus(board,cast,places,count,enter){
   for(const i of [0,1]){
    const n=zones[i].reduce((s,z)=>s+left(z),0)
    const el=$('wing'+i)
-   el.querySelector('small').textContent=n?'미수색 '+n+'곳':'수색 완료'
+   const total=zones[i].length*2
+   el.querySelector('small').textContent='수색 완료 '+(total-n)+' / '+total
+   el.style.setProperty('--progress',100*(total-n)/total+'%')
+   const row=$('route'+i)
+   row.replaceChildren(...zones[i].map((z,j)=>{
+    const key=document.createElement('button')
+    const k=left(z)
+    key.textContent=z==='ROOF'?'옥상':z
+    key.classList.toggle('done',!k)
+    key.ariaLabel=(i?'별관 ':'본관 ')+floorName(z)+' 남은 방 '+k
+    const num=document.createElement('small')
+    num.textContent=k?k+'곳':'완료'
+    key.append(num)
+    key.onclick=()=>{if(locked)return;wing=i;index=i?0:1;travel(j,j===index?'entry':j>index?'up':'down')}
+    return key
+   }))
    el.onclick=()=>{if(locked)return;wing=i;index=i?0:1;travel(index,'entry')}
   }
  }
@@ -31,12 +46,16 @@ export function campus(board,cast,places,count,enter){
   board.style.setProperty('--sceneX',[.55,50,99.45][tile%3]+'%')
   board.style.setProperty('--sceneY',[.55,50,99.45][Math.floor(tile/3)]+'%')
   $('location').textContent=(wing?'별관 ':'본관 ')+floorName(z)+' 복도'
-  $('rooms').replaceChildren(...places.filter(p=>p.zone===z).map(p=>{
+  $('rooms').replaceChildren(...places.filter(p=>p.zone===z).sort((a,b)=>a.name.localeCompare(b.name,'ko')).map((p,side)=>{
    const el=document.createElement('button')
    el.textContent=p.name+(/\d$/.test(p.name)?'호':'')
    el.disabled=!count(p.id)
    const sub=document.createElement('small')
-   sub.textContent=el.disabled?'수색 완료':'문 앞에 서기'
+   const sign=document.createElement('span')
+   sign.textContent=side?'우측 문':'좌측 문'
+   el.prepend(sign)
+   sub.textContent=el.disabled?'✓ 수색 완료':'기척 '+count(p.id)+' · 접근'
+   el.ariaLabel=sign.textContent+' '+p.name+' '+sub.textContent
    el.append(sub);el.onclick=()=>{if(!locked){haunting.clear();enter(p)}}
    return el
   }))
