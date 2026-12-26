@@ -36,7 +36,7 @@ function reset(){
   const item={id,i,el}
   el.onclick=()=>{
    if(mode!=='idle')return
-   game.call(room,id);actor=item;set('walk');last=performance.now()
+   game.call(room,id);actor=item;actor.pattern=["direct","freeze","blackout"][Math.floor(Math.random()*3)];actor.delay=550+Math.random()*500;set('walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
    targets.forEach(t=>t.el.hidden=true)
    close.disabled=false;msg.textContent='학생은 기다리고, 변하면 문을 닫으세요'
@@ -59,13 +59,17 @@ function end(){
  $('#again').focus()
 }
 $('#again').onclick=reset
-close.onclick=()=>{if(['walk','rush'].includes(mode)){step(true);finish(game.close())}}
+close.onclick=()=>{if(['walk','freeze','blackout','rush'].includes(mode)){step(true);finish(game.close())}}
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!close.disabled){e.preventDefault();if(!e.repeat)close.click()}})
 function draw(index,x,y,height,light,side=0){
  const img=images[index],sw=img.width/(index===1?2:1),width=height*sw/img.height
  ctx.save();ctx.filter='brightness('+light+')'
  ctx.drawImage(img,side*sw,0,sw,img.height,x-width/2,y-height,width,height)
  ctx.restore()
+}
+function rush(){
+ set('rush')
+ msg.textContent='문을 닫으세요!'
 }
 function frame(now){
  const dt=Math.max(0,Math.min(65,now-last));last=now
@@ -79,14 +83,31 @@ function frame(now){
   draw(1,x,y,H,.04,t.i)
   Object.assign(t.el.style,{left:x+'px',top:y-H/2+'px',width:Math.max(44,H*.28)+'px',height:H+'px',transform:'translate(-50%,-50%)'})
  }
- if(mode==='walk'||mode==='rush'){
+ if(actor){
   const [sx,sy,sh]=slots[actor.i]
   let p
   if(mode==='walk'){
    p=Math.min(1,time/6200)
    const r=game.advance(p)
-   if(r.event==='reveal'){actor.turn=p=r.active.progress;set('rush');msg.textContent='문을 닫으세요!'}
+   if(r.event==='reveal'){
+    actor.turn=p=r.active.progress
+    if(actor.pattern==='direct')rush()
+    else {
+     set(actor.pattern)
+     if(mode==='blackout')step(true)
+    }
+   }
    else if(r.event)finish(r)
+  }
+  if(mode==='freeze'||mode==='blackout'){
+   p=actor.turn
+   if(time>=(mode==='freeze'?actor.delay:430))rush()
+   else if(mode==='blackout'){
+    ctx.fillStyle='#020303'
+    ctx.fillRect(0,0,w,h)
+    requestAnimationFrame(frame)
+    return
+   }
   }
   if(mode==='rush'){
    const q=Math.min(1,time/1360)
@@ -94,13 +115,16 @@ function frame(now){
    if(q===1)finish(game.advance(1))
   }
   if(actor){
-   const fast=mode==='rush',n=fast?time/143:time/590
-   if(Math.floor(n)!==beat){beat=Math.floor(n);step(fast)}
+   const fast=mode==='rush',near=fast&&actor.pattern==='blackout'
+   const n=fast?time/143:mode==='freeze'?0:time/590
+   if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);step(fast)}
    const startX=x0+bw*sx,scale=fast?Math.max(0,(time-230)/1130):0
-   const H=bh*(sh+(.85-sh)*p+scale**3*1.86)
+   const zoom=near?.48+.52*scale**3:actor.pattern==='freeze'?scale**1.65:scale**3
+   if(near)p=.94+.06*p
+   const H=bh*(sh+(.85-sh)*p+zoom*1.86)
    const x=startX+(w*.5-startX)*p+Math.sin(n*Math.PI)*H*.013
-   const y=y0+bh*(sy+(.96-sy)*p)+scale**3*bh*1.66-Math.abs(Math.sin(n*Math.PI))*H*.012
-   draw(fast?(time<230?2:3):1,x,y,H,fast?1.15:Math.min(.95,.06+p*1.45),fast?0:actor.i)
+   const y=y0+bh*(sy+(.96-sy)*p)+zoom*bh*1.66-Math.abs(Math.sin(n*Math.PI))*H*.012
+   draw(fast?(!near&&time<230?2:3):1,x,y,H,fast?1.15:Math.min(.95,.06+p*1.45),fast?0:actor.i)
   }
  }
  if(mode==='caught'){
