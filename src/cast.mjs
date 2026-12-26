@@ -1,16 +1,31 @@
 import {rects} from './rects.mjs'
-export function castSheets(images){
- return rects.map((group,i)=>group.map(([x,y,w,h],j)=>{
-  const frame=document.createElement('canvas')
-  frame.width=w;frame.height=h
-  const c=frame.getContext('2d',{willReadFrequently:true})
-  c.drawImage(images[i+(j>=15?8:3*Math.floor(j/5))],x,y,w,h,0,0,w,h)
-  const shade=frame.cloneNode()
-  const d=shade.getContext('2d',{willReadFrequently:true})
-  d.drawImage(frame,0,0);d.globalCompositeOperation='source-in'
-  d.fillStyle='#070a09';d.fillRect(0,0,w,h)
-  return {frame,shade}
- }))
+// The two rows of the new atlas depict the same five identities.
+const pairedRects=[
+ [[121,4,170,472],[428,26,158,447],[727,2,167,474],[1047,30,142,443],[1344,7,156,469]],
+ [[104,486,191,479],[423,511,161,450],[721,486,184,480],[1038,521,156,440],[1333,498,185,467]]
+]
+function frameFrom(img,[x,y,w,h]){
+ const frame=document.createElement('canvas')
+ frame.width=w;frame.height=h
+ const c=frame.getContext('2d',{willReadFrequently:true})
+ c.drawImage(img,x,y,w,h,0,0,w,h)
+ const shade=frame.cloneNode()
+ const d=shade.getContext('2d',{willReadFrequently:true})
+ d.drawImage(frame,0,0);d.globalCompositeOperation='source-in'
+ d.fillStyle='#070a09';d.fillRect(0,0,w,h)
+ return {frame,shade}
+}
+export function castSheets(images,paired){
+ const result=rects.map((group,i)=>group.map((rect,j)=>frameFrom(images[i+(j>=15?8:3*Math.floor(j/5))],rect)))
+ if(paired?.naturalWidth){
+  for(let row=0;row<2;row++)for(let i=0;i<5;i++)result[row][i]=frameFrom(paired,pairedRects[row][i])
+  for(let i=0;i<5;i++){
+   const [x,y,w,h]=pairedRects[1][i]
+   const size=Math.round(h*.28)
+   result[2][i]=frameFrom(paired,[Math.round(x+w/2-size/2),y,size,size])
+  }
+ }
+ return result
 }
 export function figure(ctx,{frame,shade},x,y,H,light,opacity=1){
  const W=H*frame.width/frame.height
@@ -29,23 +44,23 @@ export function contact(ctx,x,y,H){
 }
 // Alternate planted feet. The upper body pivots about the pelvis.
 export function stride(ctx,look,x,y,H,light,n,panic,rush=false){
- const phase=n*Math.PI, step=Math.sin(phase),weight=Math.cos(phase)
- const rise=step*step*(panic?.019:.009)
+ const phase=n*Math.PI,step=Math.sin(phase),weight=Math.cos(phase)
+ const rise=step*step*(panic?.014:.006)
  const hip=y-(.36+rise)*H
  contact(ctx,x,y,H)
  for(const side of [-1,1]){
   const lift=Math.max(0,side*step)
   ctx.save()
   ctx.translate(x,hip)
-  ctx.rotate(side*weight*(panic?.068:.033))
-  ctx.scale(1,1+rise/.36-lift*lift*(panic?.29:.115))
+  ctx.rotate(side*weight*(panic?.048:.020))
+  ctx.scale(1,1+rise/.36-lift*lift*(panic?.17:.07))
   ctx.beginPath();ctx.rect(side<0?-H:0,0,H,H);ctx.clip()
   figure(ctx,look,0,.36*H,H,light)
   ctx.restore()
  }
  ctx.save()
  ctx.translate(x,hip)
- ctx.rotate(weight*(rush?.082:panic?.04:.017))
+ ctx.rotate(weight*(rush?.060:panic?.025:.010))
  ctx.beginPath();ctx.rect(-H,-H,2*H,H*1.024);ctx.clip()
  figure(ctx,look,0,.36*H,H,light)
  ctx.restore()

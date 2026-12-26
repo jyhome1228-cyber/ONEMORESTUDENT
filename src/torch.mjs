@@ -53,8 +53,8 @@ main.addEventListener('click',e=>{
 },true)
 update()
 let aimed=false
-main.addEventListener('pointermove',e=>{if(main.dataset.phase==='idle'&&e.isPrimary&&lit&&!e.target.closest('header,footer,#torch'))aimed=true})
-main.addEventListener('pointerdown',e=>{if(main.dataset.phase==='idle'&&e.isPrimary&&lit&&!e.target.closest('header,footer,#torch'))aimed=true})
+main.addEventListener('pointermove',e=>{if(available()&&e.isPrimary&&lit&&!e.target.closest('header,footer,#torch,#hallNav,#rooms button,#status'))aimed=true})
+main.addEventListener('pointerdown',e=>{if(available()&&e.isPrimary&&lit&&!e.target.closest('header,footer,#torch,#hallNav,#rooms button,#status'))aimed=true})
 export function resetAim(){aimed=false}
 export function shining(px,py,w,h){
  return aimed&&lit&&Math.hypot(x*w-px,y*h-py)<Math.max(52,Math.min(w,h)*.135)

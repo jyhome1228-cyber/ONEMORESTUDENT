@@ -1,11 +1,12 @@
 import {encounter,motion} from './floor-rules.mjs'
-import {resetAim} from './torch.mjs'
+import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
+import {resetAim,shining} from './torch.mjs'
 import {inspect} from './discovery.mjs'
 let propImage
 import {campus} from './campus.mjs'
 let navigation,appearances
 import {castSheets,figure,contact,stride} from './cast.mjs'
-let cast,flash,flashAt,ghostDeck=[],faceDeck=[]
+let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
 function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
@@ -64,7 +65,7 @@ const board=$('#board'),cover=$('#cover'),back=$('#back')
 let intruder=false
 const inside=$('#inside')
 function cleanup(){
- hush();inside.hidden=true;intruder=false
+ hush();inside.hidden=true;intruder=false;delete main.dataset.roomWatch
  openDoor.hidden=true
  document.querySelectorAll('.target').forEach(el=>el.remove())
  targets=[];actor=null;door.className='';close.disabled=true
@@ -137,7 +138,7 @@ function reset(){
  board.hidden=true;main.querySelector('header').hidden=false;$('footer').hidden=false
 
  result.hidden=true;door.className='';actor=null;close.disabled=true
- flash=null;flashAt=Math.random()<.19?1800+Math.random()*2600:Infinity
+ flash=null;watchExposure=0;watchFade=0;flashAt=Math.random()<.35?1400+Math.random()*2200:Infinity
  scene=plate(room);main.dataset.roomType=room==='B1/기계실'?'mechanical':'standard';hauntRoom(room);resize()
  slots=game.search(room).length===3?[[.40,.72,.35],[.50,.63,.29],[.60,.73,.36]]:[[.44,.67,.32],[.56,.79,.43]]
  document.querySelectorAll('.target').forEach(el=>el.remove())
@@ -257,10 +258,12 @@ function frame(now){
   if(time<2460){requestAnimationFrame(frame);return}
  }
  if(mode==='idle'&&time>=flashAt){
-  if(flash===null){flash=pick(ghostDeck,20);fx('breath',.45)}
-  if(time>flashAt+1450){flashAt=Infinity;flash=null;idlePainted=false}
+  if(flash===null){flash=pick(ghostDeck,20);watchExposure=0;watchFade=0;main.dataset.roomWatch='visible'}
+  const H=Math.min(bh*.18,w*.26),px=w*(flash%2?.69:.31),py=y0+bh*.58-H*.55
+  if(!watchFade){watchExposure=shining(px,py,w,h)?watchExposure+dt:Math.max(0,watchExposure-dt);if(watchExposure>=150){watchFade=time;main.dataset.roomWatch='dispelled';fx('breath',.4)}}
+  if(time>flashAt+4900||(watchFade&&time-watchFade>440)){flashAt=Infinity;flash=null;idlePainted=false;delete main.dataset.roomWatch}
  }
- if(mode!=='idle'&&flash!==null){flash=null;flashAt=Infinity}
+ if(mode!=='idle'&&flash!==null){flash=null;flashAt=Infinity;delete main.dataset.roomWatch}
  const anomaly=ambient(dt,null,mode)
  if((mode==='idle'&&idlePainted&&!anomaly&&flash===null)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
   requestAnimationFrame(frame);return
@@ -303,16 +306,16 @@ function frame(now){
   ctx.globalAlpha=alpha;ctx.drawImage(img,x-H*.22,y-H,H*.44,H)
  })
  if(mode==='idle'&&flash!==null){
-  const v=Math.min(1,(time-flashAt)/1450)
+  const v=Math.min(1,(time-flashAt)/4900)
   const size=Math.min(bh*.18,w*.26)
-  figure(ctx,cast[1][flash],w*(flash%2?.69:.31),y0+bh*.58,size,.32,Math.sin(Math.PI*v)*.64)
+  figure(ctx,cast[1][flash],w*(flash%2?.69:.31),y0+bh*.58,size,.39,Math.min(1,v*11,(1-v)*6)*.8*(watchFade?Math.max(0,1-(time-watchFade)/440):1))
  }
  if(mode==='idle')idlePainted=!anomaly&&!targets.some(t=>t.spot||!t.el.style.left)
  if(actor){
   const [sx,sy,sh]=slots[actor.i]
   let p
   if(mode==='walk'){
-   p=Math.min(1,actor.panic?.28+(time-1736)/2230:time/6200)
+   p=approachProgress(time,actor.panic)
    const r=game.advance(p)
    if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,20)
    actor.tail=r.active?.tail
@@ -330,8 +333,8 @@ function frame(now){
    }
    if(r.event==='reveal'){
     hush()
-    ghost=pick(ghostDeck,20)
-    p=r.active.progress;actor.turn=p=p/(1.32-.32*p)
+    ghost=actor.look;actor.revealed=true
+    p=r.active.progress;actor.turn=p=approachDepth(p)
     if(!practice){
      msg.textContent='모방자! 문을 닫으세요'
      fx(({B1:'scrape','1F':'pound','2F':'off','3F':'breath','4F':'radio','5F':'breath',ROOF:'wind',A1F:'knock',A2F:'radio',A3F:'pound'})[actor.zone],actor.side*.6)
@@ -366,9 +369,9 @@ function frame(now){
    const q=fast?Math.min(1,time/1360):0
    const {depth,dx,echo}=motion(actor,q)
    const pace=Math.max(0,depth)
-   const n=fast?4*pace+6*pace*pace:mode==='freeze'?0:actor.panic?1736/590+(time-1736)/227:time/590
+   const n=fast?4*pace+6*pace*pace:mode==='freeze'?0:approachCadence(time,actor.panic)
    if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
-   if(mode==='walk')p=p/(1.32-.32*p)
+   if(mode==='walk')p=approachDepth(p)
    const startX=x0+bw*sx,scale=fast?Math.max(0,(pace*1360-230)/1130):0
    const charge=actor.zone==='A3F'?.73*scale+.27*scale**3:.26*scale+.74*scale**4
    const zoom=near?.48+.52*charge:actor.pattern==='freeze'?scale**1.65:charge
@@ -392,22 +395,21 @@ function frame(now){
     figure(ctx,cast[1][ghost],x+echo*w,y,H,mirror?.8:.42,mirror?.78:.53)
     if(!mirror)figure(ctx,cast[1][ghost],x+echo*w*1.7,y,H,.25,.3)
    }
-   if(crawl){
+   if(crawl&&ghost<5){
+    const k=time/1360
+    ctx.save();ctx.translate(x,y0+bh*(.72+.27*k));ctx.rotate((actor.side||1)*.19);stride(ctx,cast[1][ghost],0,0,Math.max(sh*bh,H*.64),.86,n,true,true);ctx.restore()
+   }else if(crawl){
     const k=time/1360
     crawlPose(Math.floor(n*1.4)%4,x,h*(.72+.27*k+.45*k**5),bh*(.18+.54*k*k+.76*k**5),1)
    }
    else if(!fast){
     const light=Math.min(.93,.095+p*1.35)
-    stride(ctx,cast[0][actor.look],x,y,H,light,n,actor.panic)
+    stride(ctx,cast[actor.revealed?1:0][actor.look],x,y,H,light,n,actor.panic)
    }else{
     stride(ctx,cast[1][ghost],x,y,H,.56+.44*Math.min(1,q*3),n,true,true)
    }
    if(fast&&!calm.matches)ctx.restore()
-   if(fast&&q>.76){
-    const a=(q-.76)/.24
-    const size=Math.min(h*1.25,w*1.48)*(.64+.36*a)
-    figure(ctx,cast[2][ghost%10],w*.5,h*.47+size*.5,size,1,a*a)
-   }
+   
   }
  }
  if(mode==='caught'){
@@ -427,7 +429,9 @@ try{
  images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b','characters/students-c','characters/ghosts-c','characters/students-d','characters/ghosts-d','characters/hiding']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
- propImage=images.pop();cast=castSheets(images.splice(7));
+ propImage=images.pop();let paired=null
+ try{paired=new Image();paired.src='./assets/characters/paired-01.webp';await paired.decode()}catch{paired=null}
+ cast=castSheets(images.splice(7),paired);
  try{mechanical=new Image();mechanical.src='./assets/backgrounds/mechanical-room.webp';await mechanical.decode()}catch{mechanical=null}
  set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
 }catch{$('#note').textContent=msg.textContent='이미지를 불러오지 못했습니다. 새로고침해 주세요.'}

@@ -16,17 +16,25 @@ export function start(random=Math.random, classroom=false){
  const rooms=new Map(),students=shuffle(Array.from({length:TOTAL},(_,i)=>'ST'+String(i+1).padStart(2,'0')))
  const zones=shuffle(school)
  let serial=0, rescued=0, missed=0, active=null, ending=null
- const assigned=new Set(),emptyVisited=new Set()
+ const assigned=new Set(),emptyVisited=new Set(),occupied=[]
  for(const [i,zone] of zones.entries()){
   const pool=shuffle(zone.rooms)
   for(const room of pool)rooms.set(room.id,[])
   const group=zone.zone==='B1'?pool.find(r=>r.name==='기계실'):pool[0]
-  const empty=pool.find(r=>r.id!==group.id)
-  assigned.add(group.id);assigned.add(empty.id)
-  // 3 all-human groups, 4 mixed triples, 3 mixed pairs = 20 students.
-  const people=i<3?3:i<7?2:1
-  const occupants=shuffle([...students.splice(0,people),...(i<3?[]:[null])])
-  for(const student of occupants)rooms.get(group.id).push({id:++serial,student,turn:student?null:shuffle([.35,.5,.7])[0]})
+  const second=pool.find(r=>r.id!==group.id)
+  assigned.add(group.id);assigned.add(second.id)
+  occupied.push(group.id)
+  if(i<6)occupied.push(second.id)
+ }
+ // Exactly 20 students and 20 mimics, in 16 groups of 2 or 3.
+ // Two all-human triples, one triple with a mimic, five triples with two.
+ // Seven mixed pairs and one pair containing two mimics.
+ const recipes=shuffle([[3,0],[3,0],[2,1],...Array.from({length:5},()=>[1,2]),...Array.from({length:7},()=>[1,1]),[0,2]])
+ const ghostLooks=shuffle(Array.from({length:TOTAL},(_,i)=>i))
+ for(const [i,id] of occupied.entries()){
+  const [people,mimics]=recipes[i]
+  const occupants=shuffle([...students.splice(0,people).map(student=>({student,look:Number(student.slice(2))-1})),...ghostLooks.splice(0,mimics).map(look=>({student:null,look}))])
+  for(const person of occupants)rooms.get(id).push({id:++serial,...person,turn:person.student?null:shuffle([.35,.5,.7])[0]})
  }
  if(classroom){
   rooms.clear()
@@ -91,9 +99,7 @@ export function start(random=Math.random, classroom=false){
    const o=rooms.get(room)?.find(item=>item.id===id)
    check(o)
    if(o.student)return Number(o.student.slice(2))-1
-   let look=(id*7+serial)%20
-   if(rooms.get(room).some(p=>Number(p.student?.slice(2))-1===look))look=(look+1)%20
-   return look
+   return o.look??(id*7+serial)%20
   },
   search(room){
    check(!active&&rooms.has(room))

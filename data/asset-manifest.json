@@ -1,6 +1,6 @@
 {
-  "version": "0.18.0",
-  "phase": 18,
+  "version": "0.19.0",
+  "phase": 19,
   "title": "ONE MORE STUDENT — 마지막 출석",
   "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count.",
   "target": {
@@ -757,6 +757,14 @@
       "height": 941,
       "bytes": 78270,
       "alpha": false
+    },
+    {
+      "path": "assets/characters/paired-01.webp",
+      "sha": "5cb9a58f23009b21f655074687ddc6fc57cade9d",
+      "width": 1619,
+      "height": 971,
+      "bytes": 224466,
+      "alpha": true
     }
   ]
 }
