@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {start} from '../src/rescue.mjs'
 import {school} from '../src/school.mjs'
 import {rects} from '../src/rects.mjs'
-assert.deepEqual(rects.map(r=>r.length),[10,10,10])
+assert.deepEqual(rects.map(r=>r.length),[15,15,10])
 for(let i=0;i<100;i++){
  const g=start(),looks=[]
  for(const zone of school)for(const {id} of zone.rooms){

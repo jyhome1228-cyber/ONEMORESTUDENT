@@ -26,6 +26,10 @@ export function campus(board,cast,places,count,enter){
   board.dataset.view='hall'
   haunting.play('hall')
   const z=zone()
+  const tile=['B1','2F','3F','4F','5F','ROOF','A1F','A2F','A3F'].indexOf(z)
+  board.dataset.tile=tile
+  board.style.setProperty('--sceneX',[.55,50,99.45][tile%3]+'%')
+  board.style.setProperty('--sceneY',[.55,50,99.45][Math.floor(tile/3)]+'%')
   $('location').textContent=(wing?'별관 ':'본관 ')+floorName(z)+' 복도'
   $('rooms').replaceChildren(...places.filter(p=>p.zone===z).map(p=>{
    const el=document.createElement('button')

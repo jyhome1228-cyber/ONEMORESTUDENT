@@ -30,3 +30,14 @@
 #presence{position:absolute;pointer-events:none;z-index:-1}
 #mapAudio{position:absolute;right:5%;bottom:5%;padding:10px;font-size:12px;min-height:44px}
 #board:not([data-view=plan]) #mapAudio{display:none}
+#torch{display:none;position:absolute;z-index:5;left:5%;bottom:18%;padding:10px 14px;min-height:44px;font-size:13px;background:#080d0de0;border:1px solid #998e75;align-items:center;gap:9px}
+#torch:before{content:'';width:9px;height:9px;border-radius:50%;background:#686861}
+#torch[aria-pressed=true]:before{background:#ffeabd;box-shadow:0 0 10px #ffdb91}
+main[data-phase=idle] #torch,main[data-phase=map]:has(#board[data-view=hall]) #torch{display:flex}
+main[data-phase=map] #torch{bottom:auto;top:17%}
+main[data-phase=idle],#board[data-view=hall]{touch-action:none}
+main[data-phase=idle]:before,#board[data-view=hall]:after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:#0205079c}
+#board[data-view=hall]:after{z-index:-1}
+main.lit[data-phase=idle]:before,main.lit #board[data-view=hall]:after{background:radial-gradient(circle max(135px,32vmin) at var(--tx,50%) var(--ty,50%),#fff1bf24 0%,#fff1bf10 43%,#110f0924 65%,#02040596 92%,#010304ae)}
+@media(max-height:500px){#torch{bottom:26%;left:3%;padding:6px}main[data-phase=map] #torch{top:18%;left:50%;transform:translateX(-50%)}}
+#board[data-view=hall]:not([data-tile="-1"]):before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/halls.webp);background-size:100% 100%,308% 308%;background-position:center,var(--sceneX) var(--sceneY)}

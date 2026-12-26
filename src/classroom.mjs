@@ -1,3 +1,4 @@
+import './torch.mjs'
 import {campus} from './campus.mjs'
 let navigation,appearances
 import {castSheets,figure,contact,stride} from './cast.mjs'
@@ -106,8 +107,8 @@ function reset(){
  targets=game.search(room).map((id,i)=>{
   const el=document.createElement('button')
   el.className='target';el.ariaLabel='실루엣 '+id;main.append(el)
-  const item={id,i,el,look:appearances.get(id)??game.appearance(room,id)%10}
-  while(looks.has(item.look))item.look=(item.look+1)%10
+  const item={id,i,el,look:appearances.get(id)??game.appearance(room,id)%15}
+  while(looks.has(item.look))item.look=(item.look+1)%15
   looks.add(item.look);appearances.set(id,item.look)
   el.onclick=()=>{
    if(mode!=='idle')return
@@ -225,14 +226,14 @@ function frame(now){
   if(mode==='walk'){
    p=Math.min(1,actor.panic?.28+(time-1736)/2230:time/6200)
    const r=game.advance(p)
-   if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,10)
+   if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,15)
    actor.tail=r.active?.tail
    if(r.active?.panic&&!actor.panic){
     actor.panic=true;main.dataset.panic='true'
     msg.textContent='“살려 주세요!”'
    }
    if(r.event==='reveal'){
-    ghost=pick(ghostDeck,10)
+    ghost=pick(ghostDeck,15)
     p=r.active.progress;actor.turn=p=p/(1.32-.32*p)
     if(['direct','crawl'].includes(actor.pattern))rush()
     else {
@@ -299,7 +300,7 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 try{
- images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b']){
+ images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b','characters/students-c','characters/ghosts-c']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
  cast=castSheets(images.splice(7));set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
