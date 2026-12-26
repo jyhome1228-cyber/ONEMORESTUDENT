@@ -1,0 +1,48 @@
+import {rects} from './rects.mjs'
+export function castSheets(images){
+ return rects.map((group,i)=>group.map(([x,y,w,h])=>{
+  const frame=document.createElement('canvas')
+  frame.width=w;frame.height=h
+  const c=frame.getContext('2d',{willReadFrequently:true})
+  c.drawImage(images[i],x,y,w,h,0,0,w,h)
+  const shade=frame.cloneNode()
+  const d=shade.getContext('2d',{willReadFrequently:true})
+  d.drawImage(frame,0,0);d.globalCompositeOperation='source-in'
+  d.fillStyle='#070a09';d.fillRect(0,0,w,h)
+  return {frame,shade}
+ }))
+}
+export function figure(ctx,{frame,shade},x,y,H,light,opacity=1){
+ const W=H*frame.width/frame.height
+ ctx.save()
+ ctx.globalAlpha=opacity
+ ctx.drawImage(shade,x-W/2,y-H,W,H)
+ ctx.globalAlpha=opacity*light
+ ctx.drawImage(frame,x-W/2,y-H,W,H)
+ ctx.restore()
+}
+export function contact(ctx,x,y,H){
+ ctx.save();ctx.translate(x,y);ctx.scale(H*.24,H*.034)
+ const g=ctx.createRadialGradient(0,0,0,0,0,1)
+ g.addColorStop(0,'#000b');g.addColorStop(1,'#0000')
+ ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
+}
+// Keep the character's own socks, hem and shoes throughout the stride.
+export function stride(ctx,look,x,y,H,light,n,panic){
+ const step=Math.sin(n*Math.PI)
+ contact(ctx,x,y,H)
+ const hip=y-.36*H
+ for(const side of [-1,1]){
+  ctx.save()
+  ctx.translate(x,hip)
+  ctx.rotate(step*side*(panic?.12:.056))
+  ctx.scale(1,1-Math.max(0,side*step)*(panic?.37:.15))
+  ctx.beginPath();ctx.rect(side<0?-H:0,0,H,H);ctx.clip()
+  figure(ctx,look,0,.36*H,H,light)
+  ctx.restore()
+ }
+ ctx.save()
+ ctx.beginPath();ctx.rect(x-H,y-H*1.1,2*H,.75*H);ctx.clip()
+ figure(ctx,look,x,y,H,light)
+ ctx.restore()
+}

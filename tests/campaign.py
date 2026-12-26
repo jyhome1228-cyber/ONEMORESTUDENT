@@ -20,15 +20,24 @@ def test(mobile):
   go=t.tap if mobile else t.click
   def wait(mode):t.wait_for_function('m=>document.querySelector("main").dataset.phase===m',arg=mode)
   wait('title');go('#enter');wait('map')
-  assert t.locator('#rooms button').count()==20
-  go('#rooms button');go('#back')
+  def hall():t.wait_for_selector('#board[data-view="hall"]')
+  def next_room():
+   if t.is_visible('#wing0'):go('#wing0');hall()
+   if t.is_enabled('#leave'):
+    go('#planBack');go('#leave');wait('end')
+    assert 'C+' in t.inner_text('#result')
+    return False
+   if not t.locator('#rooms button:enabled').count():
+    if not t.locator('#floors .remaining').count():
+     go('#planBack');go('#wing1');hall()
+    if not t.locator('#rooms button:enabled').count():
+     go('#floors .remaining');hall()
+   go('#rooms button:enabled')
+   return True
   for run in range(2):
    while True:
     mode=t.get_attribute('main','data-phase')
-    if mode=='map':
-     if t.is_enabled('#leave'):
-      go('#leave');wait('end');assert 'C+' in t.inner_text('#result');break
-     go('#rooms button:enabled')
+    if mode=='map' and not next_room():break
     if t.get_attribute('main','data-phase')=='door':
      assert not t.locator('.target').first.is_visible()
      go('#open');wait('idle')

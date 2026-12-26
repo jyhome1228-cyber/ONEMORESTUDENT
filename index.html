@@ -13,8 +13,7 @@ button:enabled:hover{background:#30342f}button:disabled{opacity:.55;cursor:defau
 .target{position:absolute;border:0;background:none!important;padding:0;min-width:44px;min-height:44px;z-index:2}
 .target:after{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;border:1px solid #eadbb9;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 8px #000}
 .target:hover:after{background:#dcc6a1}
-#door{background:repeating-linear-gradient(90deg,#24221d,#141512 3px,#20201b 7px);border-right:12px solid #393930;transform:translateX(-101%);transition:transform .16s;z-index:2}
-#door.shut{transform:none}#close:not(:disabled){background:#722e23;border-color:#dfa28c}
+#close:not(:disabled){background:#722e23;border-color:#dfa28c}
 #result{position:absolute;inset:0;background:#060907df;z-index:5;text-align:center;padding:0 18px;align-content:center}
 h1{font-size:clamp(25px,4vw,48px);letter-spacing:-.04em}p{line-height:1.6}#sound{padding:10px 14px;font:13px system-ui}
 @media(max-width:600px){footer{font-size:13px}#close{padding:15px}header{font-size:11px}}
@@ -35,14 +34,29 @@ h1{font-size:clamp(25px,4vw,48px);letter-spacing:-.04em}p{line-height:1.6}#sound
 #rooms button:disabled{opacity:.45}
 #back{padding:10px}#count{font-size:14px;letter-spacing:0}
 @media(max-width:600px){#rooms{grid-template-columns:repeat(2,1fr)}#board{padding:20px 5vw}#cover h1{font-size:14vw}#cover p{font-size:13px}#brand{display:none}header{gap:4px}#count{font-size:12px}#sound,#back{font-size:12px;padding:10px 7px}}
-#door{background:#101712 url(assets/backgrounds/door.webp) center/100% 100%;transition:transform .84s cubic-bezier(.48,.05,.18,1);box-shadow:12px 0 32px #000b}
-#door.shut{transition:transform .34s cubic-bezier(.49,0,.83,.56)}
-#door.ready{transition:none}
-#open{position:absolute;z-index:3;right:10%;top:58%;border-color:#c4b594;background:#111916e6;box-shadow:0 3px 20px #0009}
+#door{z-index:2;display:flex}
+.panel{width:50%;height:100%;position:relative;background:#101712 url(assets/backgrounds/door.webp) right center/200% 100%;transform:translateX(-101%);transition:transform .84s cubic-bezier(.48,.05,.18,1);box-shadow:inset -4px 0 12px #000b}
+.panel:last-child{transform:translateX(101%) scaleX(-1)}
+.shut .panel{transform:none;transition:transform .34s cubic-bezier(.43,0,.77,.52)}
+.shut .panel:last-child{transform:scaleX(-1)}
+.ready .panel{transition:none}
+header{justify-content:flex-start;gap:10px}
+#count{margin-left:auto;padding:9px 14px;background:#080e0cd9;border-left:2px solid #b9b090}
+#sound,#back{background:#0c100fbf;border-color:#ffffff40;min-height:44px}
+#msg{line-height:1.55;text-shadow:0 1px 5px black;word-break:keep-all}
+#close{display:flex;align-items:center;gap:11px;justify-content:center;min-height:62px;min-width:160px;background:#111715ed;border:1px solid #eee7d07a;box-shadow:0 4px 22px #0009,inset 0 1px #ffffff24;font-weight:bold}
+#close svg{width:26px;height:26px}
+#close:enabled{background:linear-gradient(#883e31,#4b201a);border-color:#ebb899}
+#close:enabled:active{transform:translateY(2px)}
+#close kbd{font:10px monospace;border:1px solid #fff6;padding:4px}
+#close:disabled{opacity:.76}
+@media(max-width:650px),(pointer:coarse){#close kbd{display:none}#close{min-width:120px;min-height:60px;padding:12px;gap:7px}header{gap:4px}#count{padding:7px}#where{letter-spacing:0;margin:0}}
+@media(max-width:360px){#where{max-width:78px}#count{padding:4px}}
+#open{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:58%;border-color:#c4b594;background:#111916e6;box-shadow:0 3px 20px #0009}
 main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
 @keyframes enter{from{transform:scale(.95);opacity:.45}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){main[data-phase=opening] canvas{animation:none}}
-#glass{position:absolute;left:53%;top:5%;width:42%;height:44%;overflow:hidden;opacity:0;pointer-events:none}
+#glass{position:absolute;left:6%;top:5%;width:84%;height:44%;overflow:hidden;opacity:0;pointer-events:none}
 #glass:before{content:'';position:absolute;inset:0;background:url(assets/characters/mimic-01-reveal.webp) center top / auto min(185vh,170vw) no-repeat;filter:grayscale(.76) contrast(1.4);mask-image:linear-gradient(black 50%,transparent)}
 #door.watched #glass{animation:watch 2.25s both}
 @keyframes watch{0%,99%,100%{opacity:0}22%{opacity:.18}70%{opacity:.56}83%{opacity:.78}}
@@ -50,10 +64,22 @@ main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
  #door.hit{animation:impact .18s ease-out}
  @keyframes impact{25%{translate:-5px 2px}55%{translate:3px -1px}80%{translate:-2px 0}}
 }
-</style>
-<main><canvas></canvas><header><div><b id="brand">ONE MORE STUDENT</b><small id="where">본관 2층　/　201호</small></div><span id="count"></span><button id="back">수색표</button><button id="sound">소리 켜기</button></header>
-<div id="door"><div id="glass"></div></div><button id="open" hidden>문 열기</button><footer><div id="msg" role="status">교실을 불러오는 중…</div><button id="close" disabled>문 닫기</button></footer>
+</style><link rel="stylesheet" href="./src/campus.css">
+<main><canvas></canvas><header><div><b id="brand">ONE MORE STUDENT</b><small id="where">본관 2층　/　201호</small></div><span id="count"></span><button id="back">복도</button><button id="sound">소리 켜기</button></header>
+<div id="door"><div class="panel"></div><div class="panel"><div id="glass"></div></div></div><button id="open" hidden>문 열기</button><footer><div id="msg" role="status">교실을 불러오는 중…</div><button id="close" disabled aria-label="문 닫기"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3H2v22h10M16 3h10v22H16M6 10l4 4-4 4m16-8-4 4 4 4M14 4v20"/></svg>문 닫기<kbd>SPACE</kbd></button></footer>
 <section id="cover"><small>THE HORROR HIGH SCHOOL</small><h1>ONE MORE<br>STUDENT</h1><p>학교에 남은 학생 20명. 10명을 구하면 돌아올 수 있다.</p><button id="enter" disabled>학교 진입</button><p id="note">갑작스러운 공포 연출이 있습니다. 교실에서 소리를 켤 수 있습니다.</p></section>
-<section id="board" hidden><article><small>본관 현관　/　야간 수색</small><h2 id="score"></h2><p id="guide"></p><div id="rooms"></div><button id="leave">귀환하기</button></article></section>
+<section id="board" hidden>
+<div id="travel"></div>
+<div id="status"><div><small>야간 수색</small><h2 id="location"></h2></div><div><b id="score"></b><small id="guide"></small></div></div>
+<div id="plan">
+<svg viewBox="0 0 600 360" preserveAspectRatio="none" aria-hidden="true">
+<g fill="none" stroke="#a9b8ab" opacity=".55"><path d="M20 15H575V335H360M267 335H20ZM30 30H390V138H30ZM427 96H556V299H427ZM390 105H427V125H390ZM302 335V138H322V335" />
+<rect x="45" y="177" width="221" height="124" rx="62"/><rect x="56" y="188" width="199" height="102" rx="51"/><path d="M155 188V290M312 313V99H470" stroke-dasharray="5 5"/></g></svg>
+<button id="wing0">본관<small></small></button><button id="wing1">별관<small></small></button><span>운동장</span><b>정문</b>
+</div>
+<div id="rooms"></div>
+<nav id="hallNav"><div id="floors"></div><div><button id="down"></button><button id="planBack">학교 지도</button><button id="up"></button></div></nav>
+<button id="leave">귀환하기</button>
+</section>
 <section id="result" hidden><small>수색 기록</small><h1></h1><p></p><button id="again">다시 수색</button> <button id="home">처음으로</button></section></main>
 <script type="module" src="./src/classroom.mjs"></script></html>

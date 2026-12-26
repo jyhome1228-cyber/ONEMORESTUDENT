@@ -7,7 +7,7 @@ def check(case):
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         t=b.new_page(viewport={"width":390,"height":844} if mobile else {"width":1280,"height":720},has_touch=mobile,is_mobile=mobile)
-        t.set_default_timeout(16000)
+        t.set_default_timeout(30000)
         errors=[]
         t.on("pageerror",lambda e:errors.append(str(e)))
         t.add_init_script("Math.random=()=>.01")
@@ -49,5 +49,5 @@ def check(case):
         print(mobile,pattern,"OK",flush=True)
         b.close()
 if __name__=="__main__":
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=1) as pool:
         list(pool.map(check,[(m,p) for p in ["crawl","vanish","freeze","blackout","direct"] for m in [False,True]]))

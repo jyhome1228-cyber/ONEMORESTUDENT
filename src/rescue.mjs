@@ -48,6 +48,11 @@ export function start(random=Math.random, classroom=false){
  }
  return {
   state,
+  appearance(room,id){
+   const o=rooms.get(room)?.find(item=>item.id===id)
+   check(o)
+   return o.student?Number(o.student.slice(2))-1:(id*7+serial)%20
+  },
   search(room){
    check(!active&&rooms.has(room))
    return rooms.get(room).map(o=>o.id)

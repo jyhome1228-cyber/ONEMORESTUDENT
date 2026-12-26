@@ -1,3 +1,11 @@
+import {campus} from './campus.mjs'
+let navigation,appearances
+import {castSheets,figure,contact,stride} from './cast.mjs'
+let cast,flash,flashAt,ghostDeck=[],faceDeck=[]
+function pick(deck,size){
+ if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
+ return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
+}
 import {hauntRoom,ambient} from './haunt.mjs'
 import {start} from './rescue.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
@@ -54,28 +62,26 @@ function cleanup(){
 }
 function begin(){
  cleanup();result.hidden=true;cover.hidden=true
+ appearances=new Map()
  game=start(Math.random,practice)
  if(practice){reset();return}
  list=school.flatMap(z=>z.rooms.map(r=>({...r,zone:z.zone}))).filter(r=>game.search(r.id).length)
- map()
+ navigation=campus(board,list,id=>game.search(id).length,place=>{
+  room=place.id;$('#where').textContent=label(place);reset()
+ })
+ map(true)
 }
 function label(r){
  const z=r.zone
  return (z==='ROOF'?'옥상':z.startsWith('A')?'별관 '+z[1]+'층':z==='B1'?'지하 1층':'본관 '+z[0]+'층')+' · '+r.name+(/\d$/.test(r.name)?'호':'')
 }
-function map(){
+function map(plan=false){
  cleanup();set('map');board.hidden=false;main.querySelector('header').hidden=true;$('footer').hidden=true
  const r=game.state()
  $('#score').textContent='구조 '+r.rescued+' / 20명　·　놓침 '+r.missed+'명'
- $('#guide').textContent=r.success?r.grade+' 확보. 귀환하거나 더 수색하세요.':'실루엣이 확인된 장소입니다. 학생은 기다리고, 변하면 문을 닫으세요. 귀환까지 '+(10-r.rescued)+'명.'
+ $('#guide').textContent=r.success?r.grade+' 확보 · 귀환 가능':'귀환까지 '+(10-r.rescued)+'명'
  $('#leave').disabled=!r.canExit
- $('#rooms').replaceChildren(...list.map(place=>{
-  const el=document.createElement('button'),n=game.search(place.id).length
-  el.textContent=label(place);el.disabled=!n
-  const sub=document.createElement('small');sub.textContent=n?'실루엣 '+n:'수색 완료';el.append(sub)
-  el.onclick=()=>{room=place.id;$('#where').textContent=label(place);reset()}
-  return el
- }))
+ if(plan)navigation.plan();else navigation.hall()
  board.scrollTop=0
 }
 function hud(){
@@ -91,16 +97,20 @@ function reset(){
  board.hidden=true;main.querySelector('header').hidden=false;$('footer').hidden=false
 
  result.hidden=true;door.className='';actor=null;close.disabled=true
+ flash=null;flashAt=Math.random()<.21?740+Math.random()*1400:Infinity
  scene=plate(room);hauntRoom(room);resize()
  slots=scene?[[.55,.615,.275],[.455,.8,.5]]:original
  document.querySelectorAll('.target').forEach(el=>el.remove())
+ const looks=new Set()
  targets=game.search(room).map((id,i)=>{
   const el=document.createElement('button')
   el.className='target';el.ariaLabel='실루엣 '+id;main.append(el)
-  const item={id,i,el}
+  const item={id,i,el,look:appearances.get(id)??game.appearance(room,id)%5}
+  while(looks.has(item.look))item.look=(item.look+1)%5
+  looks.add(item.look);appearances.set(id,item.look)
   el.onclick=()=>{
    if(mode!=='idle')return
-   back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;game.call(room,id,Math.random()>=.76);ghost=Math.floor(Math.random()*3);actor=item;actor.pattern=["direct","freeze","blackout","crawl","vanish"][Math.floor(Math.random()*5)];actor.panic=false;actor.delay=550+Math.random()*500;set('walk');last=performance.now()
+   back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;game.call(room,id,Math.random()>=.76);actor=item;actor.pattern=["direct","freeze","blackout","crawl","vanish"][Math.floor(Math.random()*5)];actor.panic=false;actor.delay=550+Math.random()*500;set('walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
    targets.forEach(t=>t.el.hidden=true)
    close.disabled=false;msg.textContent='학생은 기다리고, 변하면 문을 닫으세요'
@@ -113,7 +123,7 @@ function finish(r){
  pounding=r.event==='blocked'&&Math.random()<.62
  hits=0
  if(r.event==='follow'){
-  actor.pattern='follow';actor.turn=.62;ghost=2
+  actor.pattern='follow';actor.turn=.62
   rush();hud();msg.textContent='구조 완료! 뒤에 하나 더 있어요. 문을 닫으세요!'
   return
  }
@@ -139,40 +149,10 @@ function end(){
 $('#again').onclick=begin
 close.onclick=()=>{if(['walk','freeze','blackout','vanish','rush'].includes(mode)){fx('shut');finish(game.close())}}
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!close.disabled){e.preventDefault();if(!e.repeat)close.click()}})
-function draw(index,x,y,height,light,side=0){
- const img=images[index],sw=img.width/(index===1?2:1),width=height*sw/img.height
- ctx.save();
- ctx.drawImage(img,side*sw,0,sw,img.height,x-width/2,y-height,width,height)
- ctx.restore()
-}
-const sprites=[]
-function prepareSprites(){
- for(const [sheet,rects] of frames.entries()){
-  for(const [u,v,a,b] of rects){
-   const frame=document.createElement('canvas')
-   frame.width=a;frame.height=b
-   const c=frame.getContext('2d',{willReadFrequently:true})
-   c.drawImage(images[[4,5,12,13][sheet]],u,v,a,b,0,0,a,b)
-   const dark=document.createElement('canvas')
-   dark.width=a;dark.height=b
-   const dc=dark.getContext('2d',{willReadFrequently:true})
-   dc.drawImage(frame,0,0);dc.globalCompositeOperation='source-in'
-   dc.fillStyle='#030405';dc.fillRect(0,0,a,b)
-   sprites.push({frame,dark})
-  }
-  images[[4,5,12,13][sheet]]=null
- }
-}
-function sprite(sheet,row,col,x,y,H,light){
- const {frame,dark}=sprites[sheet*8+row*4+col],W=H*frame.width/frame.height
- ctx.save()
- ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(x,y,H*.12,H*.018,0,0,7);ctx.fill()
- ctx.drawImage(dark,x-W/2,y-H,W,H)
- if(light>.05){
-  ctx.globalAlpha=Math.min(1,light)
-  ctx.drawImage(frame,x-W/2,y-H,W,H)
- }
- ctx.restore()
+function crawlPose(col,x,y,H){
+ const [u,v,a,b]=frames[3][col],W=H*a/b
+ contact(ctx,x,y,H)
+ ctx.drawImage(images[6],u,v,a,b,x-W/2,y-H,W,H)
 }
 function rush(){
  set('rush');main.dataset.attack=actor.pattern;fx('rush')
@@ -192,8 +172,13 @@ function frame(now){
   }else if(time-impacts[hits-1]>185)door.classList.remove('hit')
   if(time<2460){requestAnimationFrame(frame);return}
  }
+ if(mode==='idle'&&time>=flashAt){
+  if(flash===null){flash=pick(faceDeck,5);fx('off');fx('breath')}
+  if(time>flashAt+370){flashAt=Infinity;flash=null;idlePainted=false}
+ }
+ if(mode!=='idle'&&flash!==null){flash=null;flashAt=Infinity}
  const anomaly=ambient(dt,null,mode)
- if((mode==='idle'&&idlePainted&&!anomaly)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
+ if((mode==='idle'&&idlePainted&&!anomaly&&flash===null)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
   requestAnimationFrame(frame);return
  }
  if(mode==='opening'&&time>=1080)idle()
@@ -205,7 +190,7 @@ function frame(now){
   const bg=plateCanvas.getContext('2d',{willReadFrequently:true})
  bg.clearRect(0,0,w,h);bg.filter='none'
  if(scene){
-  const [sheet,cell,mirror,tint]=scene,img=images[6+sheet],a=img.width/2,b=img.height/2
+  const [sheet,cell,mirror,tint]=scene,img=images[1+sheet],a=img.width/2,b=img.height/2
   bg.save()
   if(tint)bg.filter="hue-rotate("+tint+"deg)"
   if(mirror){bg.translate(w,0);bg.scale(-1,1)}
@@ -219,13 +204,19 @@ function frame(now){
  ctx.globalAlpha=1
  for(const t of targets){
   const [sx,sy,sh]=slots[t.i],x=x0+bw*sx,y=y0+bh*sy,H=sh*bh
-  sprite(0,t.i,0,x,y,H,.045)
+  contact(ctx,x,y,H)
+  figure(ctx,cast[0][t.look],x,y,H,.095)
   Object.assign(t.el.style,{left:x+'px',top:y-H/2+'px',width:Math.max(44,H*.28)+'px',height:H+'px',transform:'translate(-50%,-50%)'})
  }
  if(anomaly)ambient(0,canvas,mode,(x,y,H,alpha)=>{
-  const img=sprites[0].dark
+  const img=cast[0][0].shade
   ctx.globalAlpha=alpha;ctx.drawImage(img,x-H*.22,y-H,H*.44,H)
  })
+ if(mode==='idle'&&flash!==null){
+  const v=(time-flashAt)/370
+  const size=Math.min(h*.92,w*1.06)*(.77+.23*v)
+  figure(ctx,cast[2][flash],w*(flash%2?.58:.42),h*.49+size*.5,size,.93,Math.min(1,(1-v)*3))
+ }
  if(mode==='idle')idlePainted=!anomaly
  if(actor){
   const [sx,sy,sh]=slots[actor.i]
@@ -233,12 +224,14 @@ function frame(now){
   if(mode==='walk'){
    p=Math.min(1,actor.panic?.28+(time-1736)/2230:time/6200)
    const r=game.advance(p)
+   if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,5)
    actor.tail=r.active?.tail
    if(r.active?.panic&&!actor.panic){
     actor.panic=true;main.dataset.panic='true'
     msg.textContent='“살려 주세요!”'
    }
    if(r.event==='reveal'){
+    ghost=pick(ghostDeck,5)
     p=r.active.progress;actor.turn=p=p/(1.32-.32*p)
     if(['direct','crawl'].includes(actor.pattern))rush()
     else {
@@ -277,21 +270,24 @@ function frame(now){
    const y=y0+bh*(sy+(.96-sy)*p)+zoom*bh*1.66-Math.abs(Math.sin(n*Math.PI))*H*.012
    if(actor.tail&&!fast){
     const lean=Math.min(1,(p-.68)/.32)
-    sprite(1,1,0,x+H*(.04+.14*lean),y-H*.08,H*.92,.16+lean*.43)
+    figure(ctx,cast[1][ghost],x+H*(.04+.14*lean),y-H*.08,H*.92,.16+lean*.43)
    }
    if(crawl){
     const k=time/1360
-    sprite(3,0,Math.floor(time/106)%4,x,h*(.72+.27*k+.45*k**5),bh*(.18+.54*k*k+.76*k**5),1)
+    crawlPose(Math.floor(time/106)%4,x,h*(.72+.27*k+.45*k**5),bh*(.18+.54*k*k+.76*k**5),1)
    }
-   else if(!fast)sprite(actor.panic?2:0,actor.i,Math.floor(n*2)%4,x,y,H,Math.min(.95,.06+p*1.8))
-   else if(ghost)sprite(1,ghost-1,time>1040?3:Math.floor(n*1.5)%3,x,y,H,1.14)
-   else draw(!near&&time<230?2:3,x,y,H,1.15)
+   else if(!fast){
+    const light=Math.min(.93,.095+p*1.35)
+    stride(ctx,cast[0][actor.look],x,y,H,light,n,actor.panic)
+   }else{
+    contact(ctx,x,y,H)
+    figure(ctx,cast[1][ghost],x,y,H,1)
+   }
   }
  }
  if(mode==='caught'){
-  if(main.dataset.attack==='crawl')sprite(3,0,3,w*.5,h*1.77,h*1.98,1)
-  else if(ghost)sprite(1,ghost-1,3,w*.5,h*2.84,h*3,1.3)
-  else draw(3,w*.56,h*2.85,h*3,1.35)
+  if(main.dataset.attack==='crawl')crawlPose(3,w*.5,h*1.77,h*1.98,1)
+  else figure(ctx,cast[1][ghost],w*.5,h*2.97,h*3,1)
   if(time>570)end()
  }
  if(mode==='pause'&&time>1150){
@@ -302,8 +298,8 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 try{
- images=[];for(const path of ['backgrounds/main-2f-classroom','characters/students-01-sheet','characters/mimic-01-uncanny','characters/mimic-01-reveal','characters/walk','characters/run',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'backgrounds/door','characters/panic','characters/crawl']){
+ images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
- prepareSprites();set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
+ cast=castSheets(images.splice(7));set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
 }catch{$('#note').textContent=msg.textContent='이미지를 불러오지 못했습니다. 새로고침해 주세요.'}

@@ -1,0 +1,74 @@
+import {fx} from './sound.mjs'
+const zones=[['B1','1F','2F','3F','4F','5F','ROOF'],['A1F','A2F','A3F']]
+const $=id=>document.getElementById(id)
+export const floorName=z=>z==='ROOF'?'옥상':z==='B1'?'지하 1층':z.replace('A','').replace('F','층')
+export function campus(board,places,count,enter){
+ let wing=0,index=1,locked=false
+ const zone=()=>zones[wing][index]
+ const left=z=>places.filter(p=>p.zone===z&&count(p.id)).length
+ function plan(){
+  if(locked)return
+  board.dataset.view='plan'
+  $('location').textContent='학교 배치도'
+  $('rooms').replaceChildren()
+  for(const i of [0,1]){
+   const n=zones[i].reduce((s,z)=>s+left(z),0)
+   const el=$('wing'+i)
+   el.querySelector('small').textContent=n?'미수색 '+n+'곳':'수색 완료'
+   el.onclick=()=>{if(locked)return;wing=i;index=i?0:1;travel(index,'entry')}
+  }
+ }
+ function hall(){
+  locked=false
+  board.dataset.view='hall'
+  const z=zone()
+  $('location').textContent=(wing?'별관 ':'본관 ')+floorName(z)+' 복도'
+  $('rooms').replaceChildren(...places.filter(p=>p.zone===z).map(p=>{
+   const el=document.createElement('button')
+   el.textContent=p.name+(/\d$/.test(p.name)?'호':'')
+   el.disabled=!count(p.id)
+   const sub=document.createElement('small')
+   sub.textContent=el.disabled?'수색 완료':'문 앞에 서기'
+   el.append(sub);el.onclick=()=>{if(!locked)enter(p)}
+   return el
+  }))
+  for(const [id,d] of [['down',-1],['up',1]]){
+   const next=zones[wing][index+d],el=$(id)
+   el.disabled=!next
+   el.textContent=next?(d>0?'↑ ':'↓ ')+floorName(next):d>0?'↑ 최상층':'↓ 최하층'
+   el.onclick=()=>{if(next&&!locked)travel(index+d,id)}
+  }
+  $('floors').replaceChildren(...zones[wing].map((f,i)=>{
+   const b=document.createElement('button')
+   b.textContent=f==='ROOF'?'옥상':f;b.disabled=i===index
+   b.classList.toggle('remaining',!!left(f))
+   b.onclick=()=>{if(!locked)travel(i,i>index?'up':'down')}
+   return b
+  }))
+ }
+ async function travel(to,dir){
+  locked=true
+  board.dataset.view='travel'
+  const step=Math.sign(to-index)
+  do{
+   if(index!==to)index+=step
+   const z=zone()
+   $('location').textContent=(wing?'별관 ':'본관 ')+floorName(z)+(dir==='entry'?' 진입':dir==='up'?' 올라가는 중':' 내려가는 중')
+   const bg=$('travel')
+   bg.className=dir
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+   const y=dir==='up'?4:dir==='down'?-4:0
+   fx('step',-.3)
+   const move=bg.animate(reduced?[{opacity:.6},{opacity:1}]:[
+    {opacity:.25,transform:'scale(1.1) translateY('+(-y)+'%)'},
+    {opacity:1,transform:'scale(1.22) translateY(1%)',offset:.47},
+    {opacity:.28,transform:'scale(1.43) translateY('+y+'%)'}],
+    {duration:reduced?160:dir==='entry'?920:760,easing:'ease-in-out'})
+   await move.finished
+   fx('step',.3)
+  }while(index!==to)
+  hall()
+ }
+ $('planBack').onclick=plan
+ return {plan,hall}
+}
