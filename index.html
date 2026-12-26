@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ONE MORE STUDENT · 201호</title>
+<style>
+body,header,button,small,#sound{font-family:Arial,"Noto Sans CJK KR",sans-serif!important}
+*{box-sizing:border-box}body{margin:0;background:#080a09;color:#eeeae0;font:15px system-ui,sans-serif;user-select:none}main{position:relative;height:100dvh;overflow:hidden;isolation:isolate}
+canvas,main:after,#door{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+main:after{content:'';background:linear-gradient(#040605bd,transparent 21%,transparent 68%,#050706ef);z-index:1}
+header,footer{position:absolute;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between;z-index:3}
+header{top:max(5%,env(safe-area-inset-top));font:600 13px monospace;letter-spacing:.08em}footer{bottom:max(5%,env(safe-area-inset-bottom));gap:10px}
+small{display:block;color:#c7bba4;letter-spacing:.16em;font:11px monospace;margin-top:6px}
+button{color:inherit;background:#101412cb;border:1px solid #898c80;padding:14px 22px;font:inherit;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button:enabled:hover{background:#30342f}button:disabled{opacity:.55;cursor:default}
+.target{position:absolute;border:0;background:none!important;padding:0;min-width:44px;min-height:44px;z-index:2}
+.target:after{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;border:1px solid #eadbb9;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 8px #000}
+.target:hover:after{background:#dcc6a1}
+#door{background:repeating-linear-gradient(90deg,#24221d,#141512 3px,#20201b 7px);border-right:12px solid #393930;transform:translateX(-101%);transition:transform .16s;z-index:2}
+#door.shut{transform:none}#close:not(:disabled){background:#722e23;border-color:#dfa28c}
+#result{position:absolute;inset:0;background:#060907df;z-index:5;text-align:center;padding:0 18px;align-content:center}
+h1{font-size:clamp(25px,4vw,48px);letter-spacing:-.04em}p{line-height:1.6}#sound{padding:10px 14px;font:13px system-ui}
+@media(max-width:600px){footer{font-size:13px}#close{padding:15px}header{font-size:11px}}
+</style>
+<main><canvas></canvas><header><div>ONE MORE STUDENT<small>본관 2층　/　201호</small></div><button id="sound">소리 켜기</button></header>
+<div id="door"></div><footer><div id="msg" role="status">교실을 불러오는 중…</div><button id="close" disabled>문 닫기</button></footer>
+<section id="result" hidden><small>201　/　수색 기록</small><h1></h1><p></p><button id="again">다시 수색</button></section></main>
+<script type="module" src="./src/classroom.mjs"></script></html>
