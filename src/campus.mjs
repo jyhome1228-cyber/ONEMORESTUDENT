@@ -1,3 +1,4 @@
+import {rules} from './floor-rules.mjs'
 import {passage} from "./passage.mjs"
 import {fx} from './sound.mjs'
 const zones=[['B1','1F','2F','3F','4F','5F','ROOF'],['A1F','A2F','A3F']]
@@ -41,6 +42,7 @@ export function campus(board,cast,places,count,enter){
   board.dataset.view='hall'
   haunting.play('hall')
   const z=zone()
+  $('omen').textContent=rules[z][0]
   const tile=['B1','2F','3F','4F','5F','ROOF','A1F','A2F','A3F'].indexOf(z)
   board.dataset.tile=tile
   board.style.setProperty('--sceneX',[.55,50,99.45][tile%3]+'%')

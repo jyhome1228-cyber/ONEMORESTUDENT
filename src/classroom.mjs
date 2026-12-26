@@ -1,3 +1,4 @@
+import {encounter,motion} from './floor-rules.mjs'
 import {resetAim} from './torch.mjs'
 import {inspect} from './discovery.mjs'
 let propImage
@@ -115,7 +116,13 @@ function reset(){
   looks.add(item.look);appearances.set(id,item.look)
   el.onclick=()=>{
    if(mode!=='idle'||item.spot)return
-   back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;game.call(room,id,Math.random()>=.76);actor=item;actor.pattern=["direct","freeze","blackout","crawl","vanish"][Math.floor(Math.random()*5)];actor.panic=false;actor.delay=550+Math.random()*500;set('walk');last=performance.now()
+   back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;actor=item
+   const rule=practice?{zone:'practice',pattern:['direct','freeze','blackout','crawl','vanish'][Math.floor(Math.random()*5)],tail:Math.random()>=.76,offset:1,side:1}:encounter(room.split('/')[0])
+   game.call(room,id,rule.tail,rule.turn)
+   Object.assign(actor,rule,{panic:false})
+   if(practice)actor.delay=actor.pattern==='blackout'?430:actor.pattern==='vanish'?720:550+Math.random()*500
+   main.dataset.zone=actor.zone
+   set('walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
    targets.forEach(t=>t.el.hidden=true)
    close.disabled=false;msg.textContent='학생은 기다리고, 변하면 문을 닫으세요'
@@ -264,6 +271,10 @@ function frame(now){
    if(r.event==='reveal'){
     ghost=pick(ghostDeck,20)
     p=r.active.progress;actor.turn=p=p/(1.32-.32*p)
+    if(!practice){
+     msg.textContent='모방자! 문을 닫으세요'
+     fx(({B1:'scrape','1F':'pound','2F':'off','3F':'breath','4F':'radio','5F':'breath',ROOF:'wind',A1F:'knock',A2F:'radio',A3F:'pound'})[actor.zone],actor.side*.6)
+    }
     if(['direct','crawl'].includes(actor.pattern))rush()
     else {
      set(actor.pattern)
@@ -274,7 +285,7 @@ function frame(now){
   }
   if(['freeze','blackout','vanish'].includes(mode)){
    p=actor.turn
-   if(time>=(mode==='freeze'?actor.delay:mode==='vanish'?720:430))rush()
+   if(time>=actor.delay)rush()
    else if(mode==='vanish'){requestAnimationFrame(frame);return}
    else if(mode==='blackout'){
     ctx.fillStyle='#020303'
@@ -285,22 +296,26 @@ function frame(now){
   }
   if(mode==='rush'){
    const q=Math.min(1,time/1360)
-   p=actor.turn+(1-actor.turn)*q*q
+   const d=motion(actor,q).depth
+   p=actor.turn+(1-actor.turn)*d*Math.abs(d)
    if(q===1)finish(game.advance(1))
   }
   if(actor){
-   const fast=mode==='rush',near=fast&&['blackout','vanish'].includes(actor.pattern),crawl=fast&&actor.pattern==='crawl'
+   const fast=mode==='rush',near=fast&&['blackout','vanish'].includes(actor.pattern),crawl=fast&&(actor.pattern==='crawl'||actor.zone==='B1')
    const q=fast?Math.min(1,time/1360):0
-   const n=fast?4*q+6*q*q:mode==='freeze'?0:actor.panic?1736/590+(time-1736)/227:time/590
+   const {depth,dx,echo}=motion(actor,q)
+   const pace=Math.max(0,depth)
+   const n=fast?4*pace+6*pace*pace:mode==='freeze'?0:actor.panic?1736/590+(time-1736)/227:time/590
    if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
    if(mode==='walk')p=p/(1.32-.32*p)
-   const startX=x0+bw*sx,scale=fast?Math.max(0,(time-230)/1130):0
-   const charge=.26*scale+.74*scale**4
+   const startX=x0+bw*sx,scale=fast?Math.max(0,(pace*1360-230)/1130):0
+   const charge=actor.zone==='A3F'?.73*scale+.27*scale**3:.26*scale+.74*scale**4
    const zoom=near?.48+.52*charge:actor.pattern==='freeze'?scale**1.65:charge
    if(near)p=.94+.06*p
    const dip=fast&&time<230?Math.sin(time/230*Math.PI)*.065:0
-   const H=bh*(sh+(.85-sh)*p+zoom*1.86-dip)
-   const x=startX+(w*.5-startX)*p+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.018:.009)*Math.min(1,n)
+   const retreat=fast&&actor.zone==='1F'&&depth<0?-depth*.88:0
+   const H=bh*(sh+(.85-sh)*p+zoom*1.86-dip-retreat)
+   const x=(fast?dx*w:0)+startX+(w*.5-startX)*p+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.018:.009)*Math.min(1,n)
    const y=y0+bh*(sy+(.96-sy)*p)+zoom*bh*1.66
    if(actor.tail&&!fast){
     const lean=Math.min(1,(p-.68)/.32)
@@ -310,6 +325,11 @@ function frame(now){
     ctx.save()
     const kick=q*q*Math.min(w,h)*.012
     ctx.translate(Math.sin(time*.072)*kick,Math.cos(time*.05)*kick)
+   }
+   if(fast&&echo){
+    const mirror=actor.zone==='A1F'
+    figure(ctx,cast[1][ghost],x+echo*w,y,H,mirror?.8:.42,mirror?.78:.53)
+    if(!mirror)figure(ctx,cast[1][ghost],x+echo*w*1.7,y,H,.25,.3)
    }
    if(crawl){
     const k=time/1360

@@ -65,3 +65,7 @@ main[data-phase=rush]:after{background:radial-gradient(ellipse,#0000 35%,#360503
  #board[data-view=plan] #status{padding-bottom:0;border:none}
  #board[data-view=plan] #chart{max-height:44vh}
 }
+#omen{margin:0 auto 12px;color:#ebd6bb;font-size:14px;text-shadow:0 1px 4px #000,0 0 8px #000;word-break:keep-all}
+main[data-zone="4F"][data-phase=rush]:after{background:linear-gradient(120deg,#950e095c,transparent 55%,#950e095c)}
+main[data-zone=A2F][data-phase=rush]:after{background:repeating-linear-gradient(transparent 0 5px,#02070755 5px 7px)}
+@media(max-height:510px),(max-width:500px){#omen{margin-bottom:4px;font-size:12px}}

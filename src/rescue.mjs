@@ -79,11 +79,11 @@ export function start(random=Math.random, classroom=false){
    check(!active&&rooms.has(room))
    return rooms.get(room).map(o=>o.id)
   },
-  call(room,id,tail=false){
+  call(room,id,tail=false,turn){
    const list=rooms.get(room),index=list?.findIndex(o=>o.id===id)
    check(!active&&index>=0)
    const person=list.splice(index,1)[0]
-   active={...person,tail:!!person.student&&tail,progress:0,panic:!!person.student&&random()<.24}
+   active={...person,turn:person.student?null:turn??person.turn,tail:!!person.student&&tail,progress:0,panic:!!person.student&&random()<.24}
    return state()
   },
   advance(progress){

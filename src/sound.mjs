@@ -27,7 +27,11 @@ function burst(freq,end,duration,volume,delay=0,pan=0,tone=false){
  f.connect(g).connect(s).connect(out);a.start(t);a.stop(t+duration)
 }
 export function fx(name,pan=0){
- if(name==='pound'){
+ if(name==='radio'){
+  for(const d of [0,.11,.28])burst(3200,710,.09,.22,d,pan)
+ }else if(name==='wind'){
+  burst(420,1450,.58,.29,0,pan);burst(980,240,.74,.22,.15,-pan)
+ }else if(name==='pound'){
   burst(165,39,.34,.48,0,pan,true);burst(920,100,.19,.42,0,pan)
   burst(2400,550,.16,.2,.035,pan)
  }else if(name==='knock'){
