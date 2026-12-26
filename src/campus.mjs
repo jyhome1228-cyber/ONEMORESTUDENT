@@ -40,6 +40,7 @@ export function campus(board,cast,places,count,enter){
  function hall(){
   locked=false
   board.dataset.view='hall'
+  board.style.setProperty('--flicker-delay',-(index*1.7+wing*2.3)+'s')
   haunting.play('hall')
   const z=zone()
   $('omen').textContent=rules[z][0]
@@ -56,7 +57,7 @@ export function campus(board,cast,places,count,enter){
    const sign=document.createElement('span')
    sign.textContent=side?'오른쪽':'왼쪽'
    el.prepend(sign)
-   sub.textContent=el.disabled?'수색 완료':'기척 '+count(p.id)
+   sub.textContent=el.disabled?'수색 완료':'미확인'
    el.ariaLabel=sign.textContent+' '+p.name+' '+sub.textContent
    el.append(sub);el.onclick=()=>{if(!locked){haunting.clear();enter(p)}}
    return el
@@ -84,6 +85,8 @@ export function campus(board,cast,places,count,enter){
    if(index!==to)index+=step
    const z=zone()
    $('location').textContent=(wing?'별관 ':'본관 ')+floorName(z)+(dir==='entry'?' 진입':dir==='up'?' 올라가는 중':' 내려가는 중')
+   $('arrivalFloor').textContent=(wing?'별관 ':'본관 ')+floorName(z)
+   $('arrivalCue').textContent=index===to?rules[z][0]:dir==='up'?'올라가는 중':'내려가는 중'
    const bg=$('travel')
    bg.className=dir
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches

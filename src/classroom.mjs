@@ -43,12 +43,12 @@ openDoor.onclick=()=>{
 }
 function idle(){
  resetAim()
- set('idle');hud();targets.forEach(t=>{t.light=0;t.el.hidden=!!t.spot})
- msg.textContent=targets.some(t=>t.spot)?'○ 표시를 손전등으로 잠시 비추세요':'◇ 실루엣을 눌러 부르세요'
+ set('idle');game.visit(room);hud();targets.forEach(t=>{t.light=0;t.el.hidden=!!t.spot})
+ msg.textContent=!targets.length?'아무도 없다. 복도로 돌아가세요.':targets.some(t=>t.spot)?'어둠 속을 손전등으로 살펴보세요.':'학생을 한 명씩 불러 보세요.'
 }
 const plateCanvas=document.createElement('canvas')
 canvas.before(plateCanvas)
-let dirty=true
+let dirty=true,mechanical=null
 function resize(){
  dirty=true
  idlePainted=false
@@ -56,7 +56,7 @@ function resize(){
  const d=Math.min(1.5,devicePixelRatio)
  canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)
  bh=Math.min(h,w*1.55);bw=bh*1672/941
- x0=Math.min(0,(w-bw)*(scene ? .5:.69));y0=(h-bh)/2
+ x0=Math.min(0,(w-bw)*.5);y0=(h-bh)/2
  if(bw<w)x0=(w-bw)/2
 }
 window.addEventListener('resize',resize);resize()
@@ -74,8 +74,8 @@ function begin(){
  appearances=new Map()
  game=start(Math.random,practice)
  if(practice){reset();return}
- list=school.flatMap(z=>z.rooms.map(r=>({...r,zone:z.zone}))).filter(r=>game.search(r.id).length)
- navigation=campus(board,cast,list,id=>game.search(id).length,place=>{
+ list=school.flatMap(z=>z.rooms.map(r=>({...r,zone:z.zone}))).filter(r=>game.locations().includes(r.id))
+ navigation=campus(board,cast,list,id=>game.available(id),place=>{
   room=place.id;$('#where').textContent=label(place);reset()
  })
  map(true)
@@ -114,6 +114,11 @@ function showTitle(){
  cover.hidden=false
  if(!$('#enter').disabled)$('#enter').focus({preventScroll:true})
 }
+const splash=$('#splash')
+function dismissSplash(){splash.hidden=true}
+$('#splashContinue').onclick=dismissSplash
+if(practice||matchMedia('(prefers-reduced-motion: reduce)').matches)dismissSplash()
+else setTimeout(dismissSplash,1560)
 if(practice)intro.hidden=true
 $('#skip').onclick=showTitle
 nextScene.onclick=()=>{
@@ -132,9 +137,9 @@ function reset(){
  board.hidden=true;main.querySelector('header').hidden=false;$('footer').hidden=false
 
  result.hidden=true;door.className='';actor=null;close.disabled=true
- flash=null;flashAt=Math.random()<.21?740+Math.random()*1400:Infinity
- scene=plate(room);hauntRoom(room);resize()
- slots=scene?[[.55,.615,.275],[.455,.8,.5]]:original
+ flash=null;flashAt=Math.random()<.19?1800+Math.random()*2600:Infinity
+ scene=plate(room);main.dataset.roomType=room==='B1/기계실'?'mechanical':'standard';hauntRoom(room);resize()
+ slots=game.search(room).length===3?[[.40,.72,.35],[.50,.63,.29],[.60,.73,.36]]:[[.44,.67,.32],[.56,.79,.43]]
  document.querySelectorAll('.target').forEach(el=>el.remove())
  targets=game.search(room).map((id,i)=>{
   const el=document.createElement('button')
@@ -146,14 +151,14 @@ function reset(){
    if(mode!=='idle'||item.spot)return
    back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;actor=item
    const rule=practice?{zone:'practice',pattern:['direct','freeze','blackout','crawl','vanish'][Math.floor(Math.random()*5)],tail:Math.random()>=.76,offset:1,side:1}:encounter(room.split('/')[0])
-   game.call(room,id,rule.tail,rule.turn)
+   game.call(room,id,practice&&rule.tail,rule.turn)
    Object.assign(actor,rule,{panic:false})
    if(practice)actor.delay=actor.pattern==='blackout'?430:actor.pattern==='vanish'?720:550+Math.random()*500
    main.dataset.zone=actor.zone
    set('walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
    targets.forEach(t=>t.el.hidden=true)
-   close.disabled=false;msg.textContent='학생은 기다리고, 변하면 문을 닫으세요'
+   close.disabled=false;msg.textContent='다가오는 학생의 모습을 확인하세요.'
   }
   return item
  })
@@ -201,7 +206,8 @@ function end(){
  const caught=r.ending==='caught',win=practice?!caught&&r.rescued>0:r.success
  result.dataset.outcome=caught?'caught':win?'safe':'lost'
  $('#stamp').textContent=practice?'교실 체험판':('야간 수색 기록　·　등급 '+r.grade)
- $('#result h1').textContent=caught?'GAME OVER':win?'구조 성공':'구조 실패'
+ $('#result h1').textContent=caught?'게임 오버':win?'구조 성공':'구조 실패'
+ $('#result h1').classList.add('result-art')
  $('#result p').textContent=practice?(caught?'모방자가 들어왔습니다. ':'')+'학생 '+r.rescued+'명 구조 / '+r.missed+'명 놓침':
   caught?(win?'모방자에게 붙잡혔지만 구조 등급은 유지됩니다.':'모방자가 문 안으로 들어왔습니다.'):
   r.ending==='exit'?'학생들과 함께 학교를 빠져나왔습니다.':win?'학교 수색을 마쳤습니다.':'남은 학생을 모두 찾아도 10명을 구조할 수 없습니다.'
@@ -251,8 +257,8 @@ function frame(now){
   if(time<2460){requestAnimationFrame(frame);return}
  }
  if(mode==='idle'&&time>=flashAt){
-  if(flash===null){flash=pick(faceDeck,10);fx('off');fx('breath')}
-  if(time>flashAt+370){flashAt=Infinity;flash=null;idlePainted=false}
+  if(flash===null){flash=pick(ghostDeck,20);fx('breath',.45)}
+  if(time>flashAt+1450){flashAt=Infinity;flash=null;idlePainted=false}
  }
  if(mode!=='idle'&&flash!==null){flash=null;flashAt=Infinity}
  const anomaly=ambient(dt,null,mode)
@@ -267,7 +273,9 @@ function frame(now){
   if(plateCanvas.height!==h)plateCanvas.height=h
   const bg=plateCanvas.getContext('2d',{willReadFrequently:true})
  bg.clearRect(0,0,w,h);bg.filter='none'
- if(scene){
+ if(room==='B1/기계실'&&mechanical?.naturalWidth){
+  bg.drawImage(mechanical,x0,y0,bw,bh)
+ }else if(scene){
   const [sheet,cell,mirror,tint]=scene,img=images[1+sheet],a=img.width/2,b=img.height/2
   bg.save()
   if(tint)bg.filter="hue-rotate("+tint+"deg)"
@@ -295,9 +303,9 @@ function frame(now){
   ctx.globalAlpha=alpha;ctx.drawImage(img,x-H*.22,y-H,H*.44,H)
  })
  if(mode==='idle'&&flash!==null){
-  const v=(time-flashAt)/370
-  const size=Math.min(h*.92,w*1.06)*(.77+.23*v)
-  figure(ctx,cast[2][flash],w*(flash%2?.58:.42),h*.49+size*.5,size,.93,Math.min(1,(1-v)*3))
+  const v=Math.min(1,(time-flashAt)/1450)
+  const size=Math.min(bh*.18,w*.26)
+  figure(ctx,cast[1][flash],w*(flash%2?.69:.31),y0+bh*.58,size,.32,Math.sin(Math.PI*v)*.64)
  }
  if(mode==='idle')idlePainted=!anomaly&&!targets.some(t=>t.spot||!t.el.style.left)
  if(actor){
@@ -419,5 +427,7 @@ try{
  images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b','characters/students-c','characters/ghosts-c','characters/students-d','characters/ghosts-d','characters/hiding']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
- propImage=images.pop();cast=castSheets(images.splice(7));set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
+ propImage=images.pop();cast=castSheets(images.splice(7));
+ try{mechanical=new Image();mechanical.src='./assets/backgrounds/mechanical-room.webp';await mechanical.decode()}catch{mechanical=null}
+ set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
 }catch{$('#note').textContent=msg.textContent='이미지를 불러오지 못했습니다. 새로고침해 주세요.'}

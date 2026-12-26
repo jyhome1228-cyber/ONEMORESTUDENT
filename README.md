@@ -132,3 +132,6 @@ Python Playwright 환경에서 tests/doors.py, tests/scares.py, tests/campaign.p
 
 ### 17차 학교 UI
 호실 표지판, 복도 이동, 상태 표시, 교실 문 조작과 공포 자막을 개선했다. 명조 계열 Noto Serif CJK KR 글꼴을 게임에 사용하는 문자로 서브셋해 포함했다 (SIL OFL 1.1, assets/fonts/LICENSE-Noto.txt 참고).
+
+### 18차 로고, 기계실, 구조 방식 및 공포 연출
+사용자 제공 타이틀·성공·실패 SVG를 원본 그대로 저장하고 어두운 화면에 흰색으로 표시한다. 층 진입 시 명조 안내, 낮은 밝기 변화, 먼 곳의 짧은 출현을 적용한다. 지하 기계실은 별도 고화질 배경을 사용한다. 수색 대상 20명 유지, 3인 정상 그룹 3곳, 2명 학생+1명 모방자 4곳, 1명 학생+1명 모방자 3곳, 빈 방 10곳. 본편에서 정상 학생 구조 직후 추가 공격은 해제했다. 기존처럼 은신 학생과 그림자 모방자 일부가 등장한다. node tests/groups.mjs 및 python tests/arrival-machine.py, tests/result-art.py, tests/mimic.py로 검증한다.

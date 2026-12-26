@@ -19,14 +19,19 @@ for(const {zone,rooms} of school){
  outer:for(let seed=1;seed<=100;seed++)for(const {id,name} of rooms){
   let x=seed
   const g=start(()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296))
-  const ids=g.search(id)
-  if(ids.length!==1||g.spot(id,ids[0]))continue
-  g.call(id,ids[0])
-  if(g.advance(1).event==='reveal'){
-   cases.push([zone,seed,name,rules[zone][0],encounter(zone,()=>.1).pattern])
-   break outer
+  for(const who of g.search(id)){
+   let x=seed
+   const run=start(()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296))
+   if(run.spot(id,who))continue
+   run.call(id,who)
+   if(run.advance(1).event==='reveal'){
+    cases.push([zone,seed,name,rules[zone][0],encounter(zone,()=>.1).pattern,who])
+    break outer
+   }
   }
  }
+
 }
 assert.equal(cases.length,10)
 console.log(JSON.stringify(cases))
+

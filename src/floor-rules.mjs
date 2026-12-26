@@ -1,15 +1,15 @@
 // Zone, warning, possible tells, reaction to a rescue, transformation distances.
 export const rules={
- B1:['바닥 긁는 소리 뒤에는 낮게 기어온다.','crawl crawl blackout',.16,[.29,.46,.59]],
- '1F':['뒷걸음질 치는 순간 문을 닫아라.','direct freeze direct',.12,[.36,.49,.61]],
- '2F':['불이 꺼지면 옆에서 다시 나타난다.','blackout vanish blackout',.18,[.31,.51,.65]],
- '3F':['발소리가 멎으면 두 번 끊어 달린다.','freeze freeze direct',.19,[.42,.55,.69]],
- '4F':['붉은 불빛과 함께 잔상이 뒤따른다.','blackout direct freeze',.22,[.38,.5,.63]],
- '5F':['가까이 올 때까지 학생 흉내를 낸다.','direct freeze vanish',.28,[.65,.73,.81]],
- ROOF:['바람이 불면 크게 휘어 달려온다.','vanish direct vanish',.26,[.33,.52,.68]],
- A1F:['그림자가 둘로 갈라지면 문을 닫아라.','freeze direct blackout',.22,[.4,.53,.66]],
- A2F:['화면이 끊길 때마다 한 걸음씩 다가온다.','vanish blackout direct',.24,[.32,.45,.62]],
- A3F:['첫 돌진이 멎어도 끝난 게 아니다.','direct freeze direct',.34,[.35,.57,.71]]
+ B1:['바닥을 긁는 소리가 들린다.','crawl crawl blackout',.16,[.29,.46,.59]],
+ '1F':['멀리서 발소리가 들린다.','direct freeze direct',.12,[.36,.49,.61]],
+ '2F':['형광등이 자꾸 꺼진다.','blackout vanish blackout',.18,[.31,.51,.65]],
+ '3F':['발소리가 갑자기 멎었다.','freeze freeze direct',.19,[.42,.55,.69]],
+ '4F':['붉은 불빛 너머에 그림자가 있다.','blackout direct freeze',.22,[.38,.5,.63]],
+ '5F':['누군가 낮은 목소리로 부른다.','direct freeze vanish',.28,[.65,.73,.81]],
+ ROOF:['바람 속에서 속삭임이 들린다.','vanish direct vanish',.26,[.33,.52,.68]],
+ A1F:['그림자가 하나 더 보인다.','freeze direct blackout',.22,[.4,.53,.66]],
+ A2F:['불빛이 흔들릴 때마다 기척이 가까워진다.','vanish blackout direct',.24,[.32,.45,.62]],
+ A3F:['잠잠해졌지만 기척은 남아 있다.','direct freeze direct',.34,[.35,.57,.71]]
 }
 export function encounter(zone,random=Math.random){
  const [hint,pool,tail,turns]=rules[zone]

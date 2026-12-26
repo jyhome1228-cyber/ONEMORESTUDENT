@@ -29,7 +29,7 @@ def check(case):
         cases=json.loads(subprocess.check_output(['node','tests/floors.mjs']))
         t.emulate_media(reduced_motion="reduce")
         go('#skip')
-        for j,(zone,seed,name,hint,pattern) in enumerate(cases):
+        for j,(zone,seed,name,hint,pattern,who) in enumerate(cases):
             t.evaluate('''seed=>{let x=seed;Math.random=()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296)}''',seed)
             go('#enter' if not j else '#again');view('plan')
             t.evaluate("Math.random=()=>.1")
@@ -39,7 +39,7 @@ def check(case):
             view('hall')
             assert t.inner_text('#omen')==hint
             go('#rooms button:has-text("'+name+'")');go('#open');wait('idle')
-            go('.target');wait('rush')
+            go('.target[aria-label="실루엣 '+str(who)+'"]');wait('rush')
             assert t.get_attribute('main','data-zone')==zone
             assert t.get_attribute('main','data-attack')==pattern
             assert t.is_enabled('#close')

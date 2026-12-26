@@ -18,8 +18,8 @@ export function ambient(dt,canvas,mode,paint){
  const {width:w,height:h}=canvas.getBoundingClientRect()
  const c=canvas.getContext('2d'),fade=Math.sin(Math.PI*t)
  c.save()
- if(event==='shadow')paint(w*(.12+t*.78),h*.64,h*.38,fade*.78)
- if(event==='afterimage')paint(w*.29,h*.88,h*.79,fade*.58)
+ if(event==='shadow')paint(w*(.12+t*.78),h*.59,h*.19,fade*.48)
+ if(event==='afterimage')paint(w*.32,h*.60,h*.20,fade*.42)
  if(event==='brownout'){
   c.fillStyle='rgba(0,6,9,'+(.68*fade)+')';c.fillRect(0,0,w,h)
  }

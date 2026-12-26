@@ -16,15 +16,17 @@ export function start(random=Math.random, classroom=false){
  const rooms=new Map(),students=shuffle(Array.from({length:TOTAL},(_,i)=>'ST'+String(i+1).padStart(2,'0')))
  const zones=shuffle(school)
  let serial=0, rescued=0, missed=0, active=null, ending=null
+ const assigned=new Set(),emptyVisited=new Set()
  for(const [i,zone] of zones.entries()){
   const pool=shuffle(zone.rooms)
   for(const room of pool)rooms.set(room.id,[])
-  const people=[1,1,1,2,2,2,2,3,3,3][i]
-  const occupants=shuffle([...students.splice(0,people),null,...(i<2?[null]:[])])
-  occupants.forEach((student,j)=>{
-   const room=pool[j%2]
-   rooms.get(room.id).push({id:++serial,student,turn:student?null:shuffle([.35,.5,.7])[0]})
-  })
+  const group=zone.zone==='B1'?pool.find(r=>r.name==='기계실'):pool[0]
+  const empty=pool.find(r=>r.id!==group.id)
+  assigned.add(group.id);assigned.add(empty.id)
+  // 3 all-human groups, 4 mixed triples, 3 mixed pairs = 20 students.
+  const people=i<3?3:i<7?2:1
+  const occupants=shuffle([...students.splice(0,people),...(i<3?[]:[null])])
+  for(const student of occupants)rooms.get(group.id).push({id:++serial,student,turn:student?null:shuffle([.35,.5,.7])[0]})
  }
  if(classroom){
   rooms.clear()
@@ -37,8 +39,8 @@ export function start(random=Math.random, classroom=false){
    if(person&&!/화장실|ROOF|기계실/.test(room))spots.push(person)
    for(const o of list)if(!o.student)shades.push(o)
   }
-  shuffle(spots).slice(0,4).forEach((o,i)=>o.spot=i%2?'locker':'desk')
-  shuffle(shades).slice(0,4).forEach(o=>o.spot='shade')
+  shuffle(spots).slice(0,2).forEach((o,i)=>o.spot=i%2?'locker':'desk')
+  shuffle(shades).slice(0,1).forEach(o=>o.spot='shade')
  }
  const rescuedLooks=[]
  function remember(){
@@ -63,12 +65,15 @@ export function start(random=Math.random, classroom=false){
  }
  return {
   state,
+  locations(){return [...assigned]},
+  available(room){return assigned.has(room)&&(!emptyVisited.has(room)||rooms.get(room).length>0)},
+  visit(room){if(!rooms.get(room)?.length)emptyVisited.add(room)},
   spot(room,id){return rooms.get(room)?.find(o=>o.id===id)?.spot},
   illuminate(room,id){
    const list=rooms.get(room),i=list?.findIndex(o=>o.id===id)
    check(!active&&i>=0&&list[i].spot)
    const event=list[i].spot
-   if(event==='shade')list.splice(i,1)
+   if(event==='shade'){list.splice(i,1);if(!list.length)emptyVisited.add(room)}
    else delete list[i].spot
    return event
   },
@@ -98,6 +103,7 @@ export function start(random=Math.random, classroom=false){
    const list=rooms.get(room),index=list?.findIndex(o=>o.id===id)
    check(!active&&index>=0)
    const person=list.splice(index,1)[0]
+   if(!list.length)emptyVisited.add(room)
    active={...person,turn:person.student?null:turn??person.turn,tail:!!person.student&&tail,progress:0,panic:!!person.student&&random()<.24}
    return state()
   },

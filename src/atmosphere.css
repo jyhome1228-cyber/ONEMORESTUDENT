@@ -1,0 +1,47 @@
+/* Render the supplied black-on-white vector as white lettering over the dark scene.
+   Preserve its original artwork; crop only the unused Illustrator artboard. */
+.logo-art{display:block;width:100%;aspect-ratio:439.58/183.16;background:url(../assets/brand/logo.svg) 52.18% 49.09%/154.76% 216.67% no-repeat;filter:invert(1);mix-blend-mode:screen}
+#splash{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:#000}
+#splashContinue{display:block;width:min(76vw,520px,145vh);padding:0;margin:0;border:0;background:none!important}
+#cover #titleSlot{width:min(100%,460px,90vh);margin:0 0 clamp(20px,4vh,38px);line-height:0;white-space:normal}
+#cover #titleSlot .logo-art{width:100%}
+#cover .story .premise{margin:12px 0 20px}
+#arrival{position:absolute;z-index:1;pointer-events:none;left:50%;top:48%;transform:translate(-50%,-50%);text-align:center;width:min(90%,760px);color:#e6ddca;text-shadow:0 3px 12px black,0 0 28px black}
+#board:not([data-view=travel]) #arrival{display:none}
+#arrivalFloor{font-family:var(--school-serif);font-size:clamp(32px,5.5vw,78px);line-height:1.35;letter-spacing:-.07em}
+#board #arrivalCue{font-family:var(--school-serif);font-size:clamp(16px,2vw,25px);color:#dfc29f;line-height:1.5;word-break:keep-all;margin:12px auto 0}
+#board[data-view=travel] #status{opacity:.75}
+@media(prefers-reduced-motion:no-preference){
+ #splashContinue{animation:logo-appear 1.56s both}
+ @keyframes logo-appear{0%{opacity:0;transform:scale(.98)}35%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.01)}}
+ #board[data-view=hall]:before{animation:hall-light 13s ease-in-out infinite;animation-delay:var(--flicker-delay,0s)}
+ @keyframes hall-light{0%,20%,100%{opacity:1}23%,25%,63%,68%,71%{opacity:.94}24%{opacity:.73}65%{opacity:.68}70%{opacity:.82}74%{opacity:1}}
+ main[data-phase=idle]>canvas:first-of-type{animation:classroom-light 19s ease-in-out infinite}
+ @keyframes classroom-light{0%,34%,100%{filter:brightness(1)}36%{filter:brightness(.85)}40%{filter:brightness(1)}75%{filter:brightness(.94)}78%{filter:brightness(.78)}82%{filter:brightness(1)}}
+ #board[data-view=travel] #arrival{animation:arrival-title .48s ease-out both}
+ @keyframes arrival-title{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+ #board[data-view=hall] #omen{animation:omen-in .8s ease-out both}
+ @keyframes omen-in{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+ #board #rooms button,#hallNav button,#close,#open{transition:background-color .18s,border-color .18s,box-shadow .18s,translate .15s}
+ #board #rooms button:enabled:active,#hallNav button:enabled:active,#open:active{translate:0 2px}
+}
+@media(max-width:680px){
+ #cover #titleSlot{width:min(100%,350px,63vh);margin-bottom:20px}
+ #arrivalFloor{font-size:38px}
+ #arrivalCue{font-size:18px}
+}
+@media(max-height:520px){
+ #cover #titleSlot{width:min(360px,52vh);margin-bottom:10px}
+ #cover .story .premise{margin:5px 0 8px}
+ #arrivalFloor{font-size:36px}
+ #board #arrivalCue{margin-top:5px;font-size:17px}
+}
+#result h1.result-art{font-size:0!important;width:min(88%,520px);aspect-ratio:419.54/81.9;background:url(../assets/brand/result.svg) 50.44% 23.73%/162.16% 484.55% no-repeat;filter:invert(1);margin:24px 0;max-width:100%}
+#result[data-outcome=safe] h1.result-art{width:min(72%,330px);aspect-ratio:268.19/114.13;background-size:253.67% 347.72%;background-position:49.01% 87.60%}
+#inside{height:47%;bottom:22%;opacity:.65;animation:inside-linger 1.62s ease-out both}
+@keyframes inside-linger{0%,100%{opacity:0;transform:translateX(-50%)}25%,70%{opacity:.64;transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){#inside{animation:none;opacity:.64}}
+@media(max-height:500px){#result h1.result-art{width:min(68%,340px);margin:8px 0}#result[data-outcome=safe] h1.result-art{width:min(50%,210px)}}
+#result .story p{font-family:var(--school-serif);font-size:clamp(18px,1.7vw,23px);word-break:keep-all;color:#e4ddcc}
+#result #stamp{font-size:16px;letter-spacing:0}
+@media(max-height:500px){#result .story p{font-size:16px;margin:5px 0}}

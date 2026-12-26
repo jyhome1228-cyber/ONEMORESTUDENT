@@ -29,31 +29,14 @@ export function passage(board,cast){
    const w=board.clientWidth,h=board.clientHeight
    if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
    ctx.clearRect(0,0,w,h)
-   const beats=stair?[.09,.32,.55,.72,.82]:[.15,.4,.49,.7,.8]
-   const stage=beats.filter(b=>t>=b).length
-   if(stage!==cue){
-    cue=stage
-    if(stage)fx((stair?['step','step','run','run','scrape']:['step','off','step','off','breath'])[stage-1],side*.55)
-   }
-   if(!stage||t>.96)return next()
-   if(stair){
-    const k=reduced?.36:Math.min(1,(t-.09)/.85)
-    const stride=Math.sin(k*Math.PI*5)
-    const H=h*(.21+.94*k*k)
-    const y=h*((kind==='up'?.39:.61)+.73*k*k)-Math.abs(stride)*h*.018
-    const x=w*(.5+side*(.04+.38*k**3))+stride*H*.025
-    contact(ctx,x,y,H)
-    figure(ctx,ghost,x,y,H,.16+k*.65,Math.min(1,k*8,(.96-t)*10))
-   }else{
-    const cut=stage===2||stage===4
-    const depth=reduced?1:stage<3?0:stage<5?1:2
-    const H=h*[.17,.4,.96][depth]
-    const x=w*(.5+side*[.01,.04,.065][depth])
-    const y=h*[.59,.72,1.06][depth]
-    contact(ctx,x,y,H)
-    figure(ctx,stage===5?ghost:student,x,y,H,stage===5?.8:.21)
-    if(cut&&!reduced){ctx.fillStyle='#010403';ctx.fillRect(0,0,w,h)}
-   }
+   const fade=Math.sin(Math.PI*Math.max(0,Math.min(1,(t-.14)/.69)))
+   if(t<.14||t>.83){next();return}
+   if(cue<0){cue=1;fx('step',side*.35)}
+   const H=h*(stair?.18:.20)
+   const x=w*(.5+side*(stair?.075:.10)+Math.sin(t*2)*.012)
+   const y=h*(kind==='up'?.46:.61)
+   contact(ctx,x,y,H)
+   figure(ctx,ghost,x,y,H,.31,fade*.68)
    function next(){raf=requestAnimationFrame(frame)}
    next()
   }
