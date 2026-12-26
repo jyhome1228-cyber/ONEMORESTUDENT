@@ -126,3 +126,6 @@ Python Playwright 환경에서 tests/doors.py, tests/scares.py, tests/campaign.p
 
 ### 15차 프롤로그와 학교 지도
 세 장면의 프롤로그 후 시작 화면으로 이동한다. 건너뛰기와 재도전을 지원한다. 학교 지도에서 건물이나 층을 선택한다.
+
+### 16차 학교 배치도 이미지 및 도입부
+찢어진 종이 지도 WebP 이미지로 교체하고 확정된 도입부 문구를 적용했다. 로고 자리는 유지한다. python tests/paper-map.py 로 PC와 모바일의 지도 이동을 확인한다.
