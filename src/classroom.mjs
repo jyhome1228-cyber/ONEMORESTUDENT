@@ -16,8 +16,11 @@ $('#sound').onclick=async()=>{
  try{$('#sound').textContent=await toggle()?'소리 끄기':'소리 켜기'}
  catch{$('#sound').textContent='소리 사용 불가'}
 }
+const impacts=[470,750,1030,1720,1960]
+let pounding=false,hits=0
 function ready(){
  set('door');hud();door.className='shut ready';openDoor.hidden=false
+ if(Math.random()<.33)door.classList.add('watched')
  msg.textContent='문을 열고 안을 살펴보세요'
  targets.forEach(t=>t.el.hidden=true)
 }
@@ -97,7 +100,7 @@ function reset(){
   const item={id,i,el}
   el.onclick=()=>{
    if(mode!=='idle')return
-   back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;game.call(room,id);ghost=Math.floor(Math.random()*3);actor=item;actor.pattern=["direct","freeze","blackout","crawl","vanish"][Math.floor(Math.random()*5)];actor.panic=false;actor.delay=550+Math.random()*500;set('walk');last=performance.now()
+   back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;game.call(room,id,Math.random()>=.76);ghost=Math.floor(Math.random()*3);actor=item;actor.pattern=["direct","freeze","blackout","crawl","vanish"][Math.floor(Math.random()*5)];actor.panic=false;actor.delay=550+Math.random()*500;set('walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
    targets.forEach(t=>t.el.hidden=true)
    close.disabled=false;msg.textContent='학생은 기다리고, 변하면 문을 닫으세요'
@@ -107,10 +110,19 @@ function reset(){
  if(practice)idle();else ready()
 }
 function finish(r){
+ pounding=r.event==='blocked'&&Math.random()<.62
+ hits=0
+ if(r.event==='follow'){
+  actor.pattern='follow';actor.turn=.62;ghost=2
+  rush();hud();msg.textContent='구조 완료! 뒤에 하나 더 있어요. 문을 닫으세요!'
+  return
+ }
  close.disabled=true;actor=null;hud()
  if(r.event==='caught'){set('caught');fx('caught');msg.textContent='';return}
  door.className=r.event==='rescued'?'':'shut'
  msg.textContent={blocked:'문을 막았습니다',missed:'학생을 놓쳤습니다',rescued:'학생 1명 구조 완료'}[r.event]
+ delete door.dataset.hits
+ if(pounding)door.classList.add('watched')
  set('pause')
 }
 function end(){
@@ -171,6 +183,15 @@ function frame(now){
  const dt=Math.max(0,Math.min(100,now-last));last=now
  if(document.hidden||['title','map','end'].includes(mode)){requestAnimationFrame(frame);return}
  time+=dt
+ if(mode==='pause'&&pounding){
+  if(time>=impacts[hits]){
+   fx('pound',hits%2?.45:-.25);hits++
+   door.dataset.hits=hits
+   door.classList.add('hit')
+   msg.textContent='…아직 문밖에 있어요.'
+  }else if(time-impacts[hits-1]>185)door.classList.remove('hit')
+  if(time<2460){requestAnimationFrame(frame);return}
+ }
  const anomaly=ambient(dt,null,mode)
  if((mode==='idle'&&idlePainted&&!anomaly)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
   requestAnimationFrame(frame);return
@@ -212,6 +233,7 @@ function frame(now){
   if(mode==='walk'){
    p=Math.min(1,actor.panic?.28+(time-1736)/2230:time/6200)
    const r=game.advance(p)
+   actor.tail=r.active?.tail
    if(r.active?.panic&&!actor.panic){
     actor.panic=true;main.dataset.panic='true'
     msg.textContent='“살려 주세요!”'
@@ -253,6 +275,10 @@ function frame(now){
    const H=bh*(sh+(.85-sh)*p+zoom*1.86)
    const x=startX+(w*.5-startX)*p+Math.sin(n*Math.PI)*H*.013
    const y=y0+bh*(sy+(.96-sy)*p)+zoom*bh*1.66-Math.abs(Math.sin(n*Math.PI))*H*.012
+   if(actor.tail&&!fast){
+    const lean=Math.min(1,(p-.68)/.32)
+    sprite(1,1,0,x+H*(.04+.14*lean),y-H*.08,H*.92,.16+lean*.43)
+   }
    if(crawl){
     const k=time/1360
     sprite(3,0,Math.floor(time/106)%4,x,h*(.72+.27*k+.45*k**5),bh*(.18+.54*k*k+.76*k**5),1)

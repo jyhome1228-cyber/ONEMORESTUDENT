@@ -34,7 +34,7 @@ export function start(random=Math.random, classroom=false){
   const remaining=TOTAL-rescued-missed
   return {rescued,missed,remaining,ending,success:rescued>=MIN,grade:grade(rescued),
    canExit:!ending&&!active&&rescued>=MIN,
-   active:active?{id:active.id,progress:active.progress,panic:active.panic&&active.progress>=.28,changed:active.progress>=active.turn&&active.turn!==null}:null}
+   active:active?{id:active.id,progress:active.progress,tail:active.tail&&active.progress>.68,panic:active.panic&&active.progress>=.28,changed:active.progress>=active.turn&&active.turn!==null}:null}
  }
  function check(ok){if(!ok||ending)throw Error('Invalid rescue action')}
  function resolve(event){
@@ -52,11 +52,11 @@ export function start(random=Math.random, classroom=false){
    check(!active&&rooms.has(room))
    return rooms.get(room).map(o=>o.id)
   },
-  call(room,id){
+  call(room,id,tail=false){
    const list=rooms.get(room),index=list?.findIndex(o=>o.id===id)
    check(!active&&index>=0)
    const person=list.splice(index,1)[0]
-   active={...person,progress:0,panic:!!person.student&&random()<.24}
+   active={...person,tail:!!person.student&&tail,progress:0,panic:!!person.student&&random()<.24}
    return state()
   },
   advance(progress){
@@ -66,6 +66,11 @@ export function start(random=Math.random, classroom=false){
     return {...state(),event:'reveal'}
    }
    active.progress=progress
+   if(progress===1&&active.tail){
+    rescued++
+    active={student:null,turn:0,progress:0}
+    return {...state(),event:'follow'}
+   }
    return progress===1?resolve(active.student?'rescued':'caught'):state()
   },
   close(){check(active);return resolve(active.student?'missed':'blocked')},

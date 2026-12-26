@@ -27,7 +27,10 @@ function burst(freq,end,duration,volume,delay=0,pan=0,tone=false){
  f.connect(g).connect(s).connect(out);a.start(t);a.stop(t+duration)
 }
 export function fx(name,pan=0){
- if(name==='knock'){
+ if(name==='pound'){
+  burst(165,39,.34,.48,0,pan,true);burst(920,100,.19,.42,0,pan)
+  burst(2400,550,.16,.2,.035,pan)
+ }else if(name==='knock'){
   for(const d of [0,.19,.55]){burst(120,46,.19,.35,d,-.8,true);burst(520,110,.14,.24,d,-.8)}
  }else if(name==='breath'){burst(1800,580,.83,.16,0,.75)}
  else if(name==='scrape'){burst(1250,240,.24,.31,0,pan);burst(92,46,.12,.23,0,pan,true)}

@@ -1,6 +1,6 @@
 {
-  "version": "0.7.0",
-  "phase": 7,
+  "version": "0.8.0",
+  "phase": 8,
   "title": "ONE MORE STUDENT — THE HORROR HIGH SCHOOL",
   "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count.",
   "target": {

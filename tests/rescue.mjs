@@ -42,3 +42,17 @@ for(const room of ids){
 }
 assert.equal(g.state().ending,'failed')
 console.log('500 runs, map, grades, lockouts and failure OK')
+for(const block of [false,true]){
+ const g=start(()=>.01,true),room='2F/201'
+ g.call(room,g.search(room)[1],true)
+ assert.equal(g.advance(.6).active.tail,false)
+ assert.equal(g.advance(.8).active.tail,true)
+ const r=g.advance(1)
+ assert.equal(r.event,'follow')
+ assert.equal(r.rescued,1)
+ assert.throws(()=>g.search(room))
+ const after=block?g.close():g.advance(1)
+ assert.equal(after.event,block?'blocked':'caught')
+ assert.equal(after.rescued,1)
+ assert.equal(after.missed,0)
+}
