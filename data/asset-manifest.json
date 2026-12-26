@@ -1,8 +1,8 @@
 {
-  "version": "0.19.0",
-  "phase": 19,
+  "version": "0.20.0",
+  "phase": 20,
   "title": "ONE MORE STUDENT — 마지막 출석",
-  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count.",
+  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10.",
   "target": {
     "backgrounds": 36,
     "normalStudents": 20,
@@ -14,10 +14,11 @@
     "normalStudents": 20,
     "ghostDesigns": 20,
     "ghostStages": 4,
-    "imageFiles": 32,
+    "imageFiles": 34,
     "flashFaces": 10,
     "hallways": 10,
-    "hidingPlaces": 2
+    "hidingPlaces": 2,
+    "redesignedPairs": 10
   },
   "scenes": [
     {
@@ -765,6 +766,24 @@
       "height": 971,
       "bytes": 224466,
       "alpha": true
+    },
+    {
+      "path": "assets/characters/paired-02.webp",
+      "sha": "211e38535708d3927dccac7c93173e55e74ba5a5",
+      "width": 1619,
+      "height": 971,
+      "bytes": 186778,
+      "alpha": true
+    }
+  ],
+  "pairedAtlases": [
+    {
+      "identities": "ST01–ST05 / M01–M05",
+      "path": "assets/characters/paired-01.webp"
+    },
+    {
+      "identities": "ST06–ST10 / M06–M10",
+      "path": "assets/characters/paired-02.webp"
     }
   ]
 }

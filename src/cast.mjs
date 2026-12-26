@@ -1,8 +1,17 @@
 import {rects} from './rects.mjs'
 // The two rows of the new atlas depict the same five identities.
-const pairedRects=[
+const firstPair=[
  [[121,4,170,472],[428,26,158,447],[727,2,167,474],[1047,30,142,443],[1344,7,156,469]],
  [[104,486,191,479],[423,511,161,450],[721,486,184,480],[1038,521,156,440],[1333,498,185,467]]
+]
+// Additional atlas coordinates follow the same two-row identity layout.
+const secondPair=[
+ [[118,5,178,473],[440,27,145,447],[717,7,187,470],[1031,24,163,453],[1341,12,160,467]],
+ [[115,485,180,480],[439,508,147,452],[719,489,185,476],[1040,502,154,460],[1341,494,166,470]]
+]
+export const pairedAtlases=[
+ {path:"characters/paired-01",offset:0,rects:firstPair},
+ {path:"characters/paired-02",offset:5,rects:secondPair}
 ]
 function frameFrom(img,[x,y,w,h]){
  const frame=document.createElement('canvas')
@@ -15,14 +24,18 @@ function frameFrom(img,[x,y,w,h]){
  d.fillStyle='#070a09';d.fillRect(0,0,w,h)
  return {frame,shade}
 }
-export function castSheets(images,paired){
+export function castSheets(images,paired=[]){
  const result=rects.map((group,i)=>group.map((rect,j)=>frameFrom(images[i+(j>=15?8:3*Math.floor(j/5))],rect)))
- if(paired?.naturalWidth){
-  for(let row=0;row<2;row++)for(let i=0;i<5;i++)result[row][i]=frameFrom(paired,pairedRects[row][i])
+ for(const [k,{offset,rects:cells}] of pairedAtlases.entries()){
+  const atlas=paired[k]
+  if(!atlas?.naturalWidth||cells.length!==2)continue
+  for(let row=0;row<2;row++)for(let i=0;i<5;i++){
+   result[row][offset+i]={...frameFrom(atlas,cells[row][i]),paired:true}
+  }
   for(let i=0;i<5;i++){
-   const [x,y,w,h]=pairedRects[1][i]
+   const [x,y,w,h]=cells[1][i]
    const size=Math.round(h*.28)
-   result[2][i]=frameFrom(paired,[Math.round(x+w/2-size/2),y,size,size])
+   result[2][offset+i]=frameFrom(atlas,[Math.max(x,Math.round(x+w/2-size/2)),y,Math.min(w,size),size])
   }
  }
  return result

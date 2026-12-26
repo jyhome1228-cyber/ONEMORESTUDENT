@@ -5,7 +5,7 @@ import {inspect} from './discovery.mjs'
 let propImage
 import {campus} from './campus.mjs'
 let navigation,appearances
-import {castSheets,figure,contact,stride} from './cast.mjs'
+import {castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs'
 let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
 function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
@@ -395,7 +395,7 @@ function frame(now){
     figure(ctx,cast[1][ghost],x+echo*w,y,H,mirror?.8:.42,mirror?.78:.53)
     if(!mirror)figure(ctx,cast[1][ghost],x+echo*w*1.7,y,H,.25,.3)
    }
-   if(crawl&&ghost<5){
+   if(crawl&&cast[1][ghost].paired){
     const k=time/1360
     ctx.save();ctx.translate(x,y0+bh*(.72+.27*k));ctx.rotate((actor.side||1)*.19);stride(ctx,cast[1][ghost],0,0,Math.max(sh*bh,H*.64),.86,n,true,true);ctx.restore()
    }else if(crawl){
@@ -429,8 +429,10 @@ try{
  images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b','characters/students-c','characters/ghosts-c','characters/students-d','characters/ghosts-d','characters/hiding']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
- propImage=images.pop();let paired=null
- try{paired=new Image();paired.src='./assets/characters/paired-01.webp';await paired.decode()}catch{paired=null}
+ propImage=images.pop()
+ const paired=await Promise.all(pairedAtlases.map(async({path})=>{
+  try{const atlas=new Image();atlas.src='./assets/'+path+'.webp';await atlas.decode();return atlas}catch{return null}
+ }))
  cast=castSheets(images.splice(7),paired);
  try{mechanical=new Image();mechanical.src='./assets/backgrounds/mechanical-room.webp';await mechanical.decode()}catch{mechanical=null}
  set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
