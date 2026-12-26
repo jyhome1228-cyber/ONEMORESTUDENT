@@ -12,7 +12,7 @@ export async function toggle(){
   wind.buffer=noise;wind.loop=true;f.frequency.value=340
   air=ac.createGain();air.gain.value=.075
   wind.connect(f).connect(air).connect(out);wind.start()
- }else if(ac.state==='running'){await ac.suspend();return false}
+ }else if(ac.state==='running'){hush();await ac.suspend();return false}
  await ac.resume();return true
 }
 function burst(freq,end,duration,volume,delay=0,pan=0,tone=false){
@@ -54,4 +54,26 @@ export function fx(name,pan=0){
   burst(fast?145:106,44,.17,fast?.36:.21,0,pan,true)
   burst(490,160,.29,.09,.08,-pan)
  }
+}
+
+// Use the device's Korean voice. Captions and the breath cue work without it.
+let cry
+export function hush(){
+ if(cry){window.speechSynthesis?.cancel();cry=null}
+}
+export function plead(){
+ if(ac?.state!=='running')return
+ fx('breath')
+ const synth=window.speechSynthesis
+ if(!synth||!window.SpeechSynthesisUtterance)return
+ hush()
+ const line=new SpeechSynthesisUtterance('살려 주세요!')
+ line.lang='ko-KR'
+ const ko=synth.getVoices().find(v=>v.lang.startsWith('ko'))
+ if(!ko&&synth.getVoices().length)return
+ if(ko)line.voice=ko
+ line.volume=.82;line.pitch=1.24;line.rate=1.12
+ cry=line
+ line.onend=line.onerror=()=>{if(cry===line)cry=null}
+ synth.speak(line)
 }

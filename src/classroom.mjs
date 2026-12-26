@@ -16,7 +16,7 @@ const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('
 import {school} from './school.mjs'
 const practice=location.search==='?practice'
 let room='2F/201',list=[]
-import {fx,toggle} from './sound.mjs'
+import {fx,toggle,plead,hush} from './sound.mjs'
 import {plate} from './rooms.mjs'
 import {frames} from './frames.mjs'
 const openDoor=$('#open')
@@ -25,12 +25,12 @@ const original=[[.705,.59,.275],[.611,.79,.49]]
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
 const set=m=>{idlePainted=false;mode=main.dataset.phase=m;time=0;beat=-1}
 $('#sound').onclick=async()=>{
- try{$('#mapAudio').textContent=$('#sound').textContent=await toggle()?'소리 끄기':'소리 켜기'}
+ try{$('#startAudio').textContent=$('#mapAudio').textContent=$('#sound').textContent=await toggle()?'소리 끄기':'소리 켜기'}
  catch{$('#sound').textContent='소리 사용 불가'}
 }
 const impacts=[470,750,1030,1720,1960]
 let pounding=false,hits=0
-$('#mapAudio').onclick=$('#sound').onclick
+$('#startAudio').onclick=$('#mapAudio').onclick=$('#sound').onclick
 function ready(){
  set('door');hud();door.className='shut ready';openDoor.hidden=false
  if(Math.random()<.33)door.classList.add('watched')
@@ -61,7 +61,10 @@ function resize(){
 }
 window.addEventListener('resize',resize);resize()
 const board=$('#board'),cover=$('#cover'),back=$('#back')
+let intruder=false
+const inside=$('#inside')
 function cleanup(){
+ hush();inside.hidden=true;intruder=false
  openDoor.hidden=true
  document.querySelectorAll('.target').forEach(el=>el.remove())
  targets=[];actor=null;door.className='';close.disabled=true
@@ -107,13 +110,12 @@ function reset(){
  scene=plate(room);hauntRoom(room);resize()
  slots=scene?[[.55,.615,.275],[.455,.8,.5]]:original
  document.querySelectorAll('.target').forEach(el=>el.remove())
- const looks=new Set()
  targets=game.search(room).map((id,i)=>{
   const el=document.createElement('button')
   el.className='target';el.ariaLabel='실루엣 '+id;main.append(el)
-  const item={id,i,el,spot:game.spot(room,id),look:appearances.get(id)??game.appearance(room,id)%20}
-  while(looks.has(item.look))item.look=(item.look+1)%20
-  looks.add(item.look);appearances.set(id,item.look)
+  const trick=game.mimic(room,id)
+  const item={id,i,el,...trick,spot:game.spot(room,id),look:trick.copy??appearances.get(id)??game.appearance(room,id)%20}
+  appearances.set(id,item.look)
   el.onclick=()=>{
    if(mode!=='idle'||item.spot)return
    back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;actor=item
@@ -145,7 +147,14 @@ function discover(t){
  idlePainted=false
 }
 function finish(r){
- pounding=r.event==='blocked'&&Math.random()<.62
+ hush()
+ intruder=!practice&&r.event==='blocked'&&mode==='rush'&&Math.random()<.36
+ if(intruder){
+  const frame=cast[1][ghost].frame
+  inside.width=frame.width;inside.height=frame.height
+  inside.getContext('2d').drawImage(frame,0,0)
+ }
+ pounding=!intruder&&r.event==='blocked'&&Math.random()<.62
  hits=0
  if(r.event==='follow'){
   actor.pattern='follow';actor.turn=.62
@@ -195,8 +204,17 @@ function rush(){
 function frame(now){
  if(now-last<30&&now>=last){requestAnimationFrame(frame);return}
  const dt=Math.max(0,Math.min(100,now-last));last=now
+ if(document.hidden)hush()
  if(document.hidden||['title','map','end'].includes(mode)){requestAnimationFrame(frame);return}
  time+=dt
+ if(mode==='pause'&&intruder){
+  if(time>890&&inside.hidden){
+   inside.hidden=false;fx('breath')
+   msg.textContent='…문 안쪽에서 숨소리가 난다.'
+  }
+  if(time<2570){requestAnimationFrame(frame);return}
+  intruder=false;inside.hidden=true
+ }
  if(mode==='pause'&&pounding){
   if(time>=impacts[hits]){
    fx('pound',hits%2?.45:-.25);hits++
@@ -264,11 +282,20 @@ function frame(now){
    const r=game.advance(p)
    if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,20)
    actor.tail=r.active?.tail
+   if(actor.copy!=null&&time>=390&&!actor.recognized){
+    actor.recognized=true
+    msg.textContent='…아까 내가 구한 학생인데?'
+   }
+   if(actor.plea&&time>=840&&!actor.cried){
+    actor.cried=true;plead();msg.textContent='“살려 주세요!”'
+   }
    if(r.active?.panic&&!actor.panic){
+    plead()
     actor.panic=true;main.dataset.panic='true'
     msg.textContent='“살려 주세요!”'
    }
    if(r.event==='reveal'){
+    hush()
     ghost=pick(ghostDeck,20)
     p=r.active.progress;actor.turn=p=p/(1.32-.32*p)
     if(!practice){

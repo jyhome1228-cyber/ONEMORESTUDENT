@@ -19,7 +19,7 @@ export function campus(board,cast,places,count,enter){
    const n=zones[i].reduce((s,z)=>s+left(z),0)
    const el=$('wing'+i)
    const total=zones[i].length*2
-   el.querySelector('small').textContent='수색 완료 '+(total-n)+' / '+total
+   el.querySelector('small').textContent='완료 '+(total-n)+'/'+total
    el.style.setProperty('--progress',100*(total-n)/total+'%')
    const row=$('route'+i)
    row.replaceChildren(...zones[i].map((z,j)=>{

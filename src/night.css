@@ -69,3 +69,51 @@ main[data-phase=rush]:after{background:radial-gradient(ellipse,#0000 35%,#360503
 main[data-zone="4F"][data-phase=rush]:after{background:linear-gradient(120deg,#950e095c,transparent 55%,#950e095c)}
 main[data-zone=A2F][data-phase=rush]:after{background:repeating-linear-gradient(transparent 0 5px,#02070755 5px 7px)}
 @media(max-height:510px),(max-width:500px){#omen{margin-bottom:4px;font-size:12px}}
+/* Phase 14. Replace the plain text in #titleSlot with the supplied logo. */
+#cover #titleSlot{font:600 clamp(24px,3vw,48px)/1.2 Arial,sans-serif;letter-spacing:.015em;margin:0 0 28px}
+#titleSlot img{display:block;width:min(100%,460px);max-height:30vh;object-fit:contain;object-position:left}
+#cover .story{width:min(560px,60vw)}
+#cover .story p{font-size:clamp(18px,1.6vw,24px);line-height:1.6;color:#e0dfd9;letter-spacing:-.03em}
+#cover strong{color:#fff}
+.entry{display:flex;gap:10px;margin-top:28px}
+#cover .entry button{font-size:17px;min-width:0;height:56px;margin:0;padding:0 26px}
+#cover #enter{width:190px}
+#cover #startAudio{background:#080c0f99;border:1px solid #bebdb378;color:#eee;font-weight:500}
+#cover #note{font-size:16px;color:#c7c9c6;margin-top:18px}
+#inside{position:absolute;inset:auto auto -18% 50%;height:104%;width:auto;max-width:none;z-index:2;pointer-events:none;filter:brightness(.74);animation:intrusion 1.62s both;transform-origin:50% 20%}
+@keyframes intrusion{0%{opacity:0;transform:translateX(-32%)}22%,63%{opacity:.88;transform:translateX(-36%)}75%,90%{opacity:1;transform:translateX(-50%) scale(1.9)}100%{opacity:0;transform:translateX(-50%) scale(2)}}
+@media(prefers-reduced-motion:reduce){#inside{animation:none;transform:translateX(-50%)}}
+#board #rooms small,#board #rooms span,#board #omen,#plan .route small,#plan .route button,#board #guide,main #where,main #count,main #msg,#board #location+small,#result #stamp,#record dt,#board #status small,#board #chart small,#board #plan aside p,#board #plan aside strong,#chart span,#chart b,#hallNav #floors button,#board #mapAudio,#torch,#back,#sound{font-size:15px;letter-spacing:0}
+#brand,#close kbd{display:none}
+#board #rooms span{font-size:14px}
+#board #plan .route{gap:3px}
+#board #chart button{font-size:18px}
+#board #plan #chart small{font-size:14px}
+#board #plan #chart #wing1{width:23%;left:70.5%}
+@media(max-width:680px){
+ #cover .story{width:100%}
+ #cover #titleSlot{font-size:clamp(20px,6.9vw,35px);margin-bottom:18px}
+ #cover .entry button{font-size:16px;padding:0 16px}
+ #cover #enter{width:50%}
+ #cover #note{font-size:15px}
+ #board #plan #chart small{font-size:14px}
+ #chart #wing1{white-space:normal;word-break:keep-all}
+ #board #plan .route button,#board #plan .route small,#board #guide,#board #status small,#hallNav #floors button,main #where,main #count,#back,#sound{font-size:14px}
+ #where{max-width:92px;word-break:keep-all}
+ header{left:3%;right:3%}
+ #count{white-space:nowrap;padding:5px}
+ #back,#sound{padding:9px 6px}
+ #board #rooms button{min-width:124px}
+}
+@media(max-height:500px){
+ #cover #titleSlot,.entry,#cover #note,#cover .story p{margin:8px 0}
+ #cover .story p{font-size:16px}
+ #cover .entry button{height:48px}
+ #board #omen{font-size:14px}
+}
+#board #plan #chart button{padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;gap:2px}
+#board #plan #chart button small{margin:0;white-space:nowrap}
+@media(max-width:440px),(max-height:500px){
+ #board #plan #chart #wing0{min-height:46px}
+ #board #plan #chart #wing1{width:26%;left:69%}
+}

@@ -40,6 +40,11 @@ export function start(random=Math.random, classroom=false){
   shuffle(spots).slice(0,4).forEach((o,i)=>o.spot=i%2?'locker':'desk')
   shuffle(shades).slice(0,4).forEach(o=>o.spot='shade')
  }
+ const rescuedLooks=[]
+ function remember(){
+  rescuedLooks.push(Number(active.student.slice(2))-1)
+  rescued++
+ }
  function state(){
   const remaining=TOTAL-rescued-missed
   return {rescued,missed,remaining,ending,success:rescued>=MIN,grade:grade(rescued),
@@ -48,7 +53,7 @@ export function start(random=Math.random, classroom=false){
  }
  function check(ok){if(!ok||ending)throw Error('Invalid rescue action')}
  function resolve(event){
-  if(event==='rescued')rescued++
+  if(event==='rescued')remember()
   if(event==='missed')missed++
   active=null
   if(event==='caught')ending='caught'
@@ -66,6 +71,16 @@ export function start(random=Math.random, classroom=false){
    if(event==='shade')list.splice(i,1)
    else delete list[i].spot
    return event
+  },
+  mimic(room,id){
+   const o=rooms.get(room)?.find(p=>p.id===id)
+   check(o&&!active)
+   if(o.student||o.spot||classroom)return {}
+   if(!o.trick){
+    const copy=rescuedLooks.length>0&&random()<.42
+    o.trick={copy:copy?rescuedLooks.at(-1):null,plea:random()<.45}
+   }
+   return o.trick
   },
   appearance(room,id){
    const o=rooms.get(room)?.find(item=>item.id===id)
@@ -94,7 +109,7 @@ export function start(random=Math.random, classroom=false){
    }
    active.progress=progress
    if(progress===1&&active.tail){
-    rescued++
+    remember()
     active={student:null,turn:0,progress:0}
     return {...state(),event:'follow'}
    }
