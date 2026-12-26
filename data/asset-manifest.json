@@ -1,0 +1,541 @@
+{
+  "version": "0.1.0",
+  "phase": 1,
+  "title": "ONE MORE STUDENT — THE HORROR HIGH SCHOOL",
+  "notes": "draft-created = visual sample only; not a finished animation or playable level. Annex floor count TBD. Art preview uses generated samples.",
+  "target": {
+    "backgrounds": 36,
+    "normalStudents": 24,
+    "mimics": 8,
+    "specialGhosts": 4
+  },
+  "actual": {
+    "backgrounds": 2,
+    "normalStudents": 2,
+    "ghostDesigns": 1,
+    "ghostStages": 2,
+    "imageFiles": 5
+  },
+  "scenes": [
+    {
+      "sceneId": "main-b1-cafeteria",
+      "zone": "B1",
+      "zoneLabel": "지하 1층",
+      "name": "급식실",
+      "path": "assets/backgrounds/main-b1-cafeteria.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-b1-kitchen",
+      "zone": "B1",
+      "zoneLabel": "지하 1층",
+      "name": "조리실",
+      "path": "assets/backgrounds/main-b1-kitchen.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-b1-storage",
+      "zone": "B1",
+      "zoneLabel": "지하 1층",
+      "name": "창고",
+      "path": "assets/backgrounds/main-b1-storage.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-b1-utility",
+      "zone": "B1",
+      "zoneLabel": "지하 1층",
+      "name": "기계실",
+      "path": "assets/backgrounds/main-b1-utility.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-1f-entrance",
+      "zone": "1F",
+      "zoneLabel": "본관 1층",
+      "name": "현관",
+      "path": "assets/backgrounds/main-1f-entrance.webp",
+      "status": "draft-created",
+      "width": 1672,
+      "height": 941,
+      "bytes": 81984,
+      "anchor": {
+        "far": {
+          "x": 0.49,
+          "y": 0.58,
+          "height": 0.27
+        },
+        "near": {
+          "x": 0.51,
+          "y": 0.95,
+          "height": 0.85
+        }
+      }
+    },
+    {
+      "sceneId": "main-1f-office",
+      "zone": "1F",
+      "zoneLabel": "본관 1층",
+      "name": "행정실",
+      "path": "assets/backgrounds/main-1f-office.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-1f-infirmary",
+      "zone": "1F",
+      "zoneLabel": "본관 1층",
+      "name": "보건실",
+      "path": "assets/backgrounds/main-1f-infirmary.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-1f-corridor",
+      "zone": "1F",
+      "zoneLabel": "본관 1층",
+      "name": "복도",
+      "path": "assets/backgrounds/main-1f-corridor.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-1f-annex-link",
+      "zone": "1F",
+      "zoneLabel": "본관 1층",
+      "name": "별관 연결통로",
+      "path": "assets/backgrounds/main-1f-annex-link.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-2f-classroom",
+      "zone": "2F",
+      "zoneLabel": "본관 2층",
+      "name": "교실",
+      "path": "assets/backgrounds/main-2f-classroom.webp",
+      "status": "draft-created",
+      "width": 1672,
+      "height": 941,
+      "bytes": 166274,
+      "anchor": {
+        "far": {
+          "x": 0.71,
+          "y": 0.59,
+          "height": 0.24
+        },
+        "near": {
+          "x": 0.7,
+          "y": 0.96,
+          "height": 0.84
+        }
+      }
+    },
+    {
+      "sceneId": "main-2f-faculty",
+      "zone": "2F",
+      "zoneLabel": "본관 2층",
+      "name": "교무실",
+      "path": "assets/backgrounds/main-2f-faculty.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-2f-science",
+      "zone": "2F",
+      "zoneLabel": "본관 2층",
+      "name": "과학실",
+      "path": "assets/backgrounds/main-2f-science.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-2f-music",
+      "zone": "2F",
+      "zoneLabel": "본관 2층",
+      "name": "음악실",
+      "path": "assets/backgrounds/main-2f-music.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-2f-corridor",
+      "zone": "2F",
+      "zoneLabel": "본관 2층",
+      "name": "복도",
+      "path": "assets/backgrounds/main-2f-corridor.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-3f-classroom-a",
+      "zone": "3F",
+      "zoneLabel": "본관 3층",
+      "name": "1학년 교실 A",
+      "path": "assets/backgrounds/main-3f-classroom-a.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-3f-classroom-b",
+      "zone": "3F",
+      "zoneLabel": "본관 3층",
+      "name": "1학년 교실 B",
+      "path": "assets/backgrounds/main-3f-classroom-b.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-3f-library",
+      "zone": "3F",
+      "zoneLabel": "본관 3층",
+      "name": "도서실",
+      "path": "assets/backgrounds/main-3f-library.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-3f-restroom",
+      "zone": "3F",
+      "zoneLabel": "본관 3층",
+      "name": "화장실",
+      "path": "assets/backgrounds/main-3f-restroom.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-3f-corridor",
+      "zone": "3F",
+      "zoneLabel": "본관 3층",
+      "name": "복도",
+      "path": "assets/backgrounds/main-3f-corridor.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-4f-classroom-a",
+      "zone": "4F",
+      "zoneLabel": "본관 4층",
+      "name": "2학년 교실 A",
+      "path": "assets/backgrounds/main-4f-classroom-a.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-4f-classroom-b",
+      "zone": "4F",
+      "zoneLabel": "본관 4층",
+      "name": "2학년 교실 B",
+      "path": "assets/backgrounds/main-4f-classroom-b.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-4f-broadcast",
+      "zone": "4F",
+      "zoneLabel": "본관 4층",
+      "name": "방송실",
+      "path": "assets/backgrounds/main-4f-broadcast.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-4f-restroom",
+      "zone": "4F",
+      "zoneLabel": "본관 4층",
+      "name": "화장실",
+      "path": "assets/backgrounds/main-4f-restroom.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-4f-corridor",
+      "zone": "4F",
+      "zoneLabel": "본관 4층",
+      "name": "복도",
+      "path": "assets/backgrounds/main-4f-corridor.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-5f-classroom-a",
+      "zone": "5F",
+      "zoneLabel": "본관 5층",
+      "name": "3학년 교실 A",
+      "path": "assets/backgrounds/main-5f-classroom-a.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-5f-classroom-b",
+      "zone": "5F",
+      "zoneLabel": "본관 5층",
+      "name": "3학년 교실 B",
+      "path": "assets/backgrounds/main-5f-classroom-b.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-5f-study",
+      "zone": "5F",
+      "zoneLabel": "본관 5층",
+      "name": "야간 자습실",
+      "path": "assets/backgrounds/main-5f-study.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-5f-corridor",
+      "zone": "5F",
+      "zoneLabel": "본관 5층",
+      "name": "복도",
+      "path": "assets/backgrounds/main-5f-corridor.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-roof-door",
+      "zone": "ROOF",
+      "zoneLabel": "옥상",
+      "name": "옥상 출입문",
+      "path": "assets/backgrounds/main-roof-door.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-roof-yard",
+      "zone": "ROOF",
+      "zoneLabel": "옥상",
+      "name": "옥상 전경",
+      "path": "assets/backgrounds/main-roof-yard.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "main-roof-tank",
+      "zone": "ROOF",
+      "zoneLabel": "옥상",
+      "name": "물탱크·창고",
+      "path": "assets/backgrounds/main-roof-tank.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "annex-corridor",
+      "zone": "ANNEX",
+      "zoneLabel": "별관",
+      "name": "별관 복도",
+      "path": "assets/backgrounds/annex-corridor.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "annex-art",
+      "zone": "ANNEX",
+      "zoneLabel": "별관",
+      "name": "미술실",
+      "path": "assets/backgrounds/annex-art.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "annex-computer",
+      "zone": "ANNEX",
+      "zoneLabel": "별관",
+      "name": "컴퓨터실",
+      "path": "assets/backgrounds/annex-computer.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "annex-hall",
+      "zone": "ANNEX",
+      "zoneLabel": "별관",
+      "name": "강당",
+      "path": "assets/backgrounds/annex-hall.webp",
+      "status": "planned"
+    },
+    {
+      "sceneId": "annex-storage",
+      "zone": "ANNEX",
+      "zoneLabel": "별관",
+      "name": "준비실",
+      "path": "assets/backgrounds/annex-storage.webp",
+      "status": "planned"
+    }
+  ],
+  "characters": [
+    {
+      "id": "ST01",
+      "name": "정상 남학생",
+      "sheet": "assets/characters/students-01-sheet.webp",
+      "crop": [
+        0,
+        0,
+        512,
+        1536
+      ],
+      "status": "draft-created"
+    },
+    {
+      "id": "ST02",
+      "name": "정상 여학생",
+      "sheet": "assets/characters/students-01-sheet.webp",
+      "crop": [
+        512,
+        0,
+        512,
+        1536
+      ],
+      "status": "draft-created"
+    }
+  ],
+  "ghosts": [
+    {
+      "id": "M01",
+      "name": "고개 기울어진 학생",
+      "clue": "고개·표정 변화",
+      "status": "draft-created",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "assets/characters/mimic-01-uncanny.webp",
+        "reveal": "assets/characters/mimic-01-reveal.webp"
+      }
+    },
+    {
+      "id": "M02",
+      "name": "울음을 흉내 내는 학생",
+      "clue": "울음과 입 움직임 불일치",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "M03",
+      "name": "눈을 깜빡이지 않는 학생",
+      "clue": "고정된 시선",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "M04",
+      "name": "거꾸로 걷는 학생",
+      "clue": "발걸음과 자세 불일치",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "M05",
+      "name": "그림자 없는 학생",
+      "clue": "조명과 맞지 않는 그림자",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "M06",
+      "name": "같은 얼굴의 학생",
+      "clue": "앞서 구조한 얼굴 반복",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "M07",
+      "name": "웃음이 늦는 학생",
+      "clue": "표정이 지연되어 바뀜",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "M08",
+      "name": "목소리를 빌린 학생",
+      "clue": "다른 학생의 목소리",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "S01",
+      "name": "방송실의 목소리",
+      "clue": "화면과 음원의 불일치",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "S02",
+      "name": "창밖의 학생",
+      "clue": "불가능한 위치에서 출현",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "S03",
+      "name": "계단 아래의 존재",
+      "clue": "불규칙한 실루엣 접근",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    },
+    {
+      "id": "S04",
+      "name": "마지막 출석자",
+      "clue": "옥상 이벤트 전용",
+      "status": "planned",
+      "stages": {
+        "disguise": "planned",
+        "uncanny": "planned",
+        "reveal": "planned"
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/backgrounds/main-1f-entrance.webp",
+      "bytes": 81984,
+      "sha": "05ce31165a4bc71452fd7b7c56387c872bd3aead",
+      "width": 1672,
+      "height": 941,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/main-2f-classroom.webp",
+      "bytes": 166274,
+      "sha": "111cb05fe71eca361145a73acc93f7d38e2679bb",
+      "width": 1672,
+      "height": 941,
+      "alpha": false
+    },
+    {
+      "path": "assets/characters/mimic-01-uncanny.webp",
+      "bytes": 111922,
+      "sha": "ecde4d972486674b4fd102b461fe727681da6e23",
+      "width": 887,
+      "height": 1774,
+      "alpha": true
+    },
+    {
+      "path": "assets/characters/students-01-sheet.webp",
+      "bytes": 155040,
+      "sha": "f14d86c74cec74c55ae6606ea673cbca4abbdfd8",
+      "width": 1024,
+      "height": 1536,
+      "alpha": true
+    },
+    {
+      "path": "assets/characters/mimic-01-reveal.webp",
+      "bytes": 259450,
+      "sha": "a0806b0e2abd48bbff3b15cd08f7210b678dff9b",
+      "width": 887,
+      "height": 1774,
+      "alpha": true
+    }
+  ]
+}
