@@ -11,7 +11,7 @@ def check(case):
         errors=[]
         t.on("pageerror",lambda e:errors.append(str(e)))
         t.add_init_script("Math.random=()=>.01")
-        t.goto("http://localhost:8765/")
+        t.goto("http://localhost:8765/?practice")
         go=t.tap if mobile else t.click
         def wait(state):
             t.wait_for_function('s => document.querySelector("main").dataset.phase === s',arg=state)

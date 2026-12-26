@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ONE MORE STUDENT · 201호</title>
+<title>ONE MORE STUDENT — THE HORROR HIGH SCHOOL</title>
 <style>
 body,header,button,small,#sound{font-family:Arial,"Noto Sans CJK KR",sans-serif!important}
 *{box-sizing:border-box}body{margin:0;background:#080a09;color:#eeeae0;font:15px system-ui,sans-serif;user-select:none}main{position:relative;height:100dvh;overflow:hidden;isolation:isolate}
@@ -18,8 +18,27 @@ button:enabled:hover{background:#30342f}button:disabled{opacity:.55;cursor:defau
 #result{position:absolute;inset:0;background:#060907df;z-index:5;text-align:center;padding:0 18px;align-content:center}
 h1{font-size:clamp(25px,4vw,48px);letter-spacing:-.04em}p{line-height:1.6}#sound{padding:10px 14px;font:13px system-ui}
 @media(max-width:600px){footer{font-size:13px}#close{padding:15px}header{font-size:11px}}
+[hidden]{display:none!important}
+#cover,#board{position:absolute;inset:0;z-index:4;background:linear-gradient(90deg,#050705ed,#05070544),url(assets/backgrounds/main-1f-entrance.webp) center/cover;overflow:auto;padding:7vh 7vw;align-content:center}
+#cover h1{font:900 clamp(42px,min(10vw,14vh),146px)/.89 Georgia;letter-spacing:-.06em;margin:.24em 0;color:#e1dccd;text-shadow:0 3px 25px #000}
+#cover small,#board small,#result small{color:#df947b;letter-spacing:.25em}
+#cover p,#board p{font-size:14px;color:#cecabc;max-width:36em}
+#cover button,#again,#leave:enabled{background:#d8d1bb;color:#191b16;font-weight:bold;border:none}
+#cover button:hover,#again:hover,#leave:enabled:hover{background:white}
+#cover button{min-width:190px;margin:10px 0}
+#board{background-color:#060906;background-blend-mode:normal;box-shadow:inset 0 0 0 140vmax #04060480}
+#board article{max-width:880px;margin:auto}
+#board h2{font-size:26px;margin:14px 0}
+#rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:6px;margin:18px 0}
+#rooms button{text-align:left;padding:10px 12px;font-size:14px}
+#rooms small{font-size:11px;letter-spacing:0;color:#b9b7a9}
+#rooms button:disabled{opacity:.45}
+#back{padding:10px}#count{font-size:14px;letter-spacing:0}
+@media(max-width:600px){#rooms{grid-template-columns:repeat(2,1fr)}#board{padding:20px 5vw}#cover h1{font-size:14vw}#cover p{font-size:13px}#brand{display:none}header{gap:4px}#count{font-size:12px}#sound,#back{font-size:12px;padding:10px 7px}}
 </style>
-<main><canvas></canvas><header><div>ONE MORE STUDENT<small>본관 2층　/　201호</small></div><button id="sound">소리 켜기</button></header>
+<main><canvas></canvas><header><div><b id="brand">ONE MORE STUDENT</b><small id="where">본관 2층　/　201호</small></div><span id="count"></span><button id="back">수색표</button><button id="sound">소리 켜기</button></header>
 <div id="door"></div><footer><div id="msg" role="status">교실을 불러오는 중…</div><button id="close" disabled>문 닫기</button></footer>
-<section id="result" hidden><small>201　/　수색 기록</small><h1></h1><p></p><button id="again">다시 수색</button></section></main>
+<section id="cover"><small>THE HORROR HIGH SCHOOL</small><h1>ONE MORE<br>STUDENT</h1><p>학교에 남은 학생 20명. 10명을 구하면 돌아올 수 있다.</p><button id="enter" disabled>학교 진입</button><p id="note">갑작스러운 공포 연출이 있습니다. 소리는 기본 꺼짐입니다.</p></section>
+<section id="board" hidden><article><small>본관 현관　/　야간 수색</small><h2 id="score"></h2><p id="guide"></p><div id="rooms"></div><button id="leave">귀환하기</button></article></section>
+<section id="result" hidden><small>수색 기록</small><h1></h1><p></p><button id="again">다시 수색</button> <button id="home">처음으로</button></section></main>
 <script type="module" src="./src/classroom.mjs"></script></html>

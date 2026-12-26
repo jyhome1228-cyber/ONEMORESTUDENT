@@ -1,0 +1,42 @@
+import os,mimetypes
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from concurrent.futures import ThreadPoolExecutor
+def test(mobile):
+ with sync_playwright() as p:
+  b=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+  t=b.new_page(viewport={'width':390,'height':844} if mobile else {'width':1280,'height':720},is_mobile=mobile,has_touch=mobile)
+  def serve(route):
+   f=Path(route.request.url.split('game.test/')[1] or 'index.html')
+   route.fulfill(path=f,content_type='text/javascript' if f.suffix=='.mjs' else mimetypes.guess_type(f)[0])
+  t.route('https://game.test/**',serve)
+  t.add_init_script("""Math.random=()=>.01
+  const raf=requestAnimationFrame
+  window.requestAnimationFrame=f=>raf(t=>f(t*6))""")
+  t.set_default_timeout(15000)
+  errors=[]
+  t.on('pageerror',lambda e:errors.append(str(e)))
+  t.goto('https://game.test/')
+  go=t.tap if mobile else t.click
+  def wait(mode):t.wait_for_function('m=>document.querySelector("main").dataset.phase===m',arg=mode)
+  wait('title');go('#enter');wait('map')
+  assert t.locator('#rooms button').count()==20
+  go('#rooms button');go('#back')
+  for run in range(2):
+   while True:
+    mode=t.get_attribute('main','data-phase')
+    if mode=='map':
+     if t.is_enabled('#leave'):
+      go('#leave');wait('end');assert 'C+' in t.inner_text('#result');break
+     go('#rooms button:enabled')
+    go('.target')
+    t.wait_for_function('()=>["pause","rush"].includes(document.querySelector("main").dataset.phase)')
+    if t.get_attribute('main','data-phase')=='rush':
+     if run==0:
+      wait('end');assert 'GAME OVER' in t.inner_text('#result');go('#again');wait('map');break
+     go('#close')
+    t.wait_for_function('()=>["idle","map"].includes(document.querySelector("main").dataset.phase)')
+  go('#home');wait('title');assert not errors,errors
+  print(mobile,'campaign OK',flush=True)
+  b.close()
+with ThreadPoolExecutor() as ex:list(ex.map(test,[True,False]))

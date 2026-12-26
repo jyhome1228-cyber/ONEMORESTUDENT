@@ -8,7 +8,7 @@ def test(m):
   t.set_default_timeout(11000)
   t.on('pageerror',lambda e: print(e,flush=True))
   t.add_init_script('Math.random=()=>.01')
-  t.goto('http://localhost:8765/')
+  t.goto('http://localhost:8765/?practice')
   def go(s): (t.tap if m else t.click)(s)
   def wait(s): t.wait_for_selector('main[data-phase="'+s+'"]')
   wait('idle')
