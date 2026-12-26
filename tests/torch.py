@@ -66,7 +66,7 @@ def check(case):
                 assert t.locator('#floors button').nth(i).is_disabled()
             print(mobile,wing,'floors OK',flush=True)
         assert len(tiles)==10
-        go('#rooms button:last-child');wait('door');snap('door')
+        go('#rooms button:has-text("남화장실")');wait('door');snap('door')
         go('#open');wait('idle');drag('.target');snap('idle')
         go('.target');wait('walk');snap('walk');go('#close')
         t.wait_for_function('()=>["door","map"].includes(document.querySelector("main").dataset.phase)')
