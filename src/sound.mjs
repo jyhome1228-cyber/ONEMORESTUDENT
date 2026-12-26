@@ -38,7 +38,9 @@ export function fx(name,pan=0){
   const d=name==='open'?.78:.32
   burst(950,220,d,.31);burst(360,110,d,.09,.04,0,true)
   burst(150,43,.21,.42,d-.06,0,true);burst(3100,750,.13,.25,d)
- }else if(name==='rush'||name==='caught'){
+ }else if(name==='rush'){
+  burst(102,35,.42,.45,0,0,true);burst(280,1700,.61,.32,.12);burst(2400,340,.34,.2,.08,-.45)
+ }else if(name==='caught'){
   burst(350,2300,.7,.35);burst(190,39,.68,.47,0,0,true)
   burst(2100,220,.48,.23,.08)
  }else if(name==='off'){burst(3500,210,.16,.4)}

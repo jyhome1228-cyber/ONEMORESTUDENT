@@ -1,0 +1,67 @@
+#cover,#result{--scene:url(../assets/backgrounds/gate.webp);isolation:isolate;overflow:auto;text-align:left;padding:7vh 8vw;background:#060807;align-content:safe center}
+#cover:before,#result:before{content:'';position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#03050575,transparent 80%),var(--scene) center/cover}
+#cover:after,#result:after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 60% 50%,transparent 52%,#020303a6),repeating-linear-gradient(transparent 0 3px,#0001 3px 4px)}
+.story{width:min(510px,55vw);word-break:keep-all}
+.story small,#result #stamp{display:flex;align-items:center;gap:15px;font:600 11px monospace;letter-spacing:.24em;color:#ddb09e}
+.story small:before{content:'';width:34px;height:2px;background:#b34531}
+#cover h1,#result h1{font:normal clamp(50px,min(8vw,13.5vh),138px)/.95 Georgia,Arial,"Noto Sans CJK KR",sans-serif;letter-spacing:-.06em;white-space:nowrap;margin:.32em 0;text-shadow:1px 4px 20px #000;color:#e6e6dc}
+#cover em{font-style:normal;letter-spacing:.012em;color:#ddd2bd}
+#cover p,#result p{line-height:1.85;letter-spacing:-.025em;color:#c5cac6;margin:20px 0;text-shadow:0 1px 6px #000}
+#cover #note{font-size:12px;color:#adb4af;margin:10px 0 0}
+#cover #enter,#result #again,#leave:enabled{background:#78251e;color:#ffefe2;border:1px solid #b75342;letter-spacing:.07em;min-height:50px}
+#cover #enter:hover,#result #again:hover,#leave:enabled:hover{background:#9f3829}
+#cover #enter{min-width:205px}
+#result[data-outcome=caught]{--scene:url(../assets/backgrounds/lost.webp)}
+#result h1{font-size:clamp(40px,min(7.5vw,12vh),128px);font-weight:700}
+#result[data-outcome=caught] h1{color:#d35343}
+#result button{min-height:50px;margin-right:5px}
+#record{display:flex;border-block:1px solid #c8c2ad54;padding:16px 0;max-width:410px;margin:24px 0 30px;background:#05060650}
+#record div{flex:1;padding:0 14px;border-left:1px solid #ddd3}
+#record div:first-child{border:0;padding-left:0}
+#record dt{font-size:12px;color:#baafa2}
+#record dd{margin:5px 0 0;font-size:21px;font-weight:600}
+#board[data-view=plan]{background:linear-gradient(100deg,#050606ec,#0e1010d9),url(../assets/backgrounds/gate.webp) 70% center/cover}
+#board[data-view=plan] #status{border-bottom:1px solid #e6decb38;padding-bottom:12px}
+#board[data-view=plan] #status small{color:#e89077}
+#board[data-view=plan] #location{letter-spacing:-.04em}
+#board[data-view=plan] #plan{max-width:1200px}
+#plan #chart{background:radial-gradient(ellipse at 38% 51%,#0000 25%,#39291777 120%),repeating-linear-gradient(90deg,#49311216 0 1px,transparent 1px 17px),repeating-linear-gradient(#49311216 0 1px,transparent 1px 17px),#c0b59b;color:#332e28;box-shadow:0 10px 36px #000a,inset 0 0 20px #41352a88;border:5px double #857962;transform:rotate(-1deg)}
+#chart svg g{stroke:#453a2c;stroke-width:1.4}
+#chart span,#chart b{color:#433b30;font-weight:bold}
+#plan #chart button{background:linear-gradient(90deg,#a63825 var(--progress),#332d2226 var(--progress)) bottom/100% 4px no-repeat,#b4a78b;color:#362613;border:2px solid #5c503d}
+#plan #chart button:hover{background-color:#d3c5a9}
+#plan #chart small{color:#493221;font-weight:600;letter-spacing:0}
+#chart:after{content:'';position:absolute;left:42%;bottom:2%;width:19%;height:13%;border:2px solid #902816bc;border-radius:50%;transform:rotate(-9deg);pointer-events:none}
+#plan aside h3{font-weight:500;letter-spacing:-.035em}
+#plan .route button{background:#141715c9;border-color:#61584e;color:#e1ded1}
+#plan .route button:not(.done) small{color:#e8937c}
+#plan .route button:hover{background:#48251f}
+main[data-phase=rush]:after{background:radial-gradient(ellipse,#0000 35%,#360503a6 98%)}
+@media(prefers-reduced-motion:no-preference){
+ #cover:before{animation:night 9s ease-in-out infinite alternate}
+ @keyframes night{0%,64%,68%,100%{opacity:1}66%{opacity:.62}85%{opacity:.86}}
+ #result .story,#plan{animation:emerge .38s ease-out}
+ @keyframes emerge{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:none}}
+}
+@media(max-width:680px) and (orientation:portrait){
+ #cover,#result{padding:6vh 6vw;align-content:end}
+ .story{width:100%}
+ #cover:before,#result:before{background:linear-gradient(0deg,#020304 2%,#020304bb 36%,transparent 67%),var(--scene) 84% top/auto 77% no-repeat}
+ #result:before{background-position:0 0,80% top}
+ #cover h1{font-size:min(15vw,9vh)}
+ #result h1{font-size:min(13vw,8.5vh)}
+ #cover p,#result p{font-size:13px;margin:13px 0}
+ #cover #note{font-size:11px}
+ #record{margin:15px 0 22px}
+ #result button{padding:12px 16px}
+ #plan #chart{border-width:3px}
+ #plan #chart small{font-size:10px}
+}
+@media(max-height:520px){
+ #cover,#result{padding:4vh 5vw}
+ #cover h1,#result h1{font-size:11vh}
+ #cover p,#result p,#cover #note{margin:7px 0;font-size:12px}
+ #record{margin:10px 0;padding:6px 0}
+ #board[data-view=plan] #status{padding-bottom:0;border:none}
+ #board[data-view=plan] #chart{max-height:44vh}
+}

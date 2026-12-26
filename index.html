@@ -64,10 +64,10 @@ main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
  #door.hit{animation:impact .18s ease-out}
  @keyframes impact{25%{translate:-5px 2px}55%{translate:3px -1px}80%{translate:-2px 0}}
 }
-</style><link rel="stylesheet" href="./src/campus.css">
+</style><link rel="stylesheet" href="./src/campus.css"><link rel="stylesheet" href="./src/night.css">
 <main><canvas></canvas><header><div><b id="brand">ONE MORE STUDENT</b><small id="where">본관 2층　/　201호</small></div><span id="count"></span><button id="back">복도</button><button id="sound">소리 켜기</button></header>
 <div id="door"><div class="panel"></div><div class="panel"><div id="glass"></div></div></div><button id="open" hidden>문 열기</button><footer><div id="msg" role="status">교실을 불러오는 중…</div><button id="close" disabled aria-label="문 닫기"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3H2v22h10M16 3h10v22H16M6 10l4 4-4 4m16-8-4 4 4 4M14 4v20"/></svg>문 닫기<kbd>SPACE</kbd></button></footer>
-<section id="cover"><small>THE HORROR HIGH SCHOOL</small><h1>ONE MORE<br>STUDENT</h1><p>학교에 남은 학생 20명. 10명을 구하면 돌아올 수 있다.</p><button id="enter" disabled>학교 진입</button><p id="note">갑작스러운 공포 연출이 있습니다. 교실에서 소리를 켤 수 있습니다.</p></section>
+<section id="cover"><div class="story"><small>THE HORROR HIGH SCHOOL</small><h1>ONE MORE<br><em>STUDENT</em></h1><p>마지막 종이 울린 뒤, 학생 20명이 사라졌다.<br>10명 이상 구조하면 학교를 떠날 수 있다.</p><button id="enter" disabled>학교 진입</button><p id="note">갑작스러운 공포 연출이 있습니다. 지도에서 소리를 켤 수 있습니다.</p></div></section>
 <section id="board" hidden>
 <div id="travel"></div><canvas id="presence" hidden aria-hidden="true"></canvas><button id="mapAudio">소리 켜기</button>
 <div id="status"><div><small>야간 수색</small><h2 id="location"></h2></div><div><b id="score"></b><small id="guide"></small></div></div>
@@ -76,7 +76,7 @@ main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
 <g fill="none" stroke="#a9b8ab" opacity=".55"><path d="M20 15H575V335H360M267 335H20ZM30 30H390V138H30ZM427 96H556V299H427ZM390 105H427V125H390ZM302 335V138H322V335" />
 <rect x="45" y="177" width="221" height="124" rx="62"/><rect x="56" y="188" width="199" height="102" rx="51"/><path d="M155 188V290M312 313V99H470" stroke-dasharray="5 5"/></g></svg>
 <button id="wing0">본관<small></small></button><button id="wing1">별관<small></small></button><span>운동장</span><b>정문</b></div>
-<aside><h3>층별 수색 현황</h3><p>층을 선택하면 해당 복도로 이동합니다.</p>
+<aside><h3>층별 수색 기록</h3><p>숫자는 남은 방 수입니다. 층을 눌러 이동하세요.</p>
 <strong>본관</strong><div class="route" id="route0"></div>
 <strong>별관</strong><div class="route" id="route1"></div></aside>
 </div>
@@ -84,5 +84,5 @@ main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
 <nav id="hallNav"><div id="floors"></div><div><button id="down"></button><button id="planBack">학교 지도</button><button id="up"></button></div></nav>
 <button id="leave">귀환하기</button>
 </section>
-<section id="result" hidden><small>수색 기록</small><h1></h1><p></p><button id="again">다시 수색</button> <button id="home">처음으로</button></section></main>
+<section id="result" hidden><div class="story"><small id="stamp">야간 수색 기록</small><h1></h1><p></p><dl id="record"></dl><button id="again">다시 수색</button> <button id="home">처음으로</button></div></section></main>
 <script type="module" src="./src/classroom.mjs"></script></html>

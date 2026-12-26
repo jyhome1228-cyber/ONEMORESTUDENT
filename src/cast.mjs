@@ -27,22 +27,26 @@ export function contact(ctx,x,y,H){
  g.addColorStop(0,'#000b');g.addColorStop(1,'#0000')
  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
 }
-// Keep the character's own socks, hem and shoes throughout the stride.
-export function stride(ctx,look,x,y,H,light,n,panic){
- const step=Math.sin(n*Math.PI)
+// Alternate planted feet. The upper body pivots about the pelvis.
+export function stride(ctx,look,x,y,H,light,n,panic,rush=false){
+ const phase=n*Math.PI, step=Math.sin(phase),weight=Math.cos(phase)
+ const rise=step*step*(panic?.019:.009)
+ const hip=y-(.36+rise)*H
  contact(ctx,x,y,H)
- const hip=y-.36*H
  for(const side of [-1,1]){
+  const lift=Math.max(0,side*step)
   ctx.save()
   ctx.translate(x,hip)
-  ctx.rotate(step*side*(panic?.12:.056))
-  ctx.scale(1,1-Math.max(0,side*step)*(panic?.37:.15))
+  ctx.rotate(side*weight*(panic?.068:.033))
+  ctx.scale(1,1+rise/.36-lift*lift*(panic?.29:.115))
   ctx.beginPath();ctx.rect(side<0?-H:0,0,H,H);ctx.clip()
   figure(ctx,look,0,.36*H,H,light)
   ctx.restore()
  }
  ctx.save()
- ctx.beginPath();ctx.rect(x-H,y-H*1.1,2*H,.75*H);ctx.clip()
- figure(ctx,look,x,y,H,light)
+ ctx.translate(x,hip)
+ ctx.rotate(weight*(rush?.082:panic?.04:.017))
+ ctx.beginPath();ctx.rect(-H,-H,2*H,H*1.024);ctx.clip()
+ figure(ctx,look,0,.36*H,H,light)
  ctx.restore()
 }

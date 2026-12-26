@@ -156,12 +156,20 @@ function finish(r){
 function end(){
  cleanup();set('end');board.hidden=true;result.hidden=false;main.querySelector('header').hidden=true;$('footer').hidden=true
  const r=game.state()
- $('#result h1').textContent=r.ending==='caught'?'모방자가 들어왔습니다':r.rescued?'구조 성공':'구조 실패'
- $('#result p').textContent='교실 체험판 · 학생 '+r.rescued+'명 구조 / '+r.missed+'명 놓침'
- if(!practice){
-  $('#result h1').textContent=(r.success?'구조 성공':'GAME OVER')+' · '+r.grade
-  $('#result p').textContent=({caught:'모방자가 들어왔습니다.',exit:'학교에서 귀환했습니다.',complete:'수색을 마쳤습니다.',failed:'구조 목표를 달성할 수 없습니다.'}[r.ending])+' 구조 '+r.rescued+'명 · 놓침 '+r.missed+'명 · 미확인 '+r.remaining+'명'
- }
+ const caught=r.ending==='caught',win=practice?!caught&&r.rescued>0:r.success
+ result.dataset.outcome=caught?'caught':win?'safe':'lost'
+ $('#stamp').textContent=practice?'교실 체험판':('야간 수색 기록　·　등급 '+r.grade)
+ $('#result h1').textContent=caught?'GAME OVER':win?'구조 성공':'구조 실패'
+ $('#result p').textContent=practice?(caught?'모방자가 들어왔습니다. ':'')+'학생 '+r.rescued+'명 구조 / '+r.missed+'명 놓침':
+  caught?(win?'모방자에게 붙잡혔지만 구조 등급은 유지됩니다.':'모방자가 문 안으로 들어왔습니다.'):
+  r.ending==='exit'?'학생들과 함께 학교를 빠져나왔습니다.':win?'학교 수색을 마쳤습니다.':'남은 학생을 모두 찾아도 10명을 구조할 수 없습니다.'
+ const record=$('#record')
+ record.hidden=practice
+ record.replaceChildren(...[['구조',r.rescued],['놓침',r.missed],['미확인',r.remaining]].map(([name,n])=>{
+  const box=document.createElement('div')
+  const key=document.createElement('dt'),value=document.createElement('dd')
+  key.textContent=name;value.textContent=n+'명';box.append(key,value);return box
+ }))
  $('#again').focus()
 }
 $('#again').onclick=begin
@@ -172,6 +180,7 @@ function crawlPose(col,x,y,H){
  contact(ctx,x,y,H)
  ctx.drawImage(images[6],u,v,a,b,x-W/2,y-H,W,H)
 }
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function rush(){
  set('rush');main.dataset.attack=actor.pattern;fx('rush')
  msg.textContent='문을 닫으세요!'
@@ -281,35 +290,49 @@ function frame(now){
   }
   if(actor){
    const fast=mode==='rush',near=fast&&['blackout','vanish'].includes(actor.pattern),crawl=fast&&actor.pattern==='crawl'
-   const n=fast?time/143:mode==='freeze'?0:actor.panic?3+(time-1736)/227:time/590
+   const q=fast?Math.min(1,time/1360):0
+   const n=fast?4*q+6*q*q:mode==='freeze'?0:actor.panic?1736/590+(time-1736)/227:time/590
    if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
    if(mode==='walk')p=p/(1.32-.32*p)
    const startX=x0+bw*sx,scale=fast?Math.max(0,(time-230)/1130):0
-   const zoom=near?.48+.52*scale**3:actor.pattern==='freeze'?scale**1.65:scale**3
+   const charge=.26*scale+.74*scale**4
+   const zoom=near?.48+.52*charge:actor.pattern==='freeze'?scale**1.65:charge
    if(near)p=.94+.06*p
-   const H=bh*(sh+(.85-sh)*p+zoom*1.86)
-   const x=startX+(w*.5-startX)*p+Math.sin(n*Math.PI)*H*.013
-   const y=y0+bh*(sy+(.96-sy)*p)+zoom*bh*1.66-Math.abs(Math.sin(n*Math.PI))*H*.012
+   const dip=fast&&time<230?Math.sin(time/230*Math.PI)*.065:0
+   const H=bh*(sh+(.85-sh)*p+zoom*1.86-dip)
+   const x=startX+(w*.5-startX)*p+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.018:.009)*Math.min(1,n)
+   const y=y0+bh*(sy+(.96-sy)*p)+zoom*bh*1.66
    if(actor.tail&&!fast){
     const lean=Math.min(1,(p-.68)/.32)
     figure(ctx,cast[1][ghost],x+H*(.04+.14*lean),y-H*.08,H*.92,.16+lean*.43)
    }
+   if(fast&&!calm.matches){
+    ctx.save()
+    const kick=q*q*Math.min(w,h)*.012
+    ctx.translate(Math.sin(time*.072)*kick,Math.cos(time*.05)*kick)
+   }
    if(crawl){
     const k=time/1360
-    crawlPose(Math.floor(time/106)%4,x,h*(.72+.27*k+.45*k**5),bh*(.18+.54*k*k+.76*k**5),1)
+    crawlPose(Math.floor(n*1.4)%4,x,h*(.72+.27*k+.45*k**5),bh*(.18+.54*k*k+.76*k**5),1)
    }
    else if(!fast){
     const light=Math.min(.93,.095+p*1.35)
     stride(ctx,cast[0][actor.look],x,y,H,light,n,actor.panic)
    }else{
-    contact(ctx,x,y,H)
-    figure(ctx,cast[1][ghost],x,y,H,1)
+    stride(ctx,cast[1][ghost],x,y,H,.56+.44*Math.min(1,q*3),n,true,true)
+   }
+   if(fast&&!calm.matches)ctx.restore()
+   if(fast&&q>.76){
+    const a=(q-.76)/.24
+    const size=Math.min(h*1.25,w*1.48)*(.64+.36*a)
+    figure(ctx,cast[2][ghost%10],w*.5,h*.47+size*.5,size,1,a*a)
    }
   }
  }
  if(mode==='caught'){
-  if(main.dataset.attack==='crawl')crawlPose(3,w*.5,h*1.77,h*1.98,1)
-  else figure(ctx,cast[1][ghost],w*.5,h*2.97,h*3,1)
+  const size=Math.min(h*1.25,w*1.48)*(1+(calm.matches?0:.15*Math.min(1,time/135)))
+  ctx.fillStyle='#090404';ctx.fillRect(0,0,w,h)
+  figure(ctx,cast[2][ghost%10],w*.5,h*.47+size*.5,size,1)
   if(time>570)end()
  }
  if(mode==='pause'&&time>1150){
