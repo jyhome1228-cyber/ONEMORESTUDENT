@@ -129,3 +129,6 @@ Python Playwright 환경에서 tests/doors.py, tests/scares.py, tests/campaign.p
 
 ### 16차 학교 배치도 이미지 및 도입부
 찢어진 종이 지도 WebP 이미지로 교체하고 확정된 도입부 문구를 적용했다. 로고 자리는 유지한다. python tests/paper-map.py 로 PC와 모바일의 지도 이동을 확인한다.
+
+### 17차 학교 UI
+호실 표지판, 복도 이동, 상태 표시, 교실 문 조작과 공포 자막을 개선했다. 명조 계열 Noto Serif CJK KR 글꼴을 게임에 사용하는 문자로 서브셋해 포함했다 (SIL OFL 1.1, assets/fonts/LICENSE-Noto.txt 참고).

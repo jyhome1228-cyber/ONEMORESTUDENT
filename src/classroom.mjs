@@ -87,7 +87,10 @@ function label(r){
 function map(plan=false){
  cleanup();set('map');board.hidden=false;main.querySelector('header').hidden=true;$('footer').hidden=true
  const r=game.state()
- $('#score').textContent='구조 '+r.rescued+' / 20명　·　놓침 '+r.missed+'명'
+ const rescueLabel=document.createElement('span'),missedLabel=document.createElement('span')
+ rescueLabel.textContent='구조 '+r.rescued+' / 20명'
+ missedLabel.textContent='놓침 '+r.missed+'명'
+ $('#score').replaceChildren(rescueLabel,missedLabel)
  $('#guide').textContent=r.success?r.grade+' 확보 · 귀환 가능':'귀환까지 '+(10-r.rescued)+'명'
  $('#leave').disabled=!r.canExit
  if(plan)navigation.plan();else navigation.hall()

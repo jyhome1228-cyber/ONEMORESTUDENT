@@ -1,0 +1,94 @@
+@font-face{font-family:SchoolSerif;src:url(../assets/fonts/school-serif.woff) format("woff");font-display:swap;font-weight:400;font-style:normal}
+:root{--school-serif:SchoolSerif,"궁서","Gungsuh","Batang","Noto Serif CJK KR",serif;--ink:#e6dfcc;--aged:#a79b80;--rust:#be715b;--plate:#101412}
+#location,#where,#board #rooms button,#board #plan #chart button,#board #plan aside h3,#board #plan aside strong,#prologue time,#prologue p,#cover .premise,#result h1,#msg,#omen,#open{font-family:var(--school-serif)!important}
+#board #status{inset:5% 5% auto;gap:16px;align-items:start;color:var(--ink)}
+#board #status div:first-child{border-left:2px solid var(--rust);padding:0 0 0 13px}
+#board #status div:first-child small{font-size:15px;color:#c3b39a;margin:0}
+#board #location{font-size:clamp(23px,2.7vw,38px)!important;line-height:1.35;font-weight:400;margin:4px 0 0!important;letter-spacing:-.04em}
+#board #score{display:block;color:#eee5d4;font-size:clamp(16px,1.45vw,21px);font-weight:600;letter-spacing:-.035em}
+#board #guide{font-size:16px;color:#dc977f;margin-top:6px}
+#board #rooms{top:40%;left:7%;right:7%;align-items:center}
+#board #rooms button,#board #rooms button:last-child{position:relative;min-width:0;width:clamp(150px,18vw,240px);padding:17px 20px 18px;color:#e9dfcb;text-align:left;font-size:clamp(26px,3vw,40px);font-weight:400;letter-spacing:-.055em;line-height:1.25;background:linear-gradient(135deg,#20251fef,#101411f7 58%,#171b16f7);border:1px solid #a89c805e;box-shadow:inset 0 0 0 4px #0a0b09ad,0 5px 22px #0008}
+#board #rooms button:last-child{text-align:right}
+#board #rooms button span{font-family:Arial,"Noto Sans CJK KR",sans-serif;font-size:15px;color:#c4b59a;letter-spacing:0;margin:0 0 7px}
+#board #rooms button span:before{content:'←';margin-right:8px;color:#d4ae87}
+#board #rooms button:last-child span:before{display:none}
+#board #rooms button:last-child span:after{content:'→';margin-left:8px;color:#d4ae87}
+#board #rooms button small{color:#d9b19b;font-size:16px;line-height:1.35;margin:8px 0 0;letter-spacing:0}
+#board #rooms button:before,#board #rooms button:after{content:'';position:absolute;width:5px;height:5px;border:1px solid #9b8c70;top:8px;left:8px;background:#0d100b;border-radius:50%;pointer-events:none}
+#board #rooms button:after{top:auto;left:auto;right:8px;bottom:8px}
+#board #rooms button:enabled:is(:hover,:focus-visible){background:linear-gradient(135deg,#382b20,#151511);border-color:#dcb88e;color:#fff;box-shadow:inset 0 0 0 4px #17130e,0 0 18px #c8a26b27}
+#board #rooms button:disabled{opacity:.68;border-color:#69706b}
+#board #rooms button:disabled small{color:#a6b0a2}
+#hallNav{bottom:max(3%,env(safe-area-inset-bottom));width:min(90%,560px);margin:0 auto;padding:12px 12px 8px;background:linear-gradient(transparent,#080b09d9 35%);border-bottom:1px solid #aaa08b54}
+#hallNav #omen{font-size:clamp(16px,1.6vw,21px);line-height:1.5;letter-spacing:-.035em;color:#e0c4a2;margin:0 0 10px;text-shadow:0 2px 10px #000}
+#hallNav #floors{display:flex;justify-content:center;gap:4px}
+#hallNav #floors button{flex:1;min-width:0;max-width:70px;margin:0;font-size:16px;font-weight:600;color:#d1c8b5;border-color:#5c5a4e;background:#0b100edb;padding:4px 2px;min-height:45px}
+#hallNav #floors button:disabled{background:#b6ab91;color:#141711;border-color:#e5d5b7;box-shadow:inset 0 0 0 2px #91846c}
+#hallNav #floors button.remaining:after{background:#b47959}
+#hallNav nav,#hallNav>div:last-child{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:5px;margin-top:7px}
+#hallNav>div:last-child button{margin:0;color:#e4dbca;background:#121714ed;border-color:#867d68;font-size:16px;min-height:46px;padding:6px 2px}
+#hallNav #planBack{background:#242920;border-color:#aa9c80}
+#board #rooms button:focus-visible,#hallNav button:focus-visible,#open:focus-visible,#close:focus-visible{outline:2px solid #ecd1a1;outline-offset:3px}
+#torch,#open,#back,#sound,#mapAudio{border-color:#887d66;background:#101411eb;color:#e3dccb;min-height:46px;font-size:16px;letter-spacing:-.025em}
+#open{font-size:24px;padding:15px 32px;border:1px solid #d0b697;box-shadow:inset 0 0 0 3px #0e120dc9,0 4px 20px #000a}
+#close{min-width:185px;font-size:21px;letter-spacing:-.025em;box-shadow:inset 0 0 0 3px #1c2018,0 6px 20px #0008;border-color:#a99e83}
+#close:enabled{background:linear-gradient(120deg,#793a2b,#4c211b);border-color:#edaa8e;box-shadow:inset 0 0 0 3px #45211a,0 6px 20px #0008}
+main #where{font-size:clamp(18px,2vw,27px);font-weight:400;line-height:1.3;color:#e8e0cc;letter-spacing:-.045em;max-width:none;margin:0}
+main #count{font-size:17px;letter-spacing:-.025em;color:#eee7d4}
+main #msg{font-size:clamp(19px,2.2vw,29px);letter-spacing:-.035em;color:#eadbc3;max-width:70%;text-shadow:0 2px 8px #000,0 0 20px #000}
+main[data-phase=rush] #msg{color:#ef9c81}
+#board #plan aside h3{font-size:clamp(22px,2.5vw,31px);font-weight:400}
+#board #plan #chart button{font-size:22px;letter-spacing:-.035em;font-weight:400}
+#board #plan #chart button small{font-family:Arial,"Noto Sans CJK KR",sans-serif!important}
+#board #plan .route button{border-color:#716855}
+#board #plan .route button.done{color:#9ca79a}
+#cover .premise{font-size:clamp(18px,1.7vw,25px);font-weight:400}
+#prologue p{font-weight:400}
+#result h1{font-weight:400;letter-spacing:-.04em}
+@media(max-width:680px){
+ #board #status{inset:4% 5% auto;gap:8px;align-items:center}
+ #board #status div:first-child{padding-left:8px}
+ #board #location{font-size:22px!important}
+ #board #status div:first-child small,#board #guide{font-size:14px}
+ #board #score{font-size:14px}
+ #board #rooms{left:5%;right:5%;top:39%;gap:14px}
+ #board #rooms button,#board #rooms button:last-child{width:min(43%,160px);font-size:25px;padding:14px 13px}
+ #board #rooms button small,#board #rooms button span{font-size:14px}
+ #hallNav{width:94%;padding:6px 4px}
+ #hallNav #floors button{font-size:14px}
+ #hallNav>div:last-child button{font-size:15px}
+ #torch{font-size:15px}
+ main #where{font-size:18px;max-width:91px}
+ main #count{font-size:14px;padding:6px}
+ #back,#sound{font-size:14px;padding:7px 6px}
+ #close{min-width:125px;font-size:18px;padding:10px}
+ main #msg{font-size:19px;max-width:62%}
+ #board #plan #chart button{font-size:19px}
+ #cover .premise{font-size:18px}
+}
+@media(max-height:520px){
+ #board #status{inset:3% 5% auto}
+ #board #location{font-size:23px!important}
+ #board #rooms{top:31%}
+ #board #rooms button,#board #rooms button:last-child{font-size:24px;padding:11px 13px}
+ #board #rooms button small,#board #rooms button span{margin:3px 0;font-size:14px}
+ #hallNav{padding:3px 8px;bottom:1%;width:min(68%,490px)}
+ #hallNav #omen{font-size:15px;margin-bottom:3px}
+ #hallNav #floors button,#hallNav>div:last-child button{min-height:38px}
+ #hallNav>div:last-child{margin-top:4px}
+ main #msg{font-size:19px}
+ #cover .premise{font-size:16px}
+}
+#board #score{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 12px}
+#board #score span{white-space:nowrap}
+#board #score span+span:before{content:"·";padding-right:12px;color:#a89b83}
+@media(max-width:360px){
+ #board #status{gap:6px}
+ #board #status div:first-child{padding-left:6px}
+ #board #location{font-size:19px!important;word-break:keep-all}
+ #board #score{gap:2px 6px;line-height:1.35}
+ #board #score span+span:before{display:none}
+ #board #status div+div{flex:0 0 42%}
+ main[data-phase=map] #torch{top:19%}
+}

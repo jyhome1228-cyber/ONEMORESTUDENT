@@ -54,9 +54,9 @@ export function campus(board,cast,places,count,enter){
    el.disabled=!count(p.id)
    const sub=document.createElement('small')
    const sign=document.createElement('span')
-   sign.textContent=side?'우측 문':'좌측 문'
+   sign.textContent=side?'오른쪽':'왼쪽'
    el.prepend(sign)
-   sub.textContent=el.disabled?'✓ 수색 완료':'기척 '+count(p.id)+' · 접근'
+   sub.textContent=el.disabled?'수색 완료':'기척 '+count(p.id)
    el.ariaLabel=sign.textContent+' '+p.name+' '+sub.textContent
    el.append(sub);el.onclick=()=>{if(!locked){haunting.clear();enter(p)}}
    return el
