@@ -13,7 +13,7 @@ def test(mobile):
   t.add_init_script("""Math.random=()=>.01
   const raf=requestAnimationFrame
   window.requestAnimationFrame=f=>raf(t=>f(t*6))""")
-  t.set_default_timeout(15000)
+  t.set_default_timeout(20000)
   errors=[]
   t.on('pageerror',lambda e:errors.append(str(e)))
   t.goto('https://game.test/')
@@ -29,14 +29,17 @@ def test(mobile):
      if t.is_enabled('#leave'):
       go('#leave');wait('end');assert 'C+' in t.inner_text('#result');break
      go('#rooms button:enabled')
-    go('.target')
+    if t.get_attribute('main','data-phase')=='door':
+     assert not t.locator('.target').first.is_visible()
+     go('#open');wait('idle')
+    print(mobile,run,t.inner_text('#count'),flush=True);go('.target')
     t.wait_for_function('()=>["pause","rush"].includes(document.querySelector("main").dataset.phase)')
     if t.get_attribute('main','data-phase')=='rush':
      if run==0:
       wait('end');assert 'GAME OVER' in t.inner_text('#result');go('#again');wait('map');break
      go('#close')
-    t.wait_for_function('()=>["idle","map"].includes(document.querySelector("main").dataset.phase)')
+    t.wait_for_function('()=>["idle","door","map"].includes(document.querySelector("main").dataset.phase)')
   go('#home');wait('title');assert not errors,errors
   print(mobile,'campaign OK',flush=True)
   b.close()
-with ThreadPoolExecutor() as ex:list(ex.map(test,[True,False]))
+with ThreadPoolExecutor(max_workers=1) as ex:list(ex.map(test,[False,True]))

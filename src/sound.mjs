@@ -1,0 +1,44 @@
+// Filtered noise and short impact envelopes, no music or external samples.
+let ac,out,air,noise
+export async function toggle(){
+ if(!ac){
+  ac=new AudioContext()
+  out=ac.createGain();out.gain.value=.52
+  out.connect(ac.createDynamicsCompressor()).connect(ac.destination)
+  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate)
+  const d=noise.getChannelData(0)
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
+  const wind=ac.createBufferSource(),f=ac.createBiquadFilter()
+  wind.buffer=noise;wind.loop=true;f.frequency.value=340
+  air=ac.createGain();air.gain.value=.075
+  wind.connect(f).connect(air).connect(out);wind.start()
+ }else if(ac.state==='running'){await ac.suspend();return false}
+ await ac.resume();return true
+}
+function burst(freq,end,duration,volume,delay=0,pan=0,tone=false){
+ if(ac?.state!=='running')return
+ const t=ac.currentTime+delay,g=ac.createGain(),s=ac.createStereoPanner()
+ s.pan.value=pan
+ const a=tone?ac.createOscillator():ac.createBufferSource()
+ let f=a
+ if(!tone){a.buffer=noise;f=ac.createBiquadFilter();f.type='bandpass';a.connect(f)}
+ f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(end,t+duration)
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration)
+ f.connect(g).connect(s).connect(out);a.start(t);a.stop(t+duration)
+}
+export function fx(name,pan=0){
+ if(name==='open'||name==='shut'){
+  const d=name==='open'?.78:.32
+  burst(950,220,d,.31);burst(360,110,d,.09,.04,0,true)
+  burst(150,43,.21,.42,d-.06,0,true);burst(3100,750,.13,.25,d)
+ }else if(name==='rush'||name==='caught'){
+  burst(350,2300,.7,.35);burst(190,39,.68,.47,0,0,true)
+  burst(2100,220,.48,.23,.08)
+ }else if(name==='off'){burst(3500,210,.16,.4)}
+ else{
+  const fast=name==='run'
+  burst(840,160,.17,fast?.36:.2,0,pan)
+  burst(fast?145:106,44,.17,fast?.36:.21,0,pan,true)
+  burst(490,160,.29,.09,.08,-pan)
+ }
+}

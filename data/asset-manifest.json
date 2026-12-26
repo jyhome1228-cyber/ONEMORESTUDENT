@@ -1,8 +1,8 @@
 {
-  "version": "0.1.0",
-  "phase": 1,
+  "version": "0.6.0",
+  "phase": 6,
   "title": "ONE MORE STUDENT — THE HORROR HIGH SCHOOL",
-  "notes": "draft-created = visual sample only; not a finished animation or playable level. Annex floor count TBD. Art preview uses generated samples.",
+  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count.",
   "target": {
     "backgrounds": 36,
     "normalStudents": 20,
@@ -10,11 +10,11 @@
     "specialGhosts": 4
   },
   "actual": {
-    "backgrounds": 2,
+    "backgrounds": 21,
     "normalStudents": 2,
-    "ghostDesigns": 1,
-    "ghostStages": 2,
-    "imageFiles": 5
+    "ghostDesigns": 3,
+    "ghostStages": 4,
+    "imageFiles": 13
   },
   "scenes": [
     {
@@ -378,23 +378,25 @@
       "id": "M02",
       "name": "울음을 흉내 내는 학생",
       "clue": "울음과 입 움직임 불일치",
-      "status": "planned",
+      "status": "run-sheet",
       "stages": {
         "disguise": "planned",
         "uncanny": "planned",
-        "reveal": "planned"
-      }
+        "reveal": "assets/characters/run.webp"
+      },
+      "row": 0
     },
     {
       "id": "M03",
       "name": "눈을 깜빡이지 않는 학생",
       "clue": "고정된 시선",
-      "status": "planned",
+      "status": "run-sheet",
       "stages": {
         "disguise": "planned",
         "uncanny": "planned",
-        "reveal": "planned"
-      }
+        "reveal": "assets/characters/run.webp"
+      },
+      "row": 1
     },
     {
       "id": "M04",
@@ -536,6 +538,70 @@
       "width": 887,
       "height": 1774,
       "alpha": true
+    },
+    {
+      "path": "assets/backgrounds/door.webp",
+      "sha": "8704d25dc46db237f2878cef7bfe9b149a615554",
+      "width": 1672,
+      "height": 941,
+      "bytes": 121896,
+      "alpha": false
+    },
+    {
+      "path": "assets/characters/walk.webp",
+      "sha": "a7a571650bec6925e85e9d1c39d98641fcef7efc",
+      "width": 1774,
+      "height": 887,
+      "bytes": 142358,
+      "alpha": true
+    },
+    {
+      "path": "assets/characters/run.webp",
+      "sha": "b4e8365e70c94f94c92f09abfab31a04b1927593",
+      "width": 1774,
+      "height": 887,
+      "bytes": 267724,
+      "alpha": true
+    },
+    {
+      "path": "assets/backgrounds/zone0.webp",
+      "sha": "f2dc804e149aa3ae1b5e2adc4abf30c5b4182b97",
+      "width": 1672,
+      "height": 941,
+      "bytes": 188914,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/zone2.webp",
+      "sha": "35fe47736789bee69251a4598229cf007831669a",
+      "width": 1672,
+      "height": 941,
+      "bytes": 170684,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/zone3.webp",
+      "sha": "ac0a64a31c53fdd36e491b550cc43bfd2696f7c8",
+      "width": 1672,
+      "height": 941,
+      "bytes": 145880,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/zone1.webp",
+      "sha": "8805eccb1b00fe6be2670f946b85d6e06029ef5a",
+      "width": 1672,
+      "height": 941,
+      "bytes": 146530,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/zone4.webp",
+      "sha": "8eca665e92470344f0a231266cbba124bb246d25",
+      "width": 1672,
+      "height": 941,
+      "bytes": 142356,
+      "alpha": false
     }
   ]
 }

@@ -11,7 +11,13 @@ def check(case):
         errors=[]
         t.on("pageerror",lambda e:errors.append(str(e)))
         t.add_init_script("Math.random=()=>.01")
-        t.goto("http://localhost:8765/?practice")
+        from pathlib import Path
+        import mimetypes
+        def serve(route):
+            name=route.request.url.split('game.test/')[1].split('?')[0] or 'index.html'
+            route.fulfill(path=Path(name),content_type='text/javascript' if name.endswith('.mjs') else mimetypes.guess_type(name)[0])
+        t.route('https://game.test/**',serve)
+        t.goto('https://game.test/?practice')
         go=t.tap if mobile else t.click
         def wait(state):
             t.wait_for_function('s => document.querySelector("main").dataset.phase === s',arg=state)
@@ -40,5 +46,5 @@ def check(case):
         print(mobile,pattern,"OK",flush=True)
         b.close()
 if __name__=="__main__":
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(check,[(m,p) for m in [False,True] for p in ["freeze","blackout","direct"]]))
