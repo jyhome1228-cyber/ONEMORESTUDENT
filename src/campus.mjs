@@ -1,13 +1,16 @@
+import {passage} from "./passage.mjs"
 import {fx} from './sound.mjs'
 const zones=[['B1','1F','2F','3F','4F','5F','ROOF'],['A1F','A2F','A3F']]
 const $=id=>document.getElementById(id)
 export const floorName=z=>z==='ROOF'?'옥상':z==='B1'?'지하 1층':z.replace('A','').replace('F','층')
-export function campus(board,places,count,enter){
+export function campus(board,cast,places,count,enter){
+ const haunting=passage(board,cast)
  let wing=0,index=1,locked=false
  const zone=()=>zones[wing][index]
  const left=z=>places.filter(p=>p.zone===z&&count(p.id)).length
  function plan(){
   if(locked)return
+  haunting.clear()
   board.dataset.view='plan'
   $('location').textContent='학교 배치도'
   $('rooms').replaceChildren()
@@ -21,6 +24,7 @@ export function campus(board,places,count,enter){
  function hall(){
   locked=false
   board.dataset.view='hall'
+  haunting.play('hall')
   const z=zone()
   $('location').textContent=(wing?'별관 ':'본관 ')+floorName(z)+' 복도'
   $('rooms').replaceChildren(...places.filter(p=>p.zone===z).map(p=>{
@@ -29,7 +33,7 @@ export function campus(board,places,count,enter){
    el.disabled=!count(p.id)
    const sub=document.createElement('small')
    sub.textContent=el.disabled?'수색 완료':'문 앞에 서기'
-   el.append(sub);el.onclick=()=>{if(!locked)enter(p)}
+   el.append(sub);el.onclick=()=>{if(!locked){haunting.clear();enter(p)}}
    return el
   }))
   for(const [id,d] of [['down',-1],['up',1]]){
@@ -48,6 +52,7 @@ export function campus(board,places,count,enter){
  }
  async function travel(to,dir){
   locked=true
+  haunting.clear();let appeared=false
   board.dataset.view='travel'
   const step=Math.sign(to-index)
   do{
@@ -59,11 +64,13 @@ export function campus(board,places,count,enter){
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
    const y=dir==='up'?4:dir==='down'?-4:0
    fx('step',-.3)
+   const scare=dir!=='entry'&&!appeared&&haunting.play(dir)
+   appeared||=scare
    const move=bg.animate(reduced?[{opacity:.6},{opacity:1}]:[
     {opacity:.25,transform:'scale(1.1) translateY('+(-y)+'%)'},
     {opacity:1,transform:'scale(1.22) translateY(1%)',offset:.47},
     {opacity:.28,transform:'scale(1.43) translateY('+y+'%)'}],
-    {duration:reduced?160:dir==='entry'?920:760,easing:'ease-in-out'})
+    {duration:scare?1540:reduced?160:dir==='entry'?920:760,easing:'ease-in-out'})
    await move.finished
    fx('step',.3)
   }while(index!==to)

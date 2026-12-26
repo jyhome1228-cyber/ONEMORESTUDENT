@@ -21,11 +21,12 @@ const original=[[.705,.59,.275],[.611,.79,.49]]
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
 const set=m=>{idlePainted=false;mode=main.dataset.phase=m;time=0;beat=-1}
 $('#sound').onclick=async()=>{
- try{$('#sound').textContent=await toggle()?'소리 끄기':'소리 켜기'}
+ try{$('#mapAudio').textContent=$('#sound').textContent=await toggle()?'소리 끄기':'소리 켜기'}
  catch{$('#sound').textContent='소리 사용 불가'}
 }
 const impacts=[470,750,1030,1720,1960]
 let pounding=false,hits=0
+$('#mapAudio').onclick=$('#sound').onclick
 function ready(){
  set('door');hud();door.className='shut ready';openDoor.hidden=false
  if(Math.random()<.33)door.classList.add('watched')
@@ -66,7 +67,7 @@ function begin(){
  game=start(Math.random,practice)
  if(practice){reset();return}
  list=school.flatMap(z=>z.rooms.map(r=>({...r,zone:z.zone}))).filter(r=>game.search(r.id).length)
- navigation=campus(board,list,id=>game.search(id).length,place=>{
+ navigation=campus(board,cast,list,id=>game.search(id).length,place=>{
   room=place.id;$('#where').textContent=label(place);reset()
  })
  map(true)
@@ -105,8 +106,8 @@ function reset(){
  targets=game.search(room).map((id,i)=>{
   const el=document.createElement('button')
   el.className='target';el.ariaLabel='실루엣 '+id;main.append(el)
-  const item={id,i,el,look:appearances.get(id)??game.appearance(room,id)%5}
-  while(looks.has(item.look))item.look=(item.look+1)%5
+  const item={id,i,el,look:appearances.get(id)??game.appearance(room,id)%10}
+  while(looks.has(item.look))item.look=(item.look+1)%10
   looks.add(item.look);appearances.set(id,item.look)
   el.onclick=()=>{
    if(mode!=='idle')return
@@ -173,7 +174,7 @@ function frame(now){
   if(time<2460){requestAnimationFrame(frame);return}
  }
  if(mode==='idle'&&time>=flashAt){
-  if(flash===null){flash=pick(faceDeck,5);fx('off');fx('breath')}
+  if(flash===null){flash=pick(faceDeck,10);fx('off');fx('breath')}
   if(time>flashAt+370){flashAt=Infinity;flash=null;idlePainted=false}
  }
  if(mode!=='idle'&&flash!==null){flash=null;flashAt=Infinity}
@@ -224,14 +225,14 @@ function frame(now){
   if(mode==='walk'){
    p=Math.min(1,actor.panic?.28+(time-1736)/2230:time/6200)
    const r=game.advance(p)
-   if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,5)
+   if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,10)
    actor.tail=r.active?.tail
    if(r.active?.panic&&!actor.panic){
     actor.panic=true;main.dataset.panic='true'
     msg.textContent='“살려 주세요!”'
    }
    if(r.event==='reveal'){
-    ghost=pick(ghostDeck,5)
+    ghost=pick(ghostDeck,10)
     p=r.active.progress;actor.turn=p=p/(1.32-.32*p)
     if(['direct','crawl'].includes(actor.pattern))rush()
     else {
@@ -298,7 +299,7 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 try{
- images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5']){
+ images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
  cast=castSheets(images.splice(7));set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)

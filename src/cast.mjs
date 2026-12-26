@@ -1,10 +1,10 @@
 import {rects} from './rects.mjs'
 export function castSheets(images){
- return rects.map((group,i)=>group.map(([x,y,w,h])=>{
+ return rects.map((group,i)=>group.map(([x,y,w,h],j)=>{
   const frame=document.createElement('canvas')
   frame.width=w;frame.height=h
   const c=frame.getContext('2d',{willReadFrequently:true})
-  c.drawImage(images[i],x,y,w,h,0,0,w,h)
+  c.drawImage(images[i+(j>=5?3:0)],x,y,w,h,0,0,w,h)
   const shade=frame.cloneNode()
   const d=shade.getContext('2d',{willReadFrequently:true})
   d.drawImage(frame,0,0);d.globalCompositeOperation='source-in'
