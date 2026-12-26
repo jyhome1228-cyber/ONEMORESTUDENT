@@ -5,7 +5,7 @@
   "notes": "draft-created = visual sample only; not a finished animation or playable level. Annex floor count TBD. Art preview uses generated samples.",
   "target": {
     "backgrounds": 36,
-    "normalStudents": 24,
+    "normalStudents": 20,
     "mimics": 8,
     "specialGhosts": 4
   },

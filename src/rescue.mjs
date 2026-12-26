@@ -1,0 +1,69 @@
+import {school} from './school.mjs'
+export const TOTAL=20, MIN=10
+export function grade(n){
+ if(!Number.isInteger(n)||n<0||n>TOTAL)throw RangeError('Invalid count')
+ return n===20?'S':n>=18?'A+':n>=16?'A':n>=14?'B+':n>=12?'B':n>=MIN?'C+':'F'
+}
+export function start(random=Math.random){
+ function shuffle(list){
+  const a=list.slice()
+  for(let i=a.length-1;i>0;i--){
+   const j=Math.floor(random()*(i+1))
+   ;[a[i],a[j]]=[a[j],a[i]]
+  }
+  return a
+ }
+ const rooms=new Map(),students=shuffle(Array.from({length:TOTAL},(_,i)=>'ST'+String(i+1).padStart(2,'0')))
+ const zones=shuffle(school)
+ let serial=0, rescued=0, missed=0, active=null, ending=null
+ for(const [i,zone] of zones.entries()){
+  const pool=shuffle(zone.rooms)
+  for(const room of pool)rooms.set(room.id,[])
+  const people=[1,1,1,2,2,2,2,3,3,3][i]
+  const occupants=shuffle([...students.splice(0,people),null,...(i<2?[null]:[])])
+  occupants.forEach((student,j)=>{
+   const room=pool[j%2]
+   rooms.get(room.id).push({id:++serial,student,turn:student?null:shuffle([.35,.5,.7])[0]})
+  })
+ }
+ function state(){
+  const remaining=TOTAL-rescued-missed
+  return {rescued,missed,remaining,ending,success:rescued>=MIN,grade:grade(rescued),
+   canExit:!ending&&!active&&rescued>=MIN,
+   active:active?{id:active.id,progress:active.progress,changed:active.progress>=active.turn&&active.turn!==null}:null}
+ }
+ function check(ok){if(!ok||ending)throw Error('Invalid rescue action')}
+ function resolve(event){
+  if(event==='rescued')rescued++
+  if(event==='missed')missed++
+  active=null
+  if(event==='caught')ending='caught'
+  else if(rescued+missed===TOTAL)ending='complete'
+  else if(TOTAL-missed<MIN)ending='failed'
+  return {...state(),event}
+ }
+ return {
+  state,
+  search(room){
+   check(!active&&rooms.has(room))
+   return rooms.get(room).map(o=>o.id)
+  },
+  call(room,id){
+   const list=rooms.get(room),index=list?.findIndex(o=>o.id===id)
+   check(!active&&index>=0)
+   active={...list.splice(index,1)[0],progress:0}
+   return state()
+  },
+  advance(progress){
+   check(active&&Number.isFinite(progress)&&progress>=active.progress&&progress<=1)
+   if(active.turn!==null&&active.progress<active.turn&&progress>=active.turn){
+    active.progress=active.turn
+    return {...state(),event:'reveal'}
+   }
+   active.progress=progress
+   return progress===1?resolve(active.student?'rescued':'caught'):state()
+  },
+  close(){check(active);return resolve(active.student?'missed':'blocked')},
+  exit(){check(state().canExit);ending='exit';return state()}
+ }
+}
