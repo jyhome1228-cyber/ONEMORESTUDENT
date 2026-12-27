@@ -1,8 +1,8 @@
 {
-  "version": "0.24.0",
-  "phase": 24,
+  "version": "0.25.0",
+  "phase": 25,
   "title": "ONE MORE STUDENT — 마지막 출석",
-  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10. Runtime paired sprites now cover identities 01–15; B1 and 4F use independent full-resolution corridor plates rather than the 3x3 atlas. Phase 22: scene-specific grounded coordinates in src/placement.mjs; all women's restrooms use a dedicated interactive stall plate. Phase 23: SVG title, no video. Phase 24: persistent restroom inspection and all 20 paired identities. Retained concurrent sharper room/corridor art and five independent apparition designs. Special omens are separate from paired student transformations. Door grapples preserve paired identity, scaled physical face behind panels and independent limb atlas.",
+  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10. Runtime paired sprites now cover identities 01–15; B1 and 4F use independent full-resolution corridor plates rather than the 3x3 atlas. Phase 22: scene-specific grounded coordinates in src/placement.mjs; all women's restrooms use a dedicated interactive stall plate. Phase 23: SVG title, no video. Phase 24: persistent restroom inspection and all 20 paired identities. Retained concurrent sharper room/corridor art and five independent apparition designs. Special omens are separate from paired student transformations. Door grapples preserve paired identity, scaled physical face behind panels and independent limb atlas. Phase 25: one continuous-body grapple layer, dedicated M13 close-range art, new caught result plate.",
   "target": {
     "backgrounds": 36,
     "normalStudents": 20,
@@ -14,13 +14,14 @@
     "normalStudents": 20,
     "ghostDesigns": 20,
     "ghostStages": 4,
-    "imageFiles": 45,
+    "imageFiles": 46,
     "flashFaces": 10,
     "hallways": 10,
     "hidingPlaces": 2,
     "redesignedPairs": 20,
     "highResolutionHallways": 2,
-    "specialApparitions": 5
+    "specialApparitions": 5,
+    "dedicatedCloseRangeBodies": 1
   },
   "scenes": [
     {
@@ -755,10 +756,10 @@
     },
     {
       "path": "assets/backgrounds/lost.webp",
-      "sha": "34a90770d86b366e954734153de9f9fb608b2174",
-      "width": 1672,
-      "height": 941,
-      "bytes": 78270,
+      "sha": "24865991aedf6bc31b096092eefe3fbee31b9c65",
+      "width": 1774,
+      "height": 887,
+      "bytes": 167154,
       "alpha": false
     },
     {
@@ -871,6 +872,14 @@
       "width": 1536,
       "height": 1024,
       "bytes": 188792,
+      "alpha": true
+    },
+    {
+      "path": "assets/characters/grapple-body.webp",
+      "sha": "db3c3f4d012c813a92a3329b68a64bd9482c8084",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 247626,
       "alpha": true
     }
   ],

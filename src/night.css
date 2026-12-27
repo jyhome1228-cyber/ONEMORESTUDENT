@@ -11,7 +11,7 @@
 #cover #enter,#result #again,#leave:enabled{background:#78251e;color:#ffefe2;border:1px solid #b75342;letter-spacing:.07em;min-height:50px}
 #cover #enter:hover,#result #again:hover,#leave:enabled:hover{background:#9f3829}
 #cover #enter{min-width:205px}
-#result[data-outcome=caught]{--scene:url(../assets/backgrounds/lost.webp)}
+#result[data-outcome=caught]{--scene:url(../assets/backgrounds/lost.webp?v=25)}
 #result h1{font-size:clamp(40px,min(7.5vw,12vh),128px);font-weight:700}
 #result[data-outcome=caught] h1{color:#d35343}
 #result button{min-height:50px;margin-right:5px}
@@ -116,4 +116,11 @@ main[data-zone=A2F][data-phase=rush]:after{background:repeating-linear-gradient(
 @media(max-width:440px),(max-height:500px){
  #board #plan #chart #wing0{min-height:46px}
  #board #plan #chart #wing1{width:26%;left:69%}
+}
+
+/* Failure art is composed to leave space for the record. Keep the face visible on narrow screens. */
+#result[data-outcome=caught]:before{background:linear-gradient(90deg,#03050565 0%,transparent 67%),var(--scene) 75% center/cover}
+@media(max-width:680px) and (orientation:portrait){
+ #result[data-outcome=caught]:before{background:linear-gradient(0deg,#020304 3%,#020304f0 25%,#02030470 51%,transparent 72%),var(--scene) 88% top/auto 70% no-repeat}
+ #result[data-outcome=caught] .story{position:relative;z-index:1}
 }

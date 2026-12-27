@@ -10,8 +10,8 @@ for(let i=1;i<=500;i++){
  let seed=i
  const g=start(()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296))
  const targets=ids.flatMap(room=>g.search(room).map(id=>[room,id]))
- assert.equal(targets.length,32)
- assert.equal(new Set(targets.map(t=>t[1])).size,32)
+ assert.equal(targets.length,40)
+ assert.equal(new Set(targets.map(t=>t[1])).size,40)
  assert.throws(()=>g.exit())
  let threats=0
  for(const t of targets){

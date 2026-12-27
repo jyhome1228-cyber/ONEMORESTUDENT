@@ -53,7 +53,7 @@ export function start(random=Math.random, classroom=false){
   shuffle(shades).slice(0,1).forEach(o=>o.spot='shade')
  }
  // Stable door-to-occupant assignment: returning to the room cannot reshuffle its contents.
- for(const id of assigned)if(id.endsWith('/여화장실')){
+ for(const id of assigned)if(rooms.has(id)&&id.endsWith('/여화장실')){
   const ids=rooms.get(id).map(o=>o.id);while(ids.length<3)ids.push(null)
   stallLayouts.set(id,shuffle(ids));checkedStalls.set(id,new Set())
  }

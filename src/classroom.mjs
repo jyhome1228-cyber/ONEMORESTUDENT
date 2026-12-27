@@ -13,7 +13,7 @@ function pick(deck,size){
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
 import {hauntRoom,ambient} from './haunt.mjs?v=20261227-phase24'
-import {start} from './rescue.mjs?v=20261227-phase24'
+import {start} from './rescue.mjs?v=20261227-phase25'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
 const practice=location.search==='?practice'
@@ -23,7 +23,7 @@ import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=24hd'
 import {frames} from './frames.mjs'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadLimbs,intrusionFace,drawIntrusion} from './grapple.mjs?v=20261227-phase24'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=20261227-phase25'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -271,13 +271,13 @@ function end(){
 }
 $('#again').onclick=begin
 // Pointer capture keeps a held mobile press active even when the finger drifts.
-const gf=$('#grappleFace'),gh=$('#grappleHands'),gs=$('#grappleStatus'),hint=$('#grappleHint'),bar=gs.querySelector('.track'),fill=bar.firstElementChild,closeText=$('#closeText')
-const gfCtx=gf.getContext('2d'),ghCtx=gh.getContext('2d')
-let struggle=null,limbs=null,face=null,holdSource=null,lastCue=0,lastPercent=-1
+const gf=$('#grappleFace'),gs=$('#grappleStatus'),hint=$('#grappleHint'),bar=gs.querySelector('.track'),fill=bar.firstElementChild,closeText=$('#closeText')
+const gfCtx=gf.getContext('2d')
+let struggle=null,intrusionArt=null,body=null,holdSource=null,lastCue=0,lastPercent=-1
 function clearGrapple(){
- struggle=null;holdSource=null;gf.hidden=gh.hidden=gs.hidden=true
+ struggle=null;holdSource=null;gf.hidden=gs.hidden=true
  door.classList.remove('grapple');door.style.removeProperty('--gap')
- delete main.dataset.intrusion;delete main.dataset.intrusionIdentity;delete main.dataset.intrusionAssets;delete close.dataset.held
+ delete main.dataset.intrusion;delete main.dataset.intrusionArt;delete main.dataset.intrusionIdentity;delete main.dataset.intrusionAssets;delete close.dataset.held
  closeText.textContent='문 닫기';close.setAttribute('aria-label','문 닫기')
 }
 function pressDoor(source){
@@ -285,12 +285,14 @@ function pressDoor(source){
  if(mode==='grapple'&&struggle){holdSource=source;setHeld(struggle,true);fx('grip',struggle.profile.side*.6);return}
  if(!['walk','freeze','blackout','vanish','rush'].includes(mode))return
  if(!actor?.revealed){fx('shut');finish(game.close());return}
- ctx.clearRect(0,0,w,h)
- hush();holdSource=source;struggle=createStruggle(ghost);face=actor.special?.face?.frame??intrusionFace(cast,ghost)
- lastCue=0;lastPercent=-1;gf.hidden=gh.hidden=gs.hidden=false
+ hush();holdSource=source;struggle=createStruggle(ghost);body=intrusionBody(cast,ghost,intrusionArt,actor.special)
+ lastCue=0;lastPercent=-1;gf.hidden=gs.hidden=false
  main.dataset.intrusion=struggle.profile.kind
  main.dataset.intrusionIdentity=String(ghost)
- main.dataset.intrusionAssets=limbs?.length===4?'ready':'face-only'
+ main.dataset.intrusionAssets=body?.frame?'ready':'missing'
+ main.dataset.intrusionArt=body?.close?'close-body':'identity-body'
+ // Clear the last walking-frame actor to prevent duplicate silhouettes.
+ ctx.clearRect(0,0,w,h);plateCanvas.style.opacity='.68'
  door.className='grapple';door.style.setProperty('--gap','1')
  closeText.textContent='꾹 눌러 닫기';close.setAttribute('aria-label','길게 눌러 문 닫기')
  set('grapple');hud();fx('grip',struggle.profile.side*.7);fx('grappleBreath')
@@ -304,10 +306,10 @@ function drawGrapple(dt){
  const s=stepStruggle(struggle,dt),gap=doorGap(s,calm.matches)
  door.style.setProperty('--gap',gap.toFixed(4))
  const d=Math.min(1.5,devicePixelRatio)
- for(const [c,cx] of [[gf,gfCtx],[gh,ghCtx]])if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){
-  c.width=Math.round(w*d);c.height=Math.round(h*d);cx.setTransform(d,0,0,d,0,0)
+ if(gf.width!==Math.round(w*d)||gf.height!==Math.round(h*d)){
+  gf.width=Math.round(w*d);gf.height=Math.round(h*d);gfCtx.setTransform(d,0,0,d,0,0)
  }
- drawIntrusion(gfCtx,ghCtx,face,limbs,s,w,h,gap,calm.matches)
+ drawIntrusion(gfCtx,body,s,w,h,gap,calm.matches,{canvas:plateCanvas,x:x0,y:y0,width:bw,height:bh})
  const pct=Math.round(s.progress*100)
  if(pct!==lastPercent){fill.style.transform='scaleX('+s.progress+')';bar.setAttribute('aria-valuenow',pct);lastPercent=pct}
  close.dataset.held=String(s.held)
@@ -622,7 +624,7 @@ try{
  installNightmares(cast,sets)
  const omens=await load('characters/omens');if(omens)installOmens(cast,omens)
  artRoom=await load('backgrounds/art-room')
- try{limbs=await loadLimbs()}catch{limbs=null}
+ try{intrusionArt=await loadIntrusionArt()}catch{intrusionArt=null}
  try{mechanical=new Image();mechanical.src='./assets/backgrounds/mechanical-room.webp';await mechanical.decode()}catch{mechanical=null}
  bathroom=new Image();bathroom.src='./assets/backgrounds/womens-stalls.webp';await bathroom.decode()
  set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)

@@ -1,7 +1,7 @@
-#grappleFace,#grappleHands{z-index:2;pointer-events:none}
+#grappleFace{z-index:2;pointer-events:none}
 #door.grapple .panel{transition:none;transform:translateX(calc(var(--gap,1) * -100%))}
 #door.grapple .panel:last-child{transform:translateX(calc(var(--gap,1) * 100%)) scaleX(-1)}
-main[data-phase=grapple]:after{background:radial-gradient(ellipse at center,transparent 22%,#4506069c 100%)}
+main[data-phase=grapple]:after{background:radial-gradient(ellipse at center,transparent 36%,#45060680 100%)}
 #close{touch-action:none;-webkit-touch-callout:none}
 #closeText{white-space:nowrap}
 #grappleStatus{width:min(260px,48vw);color:#f5d5c5;font-size:12px;line-height:1.3}

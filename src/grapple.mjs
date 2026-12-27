@@ -1,5 +1,5 @@
-// Individual identities share four photographic limb poses, with unique timings,
-// side, height, reach and attack patterns. The original ghost cast supplies faces.
+// Each identity keeps a continuous body; no separate floating portraits or limb sprites.
+// Five attack patterns still alter the timing and movement of the whole silhouette.
 export const kinds=['claw','double','peek','impact','ambush']
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x))
 export function intrusionProfile(identity){
@@ -23,68 +23,67 @@ export function stepStruggle(state,dt){
  return state
 }
 export function doorGap(s,reduced=false){
- const entry=clamp(s.elapsed/230),base=s.held?.34-.30*s.progress:.68-.24*s.progress
+ const entry=clamp(s.elapsed/520),base=s.held?.76-.72*s.progress:.86-.30*s.progress
  const wave=reduced?0:Math.sin(s.elapsed*.023)*(s.profile.kind==='impact'?.06:.025)
  return clamp(1-entry+entry*(base+wave),.035,1)
 }
-const cells=[[0,0,768,512],[768,0,768,512],[0,512,768,512],[768,512,768,512]]
-export async function loadLimbs(){
- const img=new Image();img.src='./assets/characters/grapple-arms.webp?v=1'
+// The center-parted mimic has dedicated close-range, connected-body artwork.
+// All other identities use their original continuous full-body silhouette.
+export async function loadIntrusionArt(){
+ const img=new Image();img.src='./assets/characters/grapple-body.webp?v=25'
  await img.decode()
- return cells.map(([x,y,w,h])=>{
-  const c=document.createElement('canvas');c.width=w;c.height=h
-  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,x,y,w,h,0,0,w,h)
-  // Remove transparent padding without changing the original atlas.
-  const data=ctx.getImageData(0,0,w,h).data
-  let l=w,r=0,t=h,b=0
-  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)if(data[(yy*w+xx)*4+3]>100){l=Math.min(l,xx);r=Math.max(r,xx);t=Math.min(t,yy);b=Math.max(b,yy)}
-  if(r<=l||b<=t)return c
-  const crop=document.createElement('canvas');crop.width=r-l+1;crop.height=b-t+1
-  crop.getContext('2d').drawImage(c,l,t,crop.width,crop.height,0,0,crop.width,crop.height)
-  return crop
- })
+ // Fade the bottom of the close torso so its sprite border never reads as a cutout.
+ const frame=document.createElement('canvas');frame.width=img.naturalWidth;frame.height=img.naturalHeight
+ const ctx=frame.getContext('2d');ctx.drawImage(img,0,0)
+ ctx.globalCompositeOperation='destination-in'
+ const fade=ctx.createLinearGradient(0,frame.height*.73,0,frame.height)
+ fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000')
+ ctx.fillStyle=fade;ctx.fillRect(0,0,frame.width,frame.height)
+ return frame
 }
-export function intrusionFace(cast,id){
- const portrait=cast[2][id]?.frame
- if(portrait)return portrait
- const full=cast[1][id].frame
- const face=document.createElement('canvas')
- face.width=full.width;face.height=Math.round(full.height*.32)
- face.getContext('2d').drawImage(full,0,0,face.width,face.height,0,0,face.width,face.height)
- return face
+export function intrusionBody(cast,id,art,special){
+ if(special?.frame)return {frame:special.frame,close:false}
+ return id===12&&art?{frame:art,close:true}:{frame:cast[1][id]?.frame,close:false}
 }
-export function drawIntrusion(faceCtx,handsCtx,face,limbs,s,w,h,gap,reduced=false){
- const p=s.profile,t=s.elapsed,edgeL=w*(1-gap)/2,edgeR=w-edgeL,unit=Math.min(w,h)
- const motion=reduced?0:Math.sin(t*.009),entry=clamp(t/210),hidden=p.kind==='ambush'&&t>430&&t<760
- const reach=clamp((t-(p.kind==='peek'?270:0))/180),size=Math.min(w*.46,h*.32)
- for(const c of [faceCtx,handsCtx])c.clearRect(0,0,w,h)
- if(hidden)return
- // A shadow and a face actually behind the two door leaves, never over the panel.
- faceCtx.save()
- faceCtx.fillStyle='#020202';faceCtx.fillRect(edgeL,0,edgeR-edgeL,h)
- const cx=w/2+(p.kind==='peek'?p.side*gap*w*.27:motion*unit*.018)
- const cy=h*(p.kind==='impact'?.34:.29)+motion*unit*.01
- faceCtx.globalAlpha=(p.kind==='peek'?.97:.78)*entry
- faceCtx.translate(cx,cy);faceCtx.rotate(p.tilt)
- if(face){const scale=size/Math.max(face.width,face.height),W=face.width*scale,H=face.height*scale
-  faceCtx.drawImage(face,-W/2,-H*.34,W,H)}
- faceCtx.restore()
- if(!limbs?.length)return
- function arm(side,index,y,delay=0){
-  const a=limbs[index],amount=clamp((t-delay)/180)*reach
-  if(!amount||!a)return
-  const edge=side<0?edgeL:edgeR
-  const width=Math.min(w*.42,h*.53)*(p.kind==='impact'?1.13:1)
-  const height=width*a.height/a.width
-  handsCtx.save()
-  handsCtx.globalAlpha=amount
-  handsCtx.beginPath();handsCtx.rect(side<0?0:edgeL,0,side<0?edgeR:w-edgeL,h);handsCtx.clip()
-  handsCtx.translate(edge+side*width*.11*amount,y+motion*unit*.008)
-  // Sleeve starts in the central gap; fingers extend over the closing edge.
-  handsCtx.scale(side,1);handsCtx.rotate(p.tilt+(reduced?0:motion*.045))
-  handsCtx.drawImage(a,-width*.72,-height*.5,width,height)
-  handsCtx.restore()
+export function intrusionPose(body,s,w,h,gap,reduced=false){
+ const p=s.profile,t=s.elapsed,entry=clamp(t/240),strain=1-s.progress
+ const kick=reduced?0:Math.sin(t*.021)*Math.exp(-((t%p.cadence)/p.cadence)*4)
+ const wave=reduced?0:Math.sin(t*.009)
+ const lunge=(p.kind==='impact'?1.16:p.kind==='double'?1.07:1)
+ const peek=p.kind==='peek'?p.side*gap*w*.12:0
+ // The same body moves with its head and hands. It remains aligned to the gap.
+ const cx=w/2+peek+wave*Math.min(w,h)*.014
+ const scale=(.83+.17*entry+.10*strain+.055*kick)*lunge
+ const aspect=body.frame.width/body.frame.height
+ const portrait=h>w*1.2
+ const H=body.close?(portrait?Math.min(h*.89,w*.94):Math.max(h*.89,w*.59))*scale:Math.max(h*1.62,w*.81/aspect*.60)*scale
+ const W=H*aspect
+ const top=body.close?(portrait?h*.22:h*.045):h*.055
+ return {x:cx-W/2,y:top+h*(.04*(1-entry)-.018*kick),w:W,h:H,cx,entry,opacity:(p.kind==='ambush'&&t>430&&t<610)?.26:1,tilt:reduced?0:p.tilt*.55+wave*.013}
+}
+export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null){
+ ctx.clearRect(0,0,w,h)
+ if(!body?.frame)return
+ const pose=intrusionPose(body,s,w,h,gap,reduced),edgeL=w*(1-gap)/2
+ ctx.save()
+ // Keep the existing room plate behind the attacker, rather than replacing it with black.
+ ctx.beginPath();ctx.rect(edgeL,0,w*gap,h);ctx.clip()
+ // In portrait, cover the door aperture with a vertical crop of the original room
+ // photo instead of exposing the letterbox bars above and below it.
+ if(h>w*1.2&&roomPlate){
+  const {canvas,x,y,width,height}=roomPlate
+  const rx=canvas.width/w,ry=canvas.height/h
+  const left=Math.max(0,x),right=Math.min(w,x+width),top=Math.max(0,y),bottom=Math.min(h,y+height)
+  const cropW=Math.min(right-left,(bottom-top)*w/h),cropH=cropW*h/w
+  const sx=left+(right-left-cropW)*.5,sy=top+(bottom-top-cropH)*.5
+  if(cropW>0&&cropH>0)ctx.drawImage(canvas,sx*rx,sy*ry,cropW*rx,cropH*ry,0,0,w,h)
  }
- arm(p.side,p.arm,h*p.height,p.kind==='peek'?260:0)
- if(p.kind==='double'||p.kind==='impact'||p.kind==='ambush')arm(-p.side,p.second,h*(p.height+.12),p.kind==='ambush'?790:190)
+ const shadow=ctx.createRadialGradient(w/2,h*.40,Math.min(w,h)*.11,w/2,h*.40,Math.max(w,h)*.78)
+ shadow.addColorStop(0,'rgba(3,4,4,.30)');shadow.addColorStop(1,'rgba(3,4,4,.83)')
+ ctx.fillStyle=shadow;ctx.fillRect(edgeL,0,w*gap,h)
+ ctx.globalAlpha=pose.opacity
+ ctx.translate(pose.cx,pose.y);ctx.rotate(pose.tilt)
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
+ ctx.drawImage(body.frame,-pose.w/2,0,pose.w,pose.h)
+ ctx.restore()
 }

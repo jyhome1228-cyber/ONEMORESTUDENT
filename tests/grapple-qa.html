@@ -26,7 +26,7 @@ async function test(frame,status,width,touch){
    throw Error('모방자 없음')
   }
   await approach();input(true);await until(()=>phase()==='grapple','힘겨루기 진입')
-  if(q('main').dataset.intrusionAssets!=='ready'||q('#grappleFace').hidden||q('#grappleHands').hidden)throw Error('에셋 표시')
+  if(q('main').dataset.intrusionAssets!=='ready'||q('#grappleFace').hidden)throw Error('에셋 표시')
   const kind=q('main').dataset.intrusion,identity=q('main').dataset.intrusionIdentity
   const rect=button.getBoundingClientRect();if(rect.right>w.innerWidth||rect.bottom>w.innerHeight||rect.width<44||rect.height<44)throw Error('버튼 터치 범위')
   await until(()=>progress()>=22,'누르는 중 게이지')
@@ -35,7 +35,7 @@ async function test(frame,status,width,touch){
   await until(()=>progress()<before-8,'놓으면 진행률 감소')
   input(true);await until(()=>phase()==='pause','방어 성공')
   input(false);if(!q('#msg').textContent.includes('막았습니다')&&!q('#door').classList.contains('shut'))throw Error('문 닫힘')
-  report('PASS '+width+'px · '+(touch?'터치':'Space')+' · '+kind+' · 얼굴/팔 표시 · 릴리즈 후 재입력 · 방어 성공')
+  report('PASS '+width+'px · '+(touch?'터치':'Space')+' · '+kind+' · 연결된 인체 표시 · 릴리즈 후 재입력 · 방어 성공')
  }catch(e){report('FAIL '+width+'px · '+e.message)}
 }
 document.querySelector('#run').onclick=()=>{document.querySelector('#run').disabled=true;test(document.querySelector('#desktop'),'#pc',1280,false);test(document.querySelector('#phone'),'#mob',390,true)}
