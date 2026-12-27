@@ -1917,7 +1917,7 @@ function use(lock=false){
  if(!o)return
  if(refuge){
   if(lock)return
-  yaw=refuge.yaw;pitch=refuge.pitch;refuge=null
+  echoes8.cancel();yaw=refuge.yaw;pitch=refuge.pitch;refuge=null
   hit(410,.1,.25);return
  }
  if(o.switchId!=null){if(!lock)lightControl();return}
@@ -1958,6 +1958,7 @@ function use(lock=false){
   notify(o.name+' 발견'+(found===24?' · 전부 찾았습니다':''));hit(1600,.15,.18);return
  }
  refuge={...o,yaw,pitch}
+ if(o.locker)echoes8.enter();else echoes8.cancel()
  yaw=o.locker?0:yaw+Math.PI;pitch=-.025
  note.textContent="";mark(torch,false);mark(run,false);hit(o.locker?610:320,.13,.26)
 }
@@ -2409,6 +2410,14 @@ function buildStudent(profile,index){
   }
   if(index===3&&watched&&state!=='caught'){speed=0;velocity=0}
   if(index===0&&state==='patrol'&&clock%6<1.35)speed=0
+  const visit8=echoes8.visit
+  if(visit8&&!visit8.away&&state!=='caught'&&Math.hypot(pos.x-visit8.spot.x,pos.z-5.6)<5.3&&clear(visit8.spot.x,5.6)){
+   tx=visit8.spot.x;tz=5.6
+   if(visit8.stop){
+    speed=velocity=0
+    tx=visit8.spot.x;tz=visit8.spot.z
+   }else speed=Math.min(3.45,Math.hypot(tx-pos.x,tz-pos.z)*3.3)
+  }
   const desired=Math.atan2(tx-pos.x,tz-pos.z),err=wrap(desired-angle)
   if(state==='turn'&&age>.11)angle+=err*(1-Math.exp(-dt*4))
   else if(state!=='turn')angle+=err*(1-Math.exp(-dt*(state==='change'?6:state==='rush'?17:4)))
@@ -2427,7 +2436,7 @@ function buildStudent(profile,index){
   const run=T.MathUtils.clamp(velocity/5,0,1)
   const before=phase
   phase+=pi*distance/(.55+.92*run)
-  if(Math.floor(before/pi)!==Math.floor(phase/pi)&&dist<18){
+  if(!echoes8.visit&&Math.floor(before/pi)!==Math.floor(phase/pi)&&dist<18){
    const volume=(.13+.19*run)/(1+dist*.34),pan=T.MathUtils.clamp(sin(yaw-aim),-.84,.84)
    hit(133,volume,.19,0,pan,true);hit(780,volume,.14,.015,pan)
   }
@@ -2733,6 +2742,141 @@ gl.domElement.addEventListener('webglcontextrestored',()=>{
  if(!won)$('guideText').textContent='화면을 복구했습니다. 현재 위치에서 계속하세요.'
 })
 // One shared apparition draw, no extra cameras, lights or shadow passes.
+// Spatial cues use the game clock so a paused search cannot advance a visit.
+const echoes8=(()=>{
+ const rand=(a,b)=>a+(b-a)*Math.random()
+ const history=new Map()
+ let floor=level,prevZ=z,prevX=x,noise=0,lock=null,pending=null,drag=null,quietUntil=0,deskAfter=0,hideAfter=0
+ let sound=null
+ function place(px,pz,height,volume){
+  if(!ac||ac.state!=='running')return null
+  if(!sound){
+   const pan=ac.createPanner(),gain=ac.createGain()
+   pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=1.3;pan.rolloffFactor=.65
+   pan.connect(gain).connect(ac.destination);sound={pan,gain}
+  }
+  const {pan,gain}=sound,a=yaw+glance+offset,c=Math.cos(a),s=Math.sin(a)
+  const dx=px-cam.position.x,dz=pz-cam.position.z
+  pan.setPosition(dx*c-dz*s,height-cam.position.y,dx*s+dz*c)
+  gain.gain.setTargetAtTime(volume,ac.currentTime,.023)
+  return pan
+ }
+ function mute(){
+  if(sound)sound.gain.gain.setTargetAtTime(0,ac.currentTime,.017)
+ }
+ function cancel(){
+  lock=pending=drag=null;mute()
+ }
+ function enter(){
+  cancel()
+  if(elapsed<hideAfter)return
+  const actor=current().root,near=actor.visible&&Math.hypot(actor.position.x-x,actor.position.z-z)<7
+  const side=near?Math.sign(actor.position.x-refuge.x)||1:Math.random()<.5?-1:1
+  const urgency=near?1:noise
+  const total=3+Math.floor(rand(0,3))
+  lock={spot:refuge,side,total,n:0,next:elapsed+rand(.36,1.27)-urgency*.2,urgency,stop:0,leave:0,away:0,knock:Math.random()<.32+.46*urgency}
+  hideAfter=elapsed+rand(10,18)
+ }
+ function visitor(v){
+  const now=elapsed
+  if(now<v.next)return
+  if(v.n<v.total){
+   const left=v.total-1-v.n
+   const px=v.spot.x+v.side*(left*.81+.04)+(v.n%2?.095:-.095)
+   const bus=place(px,v.spot.z-1.05-left*.105,.08,1)
+   if(bus){
+    hit(rand(118,147),.155,.17,0,0,true,bus)
+    hit(rand(485,800),.19,.14,.035,0,false,bus)
+    if(!left)hit(1320,.056,.21,.079,0,false,bus)
+   }
+   v.n++
+   v.next=now+rand(.39,.61)-.13*v.urgency
+   if(!left){
+    v.stop=now;v.next=now+rand(1.35,3.15)
+    v.leave=v.next+rand(.72,1.85)
+   }
+   return
+  }
+  if(v.knock){
+   const bus=place(v.spot.x+.29,v.spot.z-.51,1.13,.8)
+   if(bus){
+    hit(1670,.065,.105,0,0,false,bus);hit(363,.042,.29,.023,0,true,bus)
+    hit(925,.055,.15,.16,0,false,bus)
+   }
+   v.knock=false
+  }
+  if(now<v.leave)return
+  if(v.away>=3){lock=null;quietUntil=now+2;return}
+  const bus=place(v.spot.x-v.side*(.75+v.away*.89),v.spot.z-1.13,.1,.71-v.away*.19)
+  if(bus){hit(132,.119,.18,0,0,true,bus);hit(638,.15,.135,.04,0,false,bus)}
+  v.away++;v.next=now+rand(.38,.57)
+ }
+ function scrape(d,bus){
+  // Rubber feet catching on tile: uneven friction, steel resonance, then the frame settles.
+  const t=ac.currentTime,n=ac.createBufferSource(),filter=ac.createBiquadFilter(),g=ac.createGain()
+  n.buffer=buf;n.loop=true;n.playbackRate.value=rand(.66,.92)
+  filter.type='bandpass';filter.Q.value=5.4
+  for(let i=0;i<=16;i++){
+   const u=i/16,when=t+d.len*u
+   filter.frequency.exponentialRampToValueAtTime(d.pitch*(.64+.56*Math.sin(u*3.14)+rand(-.15,.15)),when)
+   g.gain.linearRampToValueAtTime(i===0||i===16?0:rand(.13,.47)*(i===9?.08:1),when)
+  }
+  n.connect(filter).connect(g).connect(bus)
+  n.start(t);n.stop(t+d.len)
+  hit(168,.14,.135,0,0,true,bus);hit(510,.19,.15,.027,0,false,bus)
+ }
+ function tick(dt,distance,running,crouch){
+  const oldZ=prevZ,oldX=prevX,now=elapsed
+  prevZ=z;prevX=x
+  if(won||floor!==level||breach||Math.hypot(oldX-x,oldZ-z)>1){
+   cancel();floor=level;noise=0;quietUntil=now+1.2;return
+  }
+  noise=Math.min(1,Math.max(0,noise-dt*.21)+distance*(running?.41:crouch?.012:.105))
+  if(lock&&lock.spot!==refuge)cancel()
+  if(refuge){if(lock)visitor(lock);return}
+  const r=current().root
+  if(tap17||z< -25||z>6.8||(r.visible&&['turn','change','rush','caught','drop'].includes(r.userData.phase))){
+   if(pending||drag)cancel()
+   return
+  }
+  if(drag){
+   const d=drag,u=Math.min(1,(now-d.at)/d.len)
+   const bus=place(d.px,d.pz+u*d.shift,.17,d.volume)
+   if(u>=1){
+    if(bus){hit(102,.23,.22,0,0,true,bus);hit(670,.23,.18,.025,0,false,bus);hit(221,.09,.13,.103,0,true,bus)}
+    drag=null;quietUntil=now+1.6
+   }
+   return
+  }
+  if(pending){
+   const d=pending,away=(z-d.door.z)*d.dir
+   if(away<-.2||away>10||now>d.until||Math.abs(x-d.lane)>1.91){pending=null;return}
+   if(away<1.48||now<d.when)return
+   pending=null
+   const bus=place(d.px,d.pz,.17,d.volume)
+   if(bus){d.at=now;drag=d;scrape(d,bus)}
+   return
+  }
+  if(now<deskAfter||now<quietUntil||distance<.002||Math.abs(z-oldZ)<.001)return
+  const lane=x>8?16:0
+  if(Math.abs(x-lane)>1.82)return
+  for(const door of doors){
+   if(door.stall||Math.abs(door.x-lane)>3||special(door.id))continue
+   if(!((oldZ>door.z&&z<=door.z)||(oldZ<door.z&&z>=door.z)))continue
+   const key=level*10+door.id
+   if(now<(history.get(key)||0))continue
+   history.set(key,now+rand(24,47))
+   if(Math.random()>(crouch?.19:.42)+.35*noise+(active(torch)?.12:0))return
+   const dir=Math.sign(z-oldZ)
+   pending={door,lane,dir,when:now+rand(.66,1.97),until:now+4.6,
+    px:lane+rand(3.35,5.15),pz:door.z+door.dir*rand(.45,1.22),shift:dir*rand(.39,.83),
+    len:rand(.51,1.13),pitch:rand(545,1170),volume:door.goal?1.07:.72}
+   deskAfter=now+rand(10,19)
+   return
+  }
+ }
+ return {enter,tick,cancel,get busy(){return !!(pending||drag||lock||elapsed<quietUntil)},get visit(){return lock}}
+})()
 const haunt7=(()=>{
  const ghost=new T.InstancedMesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false}),19)
  ghost.name='Hallway apparition';ghost.frustumCulled=false;ghost.visible=false;scene.add(ghost)
@@ -2809,7 +2953,7 @@ const haunt7=(()=>{
  return function(dt,distance){
   const dir=forward.value,phase=current().root.userData.phase
   if(level!==lastFloor){lastFloor=level;end();wait=rand(2.6,6);return}
-  if(won||refuge||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','drop'].includes(phase))){
+  if(won||refuge||echoes8.busy||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','drop'].includes(phase))){
    if(scene7)end()
    return
   }
@@ -2906,7 +3050,7 @@ function frame(now){
  if(refuge)cam.position.set(refuge.x,refuge.locker?1.415:.354,refuge.z)
  cam.rotation.set(pitch+tilt+(calm?0:shake*Math.sin(now*.071)),yaw+glance+offset,calm?0:shake*Math.cos(now*.097),'YXZ')
  cam.getWorldDirection(forward.value)
- updateLighting(dt);updateUse(dt);exitTick(dt);haunt7(dt,distance)
+ updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance)
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
