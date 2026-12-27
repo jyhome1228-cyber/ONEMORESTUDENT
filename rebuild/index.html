@@ -23,7 +23,7 @@ button{width:58px;height:58px;right:5%;font:12px system-ui;padding:0;backdrop-fi
 </style>
 <div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
-<div id=count>단서 0 / 24</div><div id=note></div><div id=actions><button id=action hidden></button><button id=latch hidden></button></div>
+<div id=count>학생 1명 찾기</div><div id=note></div><div id=actions><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" style="background:#101618;color:#eee;border:1px solid #53615c;text-align:center;padding:32px"><h2>학생을 찾았습니다</h2><p>“저를 찾으러 와 주셨군요.”</p><button style="display:inline-block;position:static;inset:auto;width:auto;padding:12px 22px;transform:none" id=restart>다시 찾기</button></dialog>
 <button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint')
@@ -158,10 +158,20 @@ function furnish(r,z){
  }
 }
 
-
 const power=document.getElementById('power')
-const levels=new Float32Array(13).fill(1), indicators=[], blooms=[], printed=[]
-for(const f of floors)f.power=Array(13).fill(true)
+const levels=new Float32Array(13), indicators=[], blooms=[], printed=[]
+let flickerWait=4,flickerAge=1,flickerZone=-1
+const pick=list=>list[Math.floor(Math.random()*list.length)]
+const winner=Math.floor(Math.random()*8)
+let won=false
+floors.forEach((f,i)=>{
+ f.power=Array(13).fill(0)
+ f.hidden=[0,1].map(side=>{
+  const row=pick([0,1,2].filter(j=>!rooms.some(r=>r.floor===i+1&&r.id===1+j+side*3)))
+  return {role:(i*2+side)%5,real:i*2+side===winner,x:16*side+pick([4.5,7.45,8.75]),z:-9*row+pick([-.18,-4.39]),checked:false}
+ })
+})
+
 function circuit(a,b){
  if(b< -28)return -1
  if(b>7)return a<8?11:12
@@ -178,26 +188,30 @@ function powerName(i){
 function lightControl(){
  const id=circuit(x,z)
  if(id<0||refuge)return
- const on=current().power[id]=!current().power[id]
+ current().power[id]=current().power[id]?0:2.2;const on=current().power[id]
  hit(1830,.12,.065);hit(530,.14,.088,.038)
  if(on)hit(118,.02,.21,.1,0,true)
- notify(powerName(id)+(on?' · 점등':' · 소등'))
+ notify(powerName(id)+(on?' · 비상 전원 2초':' · 소등'))
 }
 power.onpointerdown=e=>{e.preventDefault();lightControl()}
 power.onclick=e=>{if(!e.pointerType&&!e.detail)lightControl()}
 document.addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)lightControl()})
 function updateLighting(dt){
  const id=circuit(x,z)
- power.hidden=id<0||!!refuge
- if(!power.hidden){
-  const on=current().power[id],title=(touch?'':'G   ')+(on?'형광등 끄기':'형광등 켜기')
-  if(power.textContent!==title){power.textContent=title;power.classList.toggle('lit',on);power.setAttribute('aria-pressed',String(on))}
+ power.hidden=true
+ flickerAge+=dt
+ if((flickerWait-=dt)<=0){
+  flickerAge=0;flickerZone=id;flickerWait=7+Math.random()*12
+  if(id>=0)hit(620,.019,.085)
  }
+ const flash=flickerAge<.075?.32:flickerAge>.17&&flickerAge<.29?.17:0
  for(let i=0;i<levels.length;i++){
-  const wanted=current().power[i]?1:0
+  current().power[i]=Math.max(0,current().power[i]-dt)
+  const wanted=current().power[i]>0?.26:i===flickerZone?flash:0
+
   levels[i]+= (wanted-levels[i])*(1-Math.exp(-dt*27))
  }
- for(const [mesh,n] of blooms)mesh.visible=levels[n]>.4
+ for(const [mesh,n] of blooms)mesh.visible=levels[n]>.12
  for(const [mesh,n] of printed)mesh.material.color.setScalar(.13+.87*levels[n])
  for(const [cap,dot,n] of indicators){
   cap.rotation.z=current().power[n]?-.21:.21
@@ -241,7 +255,7 @@ function formed(x,y,z,w,h,d,color,shape){
 
 const powerGLSL=`uniform float zonePower[13];
 float powerAt(vec3 world){
- if(world.z< -28.)return 1.;
+ if(world.z< -28.)return .085;
  if(world.z>7.)return world.x<8.?zonePower[11]:zonePower[12];
  if(world.z>3.)return zonePower[10];
  if(world.z< -24.)return zonePower[9];
@@ -397,7 +411,7 @@ const yard=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{outside:{value:outs
  float v=.52+.56*asin(d.y)+.029*(storey-2.)+.015*(cameraPosition.y-1.55);
  vec3 col=texture2D(outside,vec2(clamp(u,.002,.998),clamp(v,.005,.995))).rgb;
  col=mix(col,vec3(.005,.009,.014),smoothstep(.42,.56,abs(v-.5)));
- gl_FragColor=vec4(col*vec3(.78,.95,1.06)+vec3(.004,.007,.009)*exp(-24.*abs(v-.49)),1.);
+ gl_FragColor=vec4(col*vec3(.37,.49,.62)+vec3(.004,.007,.009)*exp(-24.*abs(v-.49)),1.);
  #include <colorspace_fragment>
  }`})
 for(const a of [-2.36,26.36]){
@@ -826,6 +840,7 @@ const profileOf=b=>{
  if(c===0xbbb292||c===0x98251c||c===0x50717b)return pipe
  if([0x252933,0x4c3733,0x303e47,0x20262c].includes(c))return soft
  if([wood,0xb6804b,0x72837b,0x506761,0x455954,0x526d75,0x799299].includes(c)&&w<2)return bevel
+ if(w<1.7&&h<1.8&&d<1.7&&Math.min(w,h,d)>.065)return bevel
  return cube
 }
 
@@ -858,7 +873,7 @@ function cast10(dt){
   if(d<dist){dist=d;target=a}
  }
  if(!currentLamp||coverage.value<.03)currentLamp=target
- const strength=target&&target===currentLamp&&dist<26?levels[zone]:0
+ const strength=target&&target===currentLamp&&dist<26?levels[zone]*3.:0
  coverage.value+=(strength-coverage.value)*(1-Math.exp(-dt*16))
  const old=scene.overrideMaterial,rt=gl.getRenderTarget()
  scene.overrideMaterial=depth10
@@ -1006,7 +1021,7 @@ mat.onBeforeCompile=s=>{
  float bounce=(1.-smoothstep(0.,1.3,p.y))*.085+.032;
  lit+=vec3(.86,.78,.57)*l*bounce*blink;
  lit+=vec3(.036,.064,.102)*sky;
- lit=mix(vec3(.009,.016,.025)+sky*vec3(.026,.053,.096)+lit*.036,lit,power);
+ lit=mix(vec3(.016,.025,.037)+sky*vec3(.026,.053,.096)+lit*.036,lit,power);
  lit*=vec3(.51,.57,.62);
  if(coverage>.001&&power>.001)lit*=1.-.79*power*coverage*blocked10(topDepth,topVP,p,N,1.38);
  if(p.y<3.11&&p.z<3.&&p.z> -24.){
@@ -1031,8 +1046,10 @@ mat.onBeforeCompile=s=>{
  float core=smoothstep(.948,.991,cone);
  float spill=smoothstep(.78,.98,cone);
  float incidence=max(.08,dot(-ray/range,N));
- lit+=vec3(1.,.94,.78)*beam*(1.-.93*blocked10(torchDepth,torchVP,p,N,.94))*(core*2.5+spill*.36)*incidence/(1.+range*range*.055);
+ lit+=vec3(1.,.94,.78)*beam*(1.-.93*blocked10(torchDepth,torchVP,p,N,.94))*(core*1.96+spill*.28)*incidence/(1.+range*range*.055);
  }
+ float pores=texture2D(plaster,uv*.51).g;
+ lit*=.72+.48*pores;
  outgoingLight*=lit;
  }
  #include <opaque_fragment>`)
@@ -1082,7 +1099,7 @@ const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-const help='학생 5명 구조 · 2층 서쪽 과학실부터 수색<br>북쪽 계단 왼쪽 하행 · 오른쪽 상행<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제')
+const help='학교에 남은 학생은 단 한 명<br>각 층 동·서쪽 일반 교실에 한 명씩 숨어 있습니다.<br>실루엣에 다가가 확인하세요. 귀신이면 도망치세요.<br>'+(touch?'왼쪽 이동 · 오른쪽 시점 · 인물 터치':'WASD 이동 · Shift 달리기 · F 손전등 · E 확인 · L 잠금')
 hint.innerHTML=help
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
@@ -1097,11 +1114,12 @@ for(const el of [run,duck,torch]){
  el.onpointerdown=e=>{e.preventDefault();toggle(el)}
  el.onclick=e=>{if(!e.pointerType&&!e.detail)toggle(el)}
 }
+mark(torch,true)
 rear.onpointerdown=e=>{rear.setPointerCapture(e.pointerId);mark(rear,true)}
 rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
 // Doors, desks and evidence use the same world coordinates as the collision map.
-const doors=[],spots=[],clues=[],action=$('action'),latch=$('latch'),note=$('note')
-let refuge=null,found=0,noticeUntil=0,stride=0,foot=1
+const doors=[],spots=[],action=$('action'),latch=$('latch'),note=$('note')
+let refuge=null,noticeUntil=0,stride=0,foot=1
 function notify(msg){
  note.textContent=msg;noticeUntil=performance.now()+2100
 }
@@ -1196,19 +1214,7 @@ for(let wing of [0,16])for(let i=0;i<3;i++){
  door(wing+1.9,z);door(wing+1.9,z-4.5,false,1)
  for(const dx of [3.42,5,6.59,8.14])for(const dz of [-3.18,-1.88,.88,2.08])
   spots.push({x:wing+dx,z:z+dz,wing,start:z})
- const k=i+(wing?3:0),g=new T.Group()
- scene.add(g);g.position.set(wing+5.9,1.044,z-5.14)
- const names=['당직 열쇠','학생증','비상 퓨즈','출입 카드','방송실 열쇠','접힌 쪽지']
- const obj={x:g.position.x,z:g.position.z,g,name:names[k]}
- if(k===0||k===4){
-  panel(g,0,0,0,.22,.035,.045,0x90805c)
-  panel(g,.1,0,.03,.042,.032,.07,0x978455)
-  obj.face=panel(g,-.108,0,0,.076,.036,.115,0xd2ae68)
- }else{
-  obj.face=panel(g,0,0,0,.245,.036,k===2?.066:.16,0x817b61)
-  panel(g,-.064,.022,0,.05,.01,.068,0x3d5453)
- }
- clues.push(obj)
+
 }
 for(let j=0;j<2;j++)for(let i=0;i<3;i++)door(1.39+8*j+1.78*i,10.55,true)
 for(let u of [4.1,11.9]){
@@ -1281,22 +1287,22 @@ function target(){
   const dx=rocker.position.x-x,dz=rocker.position.z-z
   if(circuit(x,z)===i&&Math.hypot(dx,dz)<1.15&&-(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.72*Math.hypot(dx,dz))return {switchId:i}
  }
- for(const h of helpers)if(h.root.visible&&Math.hypot(x-h.x,z-h.z)<1.65&&x<h.x+1.03&&z<h.z+1.65)return {person:h.person}
- const lane=laneAt(x)
+ if(!current().root.visible)for(const h of helpers){
+  const dx=h.x-x,dz=h.z-z,d=Math.hypot(dx,dz)
+  if(h.root.visible&&circuit(x,z)===circuit(h.x,h.z)&&d<1.85&&-(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.46*d)return {person:h.person}
+ }
+ const lane=Math.round(x/8)*8
  if(z<=-25&&level>1&&level<4&&Math.abs(x-lane-.26)<.195&&lane<=16)return null
  if(lane<=16&&Math.abs(x-lane)<1.65){
   if(z<=-25&&z>=-34.45)return {travel:flightAt(x),lane}
  }
  let best=null,score=-Infinity
- for(const o of [...doors,...spots,...clues]){
+ for(const o of [...doors,...spots]){
   const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz)
-  if(d>2.05||o.taken)continue
+  if(d>2.05)continue
   const facing=-(dx*Math.sin(yaw)+dz*Math.cos(yaw))/Math.max(.01,d)
   let priority=facing*1.4-d
-  if(o.name){
-   if(d>1.95||!o.lit)continue
-   priority+=5
-  }else if(o.goal!=null){
+  if(o.goal!=null){
    if(o.stall&&(Math.abs(dx)>.835||z<9.02)||!o.stall&&Math.abs(dz)>1.08)continue
    priority+=1.1
   }else if(o.locker){
@@ -1310,6 +1316,7 @@ function target(){
  return best
 }
 function use(lock=false){
+ if(won)return
  const o=target()
  if(!o)return
  if(refuge){
@@ -1319,11 +1326,16 @@ function use(lock=false){
  }
  if(o.switchId!=null){if(!lock)lightControl();return}
  if(o.person){
-  const resident=o.person
-  if(lock)return
-  if(!resident.spoken){resident.spoken=true;notify(resident.who+' · '+resident.line);noticeUntil=performance.now()+3600;return}
-  resident.safe=true;notify(rooms.every(r=>r.safe)?'학생 5명 전원 구조 완료':resident.who+' 구조 완료');selectRoom();progress();return
+  if(lock||won)return
+  const p=o.person
+  if(p.real){
+   won=true;hint.style.display='none';$('count').textContent='구조 완료';hit(980,.12,.23);document.pointerLockElement&&document.exitPointerLock?.()
+   $('finish').showModal();return
+  }
+  p.checked=true;selectRoom();current().awaken(p)
+  notify('귀신이다! 달려서 시야를 벗어나세요');progress();return
  }
+
  if(o.travel){
   if(!lock)travel(o.travel,o.lane)
   return
@@ -1347,11 +1359,7 @@ function use(lock=false){
   return
  }
  if(lock)return
- if(o.name){
-  o.taken=true;o.g.visible=false;found++
-  progress()
-  notify(o.name+' 발견'+(found===24?' · 전부 찾았습니다':''));hit(1600,.15,.18);return
- }
+
  refuge={...o,yaw,pitch}
  yaw=o.locker?0:yaw+Math.PI;pitch=-.025
  note.textContent="";mark(torch,false);mark(run,false);hit(o.locker?610:320,.13,.26)
@@ -1365,28 +1373,24 @@ function updateUse(dt){
   if(blocked(x,z)){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
   if(o.open===o.goal){hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
  }
- for(const o of clues){
-  const ray=o.g.position.clone().sub(cam.position)
-  o.lit=!refuge&&active(torch)&&ray.length()<3.4&&ray.normalize().dot(forward.value)>.91&&z>o.z
-  o.face.material.color.setHex(o.lit?0xffde87:0x807558)
- }
  const o=target()
  $('veil').classList.toggle('inside',!!refuge)
  action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
-  const msg=o.person?o.person.who+(o.person.spoken?' 구조하기':'에게 말 걸기'):o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'스위치 켜기'):o.travel?(level+o.travel)+'층으로 '+(o.travel>0?'올라가기':'내려가기'):refuge?'나오기':o.name?o.name+' 줍기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
+  const msg=o.person?'실루엣 확인하기':o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'비상등 2초 켜기'):o.travel?(level+o.travel)+'층으로 '+(o.travel>0?'올라가기':'내려가기'):refuge?'나오기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
   const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
   if(action.textContent!==a)action.textContent=a
   if(latch.textContent!==b)latch.textContent=b
  }
  if(performance.now()>noticeUntil){
-  const near=!refuge&&clues.some(c=>!c.taken&&Math.hypot(x-c.x,z-c.z)<2&&z>=c.z)
-  const tip=!o&&z< -24&&z> -28?stairHint():near&&!o?.lit?(active(torch)?'교탁 위를 비춰 보세요':'손전등으로 교탁을 살펴보세요'):''
+  const tip=!o&&z< -24&&z> -28?stairHint():''
+
   if(note.textContent!==tip)note.textContent=tip
  }
 }
 
 onkeydown=e=>{
+ if(won)return
  if(!e.repeat&&['KeyE','KeyL'].includes(e.code))use(e.code==='KeyL')
 
  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggle(torch)
@@ -1414,7 +1418,24 @@ function fallback(){
  mouseFallback=true
  hint.textContent='마우스로 둘러보기 · 화면 가장자리에서 계속 회전 · Esc 해제'
 }
+$('finish').oncancel=e=>e.preventDefault()
+$('restart').onpointerdown=e=>{e.preventDefault();location.reload()}
+$('restart').onclick=e=>{if(e.detail===0&&!e.pointerType)location.reload()}
+let tapStart
+view.addEventListener('pointerup',e=>{
+ if(!tapStart||tapStart.id!==e.pointerId)return
+ const start=tapStart;tapStart=null
+ if(Math.hypot(start.x-e.clientX,start.y-e.clientY)>12)return
+ const p=target()?.person
+ if(!p)return
+ if(document.pointerLockElement){use();return}
+ const ray=new T.Raycaster()
+ ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam)
+ const h=helpers.find(h=>h.root.visible&&h.person===p)
+ if(h&&ray.intersectObject(h.root,true).length)use()
+})
 view.onpointerdown=e=>{
+ if(target()?.person)tapStart={x:e.clientX,y:e.clientY,id:e.pointerId}
  if(e.pointerType==='mouse'){
   if(!document.pointerLockElement){
    if(!view.requestPointerLock)return fallback()
@@ -1656,7 +1677,7 @@ function buildStudent(profile,index){
    s.fragmentShader='uniform float actorLight;\n'+s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=actorLight;\n#include <opaque_fragment>')
   }
  }
- const trail=[]
+
  if(profile.helper){
   const role=profile.role
   hips.position.y=.935
@@ -1672,7 +1693,8 @@ function buildStudent(profile,index){
    const target=near?Math.atan2(dx,dz):-2.1+.23*wave
    const delta=Math.atan2(sin(target-root.rotation.y),cos(target-root.rotation.y))
    root.rotation.y+=damp*delta*.43
-   actorLight.value=.18+.69*(levels[circuit(profile.x,profile.z)]??1)+beam.value*Math.max(0,-forward.value.x*dx-forward.value.z*dz)/Math.max(.1,Math.hypot(dx,dz))
+   const dir=aim10.set(profile.x,1.26,profile.z).sub(cam.position)
+   actorLight.value=.015+.09*levels[circuit(profile.x,profile.z)]+beam.value*.074*Math.max(0,dir.normalize().dot(forward.value))**23
    body.rotation.set([.23,.05,.13,.08,.19][role]+wave*.017-response*.065,.05*wave,role===0?.12:0)
    neck.rotation.set((near?-.1:.23)+wave*.036+response*.095*sin(t*5),T.MathUtils.clamp(delta,-.67,.67)+(role===1&&!near?.52*wave:0),[.12,0,-.11,.05,-.15][role])
    for(const {s,arm,elbow,hand} of limbs){
@@ -1688,9 +1710,9 @@ function buildStudent(profile,index){
    }
   }
  }
- const route=profile.route
- let waypoint=0,state='patrol',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0
- let goalX=0,goalZ=0,homeX=0,homeZ=0,grace=0
+
+ let state='hidden',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0
+ let goalX=0,goalZ=0
  const wrap=a=>Math.atan2(sin(a),cos(a))
  function switchTo(next){
   state=next;age=0;root.userData.phase=state
@@ -1700,8 +1722,8 @@ function buildStudent(profile,index){
   if(next==='caught'){hit(95,.21,.61,0,0,true);hit(620,.21,.44)}
  }
  function resetGhost(){
-  root.position.set([16,.35,12,0][index],0,[-14,-12.35,-12,-16][index]);waypoint=0;angle=pi;velocity=morph=twist=0
-  switchTo('patrol')
+  angle=pi;velocity=morph=twist=0
+  switchTo('hidden')
  }
  resetGhost()
  function clear(a,b){
@@ -1712,43 +1734,22 @@ function buildStudent(profile,index){
  function update(dt,moved,running,crouch){
   const pos=root.position,dist=Math.hypot(x-pos.x,z-pos.z),aim=Math.atan2(x-pos.x,z-pos.z)
   const ease=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k))
-  age+=dt;clock+=dt;grace-=dt
+  age+=dt;clock+=dt
   const sight=!refuge&&z>=-28&&dist<profile.vision&&clear(x,z)
-  const heard=moved>.001&&dist<(crouch?2.6:running?16:14)
-  const watched=sight&&Math.abs(wrap(aim-yaw-glance-offset))<Math.min(.55,Math.atan(cam.aspect*Math.tan(cam.fov*pi/360)))&&Math.abs(pitch)<.7
-  const front=Math.abs(wrap(aim-angle))<1.02
-  if(state==='patrol'&&grace<=0&&sight&&step>1&&([heard||dist<1.8,front||running&&heard||dist<3,active(torch)||running&&heard||dist<2.2,!watched||dist<1.2][index])){
-   trail.length=0;homeX=pos.x;homeZ=pos.z;goalX=x;goalZ=z;seen=0;switchTo('turn')
-  }
-  if(state==='turn'&&age>[.68,.38,.52,.22][index])switchTo('change')
+  if(state==='turn'&&age>[.86,.73,.92,.8][index])switchTo('change')
   if(state==='change'&&age>.81)switchTo('rush')
   const hunting=['turn','change','rush'].includes(state)
   if(hunting){
-   if(state==='rush'&&(!trail.length||pos.distanceTo(trail[trail.length-1])>.56))trail.push(pos.clone())
    if(sight){goalX=x;goalZ=z;seen=0}else seen+=dt
-   if(state==='rush'&&sight&&dist<.84&&!(index===3&&watched))switchTo('caught')
-   else if(seen>1.45||age>9)switchTo('return')
+   if(state==='rush'&&sight&&dist<.84)switchTo('caught')
+   else if(seen>1.65||age>10){profile.dismiss();notify('발소리가 멎었습니다');return}
   }
   if(state==='caught'&&age>.72){
-   trail.length=0;refuge=null
-   x=0;z=2.25;yaw=0;pitch=-.06;grace=5;resetGhost();notify('붙잡혔습니다 · 단서는 유지됩니다')
+   refuge=null
+   x=0;z=2.25;yaw=0;pitch=-.06;profile.dismiss();notify('붙잡혔습니다 · 확인한 교실은 유지됩니다');return
   }
   let tx=goalX,tz=goalZ,speed=0
-  if(state==='patrol'){
-   ;[tx,tz]=route[waypoint]
-   if(Math.hypot(tx-pos.x,tz-pos.z)<.25)waypoint=(waypoint+1)%route.length
-   speed=profile.pace+.08*sin(clock*1.8)
-  }else if(state==='rush')speed=[5.25,6.55,age%1.7<.42?1.1:7.7,7.25][index]
-  else if(state==='return'){
-   if(clear(homeX,homeZ))trail.length=0
-   while(trail.length&&pos.distanceTo(trail[trail.length-1])<.37)trail.pop()
-   const last=trail[trail.length-1]
-   tx=last?last.x:homeX;tz=last?last.z:homeZ;speed=1.65
-   if(Math.hypot(tx-pos.x,tz-pos.z)<.25)switchTo('patrol')
-   else if(age>15&&dist>5)resetGhost()
-  }
-  if(index===3&&watched&&state!=='caught'){speed=0;velocity=0}
-  if(index===0&&state==='patrol'&&clock%6<1.35)speed=0
+  if(state==='rush')speed=[4.35,5.05,age%1.7<.42?1.65:5.9,5.3][index]
   const desired=Math.atan2(tx-pos.x,tz-pos.z),err=wrap(desired-angle)
   if(state!=='turn')angle+=err*(1-Math.exp(-dt*(state==='change'?6:state==='rush'?17:4)))
   const look=state==='turn'||state==='change'||state==='rush'
@@ -1799,7 +1800,13 @@ function buildStudent(profile,index){
   face.morphTargetInfluences[0]=morph
   actorLight.value=(.84+.21*cos(pos.z*1.39)+.59*morph)*(.21+.79*(levels[circuit(pos.x,pos.z)]??1))+(active(torch)&&Math.abs(wrap(aim-yaw))<.38?1.2:0)
  }
- profile.resume=()=>{trail.length=0;grace=3;resetGhost()}
+ profile.dismiss=()=>{root.visible=false;resetGhost();progress()}
+ profile.awaken=p=>{
+  root.visible=true
+  root.position.set(p.x,0,p.z);angle=Math.atan2(x-p.x,z-p.z);root.rotation.y=angle
+  goalX=x;goalZ=z;seen=velocity=morph=twist=0;switchTo('turn')
+  update(0,0,false,false)
+ }
  return update
 }
 const helpers=rooms.map((person,i)=>{
@@ -1813,30 +1820,32 @@ const helpers=rooms.map((person,i)=>{
 function selectRoom(){
  if(atlas.dataset.level!==String(level)){ctx.drawImage(backdrop,0,0);shadows(false);ao.needsUpdate=true;atlas.dataset.level=level}
  for(const mesh of variants3D)mesh.visible=enabled(mesh.userData.mask)
- for(const h of helpers)h.root.visible=h.person.floor===level&&!h.person.safe
+ for(const [i,h] of helpers.entries()){
+  const p=current().hidden.find(p=>p.role===i)
+  h.root.visible=!!p&&!p.checked
+  if(h.root.visible){
+   h.person=p;h.x=p.x;h.z=p.z;h.root.position.set(h.x,0,h.z);h.root.rotation.y=-Math.PI/2
+  }
+ }
 }
 selectRoom()
-const itemSets=[
- ['경비실 열쇠','야간 출석부','끊어진 전선','방문증','사물함 열쇠','귀가 기록'],
- clues.map(o=>o.name),
- ['서랍 열쇠','수험표','녹음 테이프','감독관 명찰','보관함 열쇠','빈 답안지'],
- ['녹슨 열쇠','찢긴 학생증','옥상 퓨즈','퇴학 통지서','봉인 열쇠','마지막 편지']
-]
+
 floors.forEach((f,i)=>{
- f.tick=buildStudent(f,i);f.root.visible=f===current()
- f.items=new Set()
+ f.tick=buildStudent(f,i);f.root.visible=false
+
  f.doors=doors.map((o,j)=>{
   const open=i===3&&o.id===3?0:i===1?o.open:Number(!o.stall&&(j+i)%3!==0)
   return {open,goal:open,locked:i===3&&o.id===3}
  })
 })
 function progress(){
- $('count').textContent=level+'F '+clues.filter(o=>o.taken).length+'/6 · 단서 '+found+'/24 · 구조 '+rooms.filter(r=>r.safe).length+'/5'
+ const n=current().hidden.filter(p=>p.checked).length
+ $('count').textContent=current().root.visible?'도망치세요':n===2?'이 층 수색 완료':'학생 1명 찾기 · 이 층 '+n+'/2 확인'
 }
 function travel(direction,lane){
  const prev=current()
  prev.doors=doors.map(({open,goal,locked})=>({open,goal,locked}))
- prev.items=new Set(clues.flatMap((o,i)=>o.taken?[i]:[]))
+ if(prev.root.visible)prev.dismiss()
  prev.root.visible=false
  level+=direction
  const next=current()
@@ -1844,19 +1853,18 @@ function travel(direction,lane){
   Object.assign(o,next.doors[i]);pose(o)
   o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)
  })
- clues.forEach((o,i)=>{
-  o.name=itemSets[level-1][i];o.taken=next.items.has(i);o.g.visible=!o.taken;o.lit=false
- })
+
  boards.forEach(paint=>paint());selectRoom()
- next.root.visible=true;next.resume()
+ next.root.visible=false
  x=lane;z=-24.86;yaw=Math.PI;pitch=-.055
- storey.value=level;levels.set(next.power);progress();hit(235,.13,.34);notify(level+'층 · '+rooms.filter(r=>r.floor===level).map(r=>r.title).join(' · '))
+ storey.value=level;levels.fill(0);flickerZone=-1;progress();hit(235,.13,.34);notify(level+'층 · 동쪽과 서쪽 일반 교실을 살펴보세요')
 }
 progress()
 
 let last=performance.now()
 const held=k=>+!!keys[k]
 function frame(now){
+ if(won)return
  const dt=Math.min(.075,(now-last)/1000);last=now
  const back=keys.KeyQ||active(rear)
  const crouch=keys.ControlLeft||keys.ControlRight||keys.KeyC||active(duck)
@@ -1875,7 +1883,7 @@ function frame(now){
  for(let i=0;i<5;i++){if(free(x+dx/5,z))x+=dx/5;if(free(x,z+dz/5))z+=dz/5}
  const distance=Math.hypot(x-ox,z-oz)
  if(z<=-34.38)travel(flightAt(x),laneAt(x))
- current().tick(dt,distance,running,crouch)
+ if(current().root.visible)current().tick(dt,distance,running,crouch)
  for(const h of helpers)if(h.root.visible)h.idle(now*.001,dt)
  steps(distance,running,crouch)
  step+=distance*(running?3.3:4.1)
