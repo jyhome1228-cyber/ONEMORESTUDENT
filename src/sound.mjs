@@ -102,3 +102,31 @@ export function plead(){
  line.onend=line.onerror=()=>{if(cry===line)cry=null}
  synth.speak(line)
 }
+
+// Short material transients and detuned breath, routed through the game's limiter.
+export function breachSound(name,id,pan=0){
+ if(ac?.state!=='running')return
+ const pitch=.77+(id*7%20)*.024
+ const side=pan||((id%2?1:-1)*.27)
+ if(name==='brace'){
+  burst(235,57,.26,.12,0,-side,true)
+  burst(730,190,.25,.16,.02,side)
+ }else if(name==='strike'){
+  burst(146,33,.46,.37,0,0,true)
+  burst(370*pitch,1920*pitch,.27,.35,.01,side)
+  burst(1680*pitch,470,.44,.25,.078,-side)
+  burst(306*pitch,93,.34,.095,.06,side,true)
+  burst(312*pitch,86,.35,.075,.064,-side,true)
+  burst(2800,360,.23,.115,.245,0)
+ }else if(name==='snap'||name==='knock'){
+  const hard=name==='snap'
+  burst(hard?193:130,42,.215,.30,0,side,true)
+  burst(2380*pitch,280,.16,hard?.29:.19,0,side)
+  burst(740,105,.19,.18,hard?.055:.09,-side)
+ }else{
+  const metal=name==='scrape'
+  burst((metal?3050:1630)*pitch,350,.32,.20,0,side)
+  burst(name==='drag'?220:360,68,.30,.15,.015,-side,true)
+  burst(550,1280*pitch,.17,.12,.07,side)
+ }
+}

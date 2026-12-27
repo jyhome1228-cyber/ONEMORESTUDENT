@@ -86,7 +86,7 @@ export function intrusionPose(body,s,w,h,gap,reduced=false){
 export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null,breach=null){
  ctx.clearRect(0,0,w,h)
  if(!body?.frame)return
- const pose=intrusionPose(body,s,w,h,gap,reduced),edgeL=w*(1-gap)/2
+ const pose=intrusionPose(body,s,w,h,gap,reduced),edgeL=w*(1-(breach?.left??gap))/2
  ctx.save()
  // Keep the existing room plate behind the attacker, rather than replacing it with black.
  ctx.beginPath();ctx.rect(edgeL,0,w*gap,h);ctx.clip()
@@ -110,14 +110,16 @@ export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null,br
   const fx=pose.cx+x*pose.w*Math.cos(pose.tilt)-y*pose.h*Math.sin(pose.tilt)
   const fy=pose.y+x*pose.w*Math.sin(pose.tilt)+y*pose.h*Math.cos(pose.tilt)
   const a=reduced?0:breach.advance
-  ctx.translate(fx+(w*.5-fx)*a+breach.recoil*w*.012*s.profile.side,fy+(h*.45-fy)*a)
+  const unit=Math.min(w,h)
+  ctx.translate(fx+(w*.5-fx)*a+breach.x*unit,fy+(h*.45-fy)*a+breach.y*unit)
+  ctx.rotate(breach.roll)
   ctx.scale(breach.zoom,breach.zoom)
   ctx.translate(-fx,-fy)
  }
- ctx.globalAlpha=pose.opacity
+ ctx.globalAlpha=pose.opacity*(breach?.alpha??1)
  ctx.translate(pose.cx,pose.y);ctx.rotate(pose.tilt)
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
- const shape=posture(s.profile.id,s.elapsed*.001,0,{grapple:true,reduced})
+ const shape=posture(s.profile.id,(s.elapsed+(breach?.ms??0))*.001,0,{grapple:true,reduced})
  // Close-up body stays connected. Limit relative displacement on the large
  // full-length sprite so the face remains in the aperture on narrow screens.
  shape.offsets=shape.offsets.map(v=>v*(body.close?.66:.28)*Math.min(1,w/pose.h))
