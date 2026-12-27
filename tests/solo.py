@@ -7,6 +7,7 @@ with sync_playwright() as p:
   t.set_default_timeout(12000)
   errors=[]
   t.on('pageerror',lambda e:print(e,flush=True) or errors.append(str(e)))
+  t.add_init_script("""window.cues=[];const orig=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){if(this.context.state==='running' && !fx.hidden)cues.push(fx.dataset.id+fx.dataset.frame);return orig.apply(this,args)}""")
   t.add_init_script('Math.random=()=>0.33')
   t.goto(os.getenv('LIVE','http://127.0.0.1:8766/'),timeout=60000)
   def click(label):
@@ -18,6 +19,7 @@ with sync_playwright() as p:
    if s in ['책상 아래','창문','안쪽 칸','신발장','교실 문']:
     i=['책상 아래','창문','안쪽 칸','신발장','교실 문'].index(s)
     t.wait_for_function("document.querySelector('#fx').dataset.frame==='2' && !document.querySelector('#fx').hidden && document.querySelector('#fx').dataset.id==='"+str(i)+"'")
+    assert all(str(i)+str(j) in t.evaluate('cues') for j in [2]),t.evaluate('cues')
     if i==4:t.screenshot(path=f'/tmp/check{mobile}.png')
     t.wait_for_selector('#fx',state='hidden')
   assert t.locator('h1').inner_text()=='전원 귀가' and not errors,errors

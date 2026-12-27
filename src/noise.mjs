@@ -1,10 +1,25 @@
-let ctx,out,noise
+let ctx,out,noise,echo
 export function audio(on){
  if(!ctx){
- ctx=new AudioContext();out=ctx.createGain();out.connect(ctx.destination)
- noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
- const data=noise.getChannelData(0)
- for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  ctx=new AudioContext()
+  out=ctx.createGain()
+  const limiter=ctx.createDynamicsCompressor()
+  limiter.threshold.value=-12
+  limiter.ratio.value=8
+  out.connect(limiter).connect(ctx.destination)
+  noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
+  const data=noise.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  echo=ctx.createConvolver()
+  const impulse=ctx.createBuffer(2,Math.floor(ctx.sampleRate*.94),ctx.sampleRate)
+  for(let channel=0;channel<2;channel++){
+   const d=impulse.getChannelData(channel)
+   for(let j=900;j<d.length;j++)d[j]=(Math.random()*2-1)*(1-j/d.length)**4
+  }
+  echo.buffer=impulse
+  const wet=ctx.createGain()
+  wet.gain.value=.24
+  echo.connect(wet).connect(out)
  }
  ctx.resume();enabled=on
  if(!bus){bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination)}
@@ -17,17 +32,46 @@ export function audio(on){
  }
  mix()
 }
-function hit(type,hz,end,length,volume,delay=0){
+function hit(type,hz,end,length,volume,delay=0,pan=0,attack=.007){
  if(!ctx)return
  const t=ctx.currentTime+delay,g=ctx.createGain(),n=type==='noise'
  const s=n?ctx.createBufferSource():ctx.createOscillator(),f=n?ctx.createBiquadFilter():s
  if(n){s.buffer=noise;f.type='bandpass';s.connect(f)}else s.type=type
  f.frequency.setValueAtTime(hz,t);f.frequency.exponentialRampToValueAtTime(end,t+length)
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+length)
- f.connect(g);g.connect(out);s.start(t);s.stop(t+length)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+length)
+ const p=ctx.createStereoPanner()
+ p.pan.value=pan
+ f.connect(g).connect(p);p.connect(out);p.connect(echo)
+ if(n)s.start(t,Math.random()*.32)
+ else s.start(t)
+ s.stop(t+length)
 }
-export function knock(){hit('triangle',280,80,.21,.35);hit('noise',1400,300,.15,.32)}
-
+export function knock(){hit('triangle',280,80,.21,.26);hit('noise',1400,300,.15,.22)}
+// Trigger from the actual pose change, including on slow devices.
+export function scare(i,frame,side,pitch){
+ const play=(type,a,b,len,v,d=0,rise=.007)=>hit(type,a*pitch,b*pitch,len,v,d,side,rise)
+ const air=(...p)=>play('noise',...p),tone=(...p)=>play('triangle',...p)
+ if(frame===0){
+  if(i===0)for(const t of [0,.052,.137])air(570,2600,.24,.4,t)
+  if(i===1)air(3100,500,.41,.19,0,.08)
+  if(i===2)air(5200,480,.87,.42,0,.13)
+  if(i===3)tone(58,132,.46,.35,0,.09)
+  if(i===4){tone(430,210,.39,.14);air(950,3700,.48,.26,.04,.13)}
+  return
+ }
+ if(frame===1){
+  if(i===1){tone(215,80,.3,.58);air(4600,800,.18,.72)}
+  if(i===0||i===2){tone(370,92,.12,.37);air(2800,680,.17,.46)}
+  if(i===3)air(520,1900,.27,.36,0,.065)
+  return
+ }
+ tone(155,39,.71,.74)
+ if(i===0){air(2800,170,.6,.94);tone(416,61,.49,.48,.027)}
+ if(i===1){air(6200,650,.45,1);for(const h of [1030,1670,2370])play('sine',h,h*.97,.82,.14)}
+ if(i===2){air(750,3100,.62,.74);for(let j=0;j<4;j++)tone(620-j*72,107,.37,.27,j*.068)}
+ if(i===3){for(const h of [268,535,795,1080])tone(h,h*1.67,.79,.24,0,.032);air(2100,550,.95,.86)}
+ if(i===4){air(3600,155,.78,1);air(670,2100,.56,.39,.095,.09)}
+}
 let enabled=false,loading=false,bus,weight=.8
 export function mix(w=weight){
  weight=w
@@ -37,21 +81,3 @@ export function mix(w=weight){
  bus.gain.setTargetAtTime(active?w*document.getElementById('volume').value/100:0,t,!active?.005:w===0?.019:.62)
 }
 document.addEventListener('visibilitychange',()=>mix())
-export function scare(i,j){
- const hiss=(...p)=>hit('noise',...p),tone=(...p)=>hit('triangle',...p)
- if(j===0){
- if(i===0)for(let k=0;k<3;k++)hiss(620,3200,.28,.55,k*.08)
- if(i===2)hiss(4500,390,1.1,.56)
- if(i===3)tone(68,135,.42,.38)
- if(i===4){tone(421,250,.43,.22);hiss(950,4200,.58,.55,.12)}
- return
- }
- if(j===1){if(i===1)hiss(5700,800,.19,.72);return}
- hit('sine',132,43,.46,.32)
- if(i===0){tone(410,61,.7,.8);hiss(2800,420,.27,.68)}
- if(i===1){hiss(5700,800,.32,.9);tone(175,50,.38,.85);for(const h of [1080,1690,2410])hit('sine',h,h*.97,.65,.14)}
- if(i===2)for(let k=0;k<4;k++)tone(690-k*65,110,.41,.32,k*.07)
- if(i===3){for(const h of [360,531,789])hit('sawtooth',h,h*2.1,.7,.14);hiss(2200,500,.9,.75)}
- if(i===4){hiss(3700,120,.83,1);tone(150,32,.75,.88)}
- hiss(930,320,.74,.17,.34)
-}
