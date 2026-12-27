@@ -204,7 +204,17 @@ const gpu6=gl.getContext(),debug6=gpu6.getExtension('WEBGL_debug_renderer_info')
 const cpu6=debug6&&/swiftshader|llvmpipe|software|softpipe/i.test(gpu6.getParameter(debug6.UNMASKED_RENDERER_WEBGL))
 const coarse6=matchMedia('(pointer:coarse)').matches
 const pixels6=cpu6?420000:coarse6?960000:1760000
-function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?88:73;cam.updateProjectionMatrix();gl.setPixelRatio(Math.min(devicePixelRatio,1.25,Math.sqrt(pixels6/Math.max(1,innerWidth*innerHeight))));gl.setSize(innerWidth,innerHeight)}
+let parked10=false,scale10=1,samples10=0,cost10=0
+function adapt10(ms){
+ if(ms<=0||ms>240)return
+ cost10+=ms
+ if(++samples10<60)return
+ const avg=cost10/samples10
+ samples10=cost10=0
+ const next=avg>32?Math.max(.72,scale10-.14):avg<19?Math.min(1,scale10+.07):scale10
+ if(Math.abs(next-scale10)>.01){scale10=next;resize()}
+}
+function resize(){if(parked10)return;cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?88:73;cam.updateProjectionMatrix();gl.setPixelRatio(scale10*Math.min(devicePixelRatio,1.25,Math.sqrt(pixels6/Math.max(1,innerWidth*innerHeight))));gl.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 scene.background=new T.Color(0x122438);scene.fog=new T.FogExp2(0x060c11,.049)
 const blocks=[],walls=[],cube=new T.BoxGeometry(),wood=0x80593b,trim=0x273332,wall=0xb9b8a4,green=0x547169
@@ -2123,6 +2133,7 @@ for(let u of [4.1,11.9]){
   panel(g,0,1+a*.975,0,.88,.05,.84,steel)
  }
  panel(g,0,1,.39,.85,2,.05,0x192321)
+ const firstPanel=g.children.length
  panel(g,0,.62,-.4,.84,1.24,.04,steel)
  panel(g,0,1.79,-.4,.84,.42,.04,steel)
  for(let i=0;i<6;i++)panel(g,0,1.25+i*.064,-.4,.84,.033,.047,0x23322e)
@@ -2131,7 +2142,11 @@ for(let u of [4.1,11.9]){
  g.add(pull)
  panel(g,0,1.78,-.43,.29,.098,.02,0xb9b098)
  walls.push([u-.7,u+.7,6.02,7])
- spots.push({x:u,z:6.68,locker:true})
+ const door10=new T.Group()
+ door10.name='Locker hinge';door10.position.set(-.4,0,-.4)
+ for(const piece of g.children.slice(firstPanel)){piece.position.sub(door10.position);door10.add(piece)}
+ g.add(door10)
+ spots.push({x:u,z:6.68,locker:true,door10})
 }
 function blocked(a,b){
  return doors.some(o=>{
@@ -2585,7 +2600,22 @@ function reset(){
  for(const el of [rear,duck,run])mark(el,false)
 }
 onblur=()=>{if(started&&!won&&!paused)showSheet()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur()})
+function park10(){
+ if(parked10||!paused||gpu6.isContextLost())return
+ parked10=true
+ gl.setSize(2,2,false)
+ reflection.dispose()
+ gl.renderLists.dispose()
+}
+function wake10(){
+ if(!parked10)return
+ parked10=false;resize();samples10=cost10=0
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){onblur();park10()}else wake10()
+})
+window.addEventListener('blur',()=>{if(started&&paused)park10()})
+window.addEventListener('focus',wake10)
 document.onpointerlockchange=()=>{
  mouseFallback=false;edge=0;firstMove=!!document.pointerLockElement
  if(!firstMove&&started&&!paused&&!won)showSheet()
@@ -4476,7 +4506,7 @@ const hide9=(()=>{
  const shin=contour([[0,.021,.023,0],[.09,.032,.035,0],[.21,.028,.031,-.003],[.39,.033,.037,-.006],[.62,.046,.049,-.008],[.75,.048,.052,-.005],[.93,.041,.041,0],[1,.038,.04,0]],false)
  const instep=contour([[.155,.025,.011,.024],[.143,.048,.021,.029],[.124,.051,.024,.031],[.095,.045,.029,.038],[.055,.039,.038,.052],[.024,.037,.051,.057],[0,.037,.048,.054],[-.029,.034,.035,.041],[-.046,.022,.02,.039],[-.051,.001,.002,.04]],true)
  const limbs=[shin,instep,shin,instep].map(geo=>{const m=new T.Mesh(geo,flesh);group.add(m);return m})
- const body=new T.InstancedMesh(sphere,pigment(true),50)
+ const body=new T.InstancedMesh(sphere,pigment(true),64)
 
  body.frustumCulled=false;body.name='Barefoot gait';group.add(body)
  const bone=new T.Object3D(),ink=new T.Color()
@@ -4521,10 +4551,48 @@ const hide9=(()=>{
   const alarm=echoes8.intensity(),locker=!!spot.locker
   const stare=Math.random()<Math.min(.94,(previous?.39:.71)+alarm*.21)
   const from=Math.random()<.5?-1:1
-  run={spot,locker,stare,from,delay:random(.43,1.61),hold:random(.72,1.84),pause:random(.24,1.16),pace:random(.36,.53),start:elapsed,beat:-1}
+  const strike=stare&&Math.random()<.48+.21*alarm
+  run={spot,locker,stare,from,strike,jolt:random(.18,.48),double:Math.random()<.43,delay:random(.43,1.61),hold:random(.72,1.84),pause:random(.24,1.16),pace:random(.36,.53),start:elapsed,beat:-1}
   if(!locker){previous=stare;rest=elapsed+random(6,10)}
  }
- function reset(){run=null;group.visible=false}
+ function reset(){
+  if(run?.locker)run.spot.door10.rotation.y=0
+  run=null;group.visible=false
+ }
+ function rattle(r,t){
+  const hinge=r.spot.door10
+  let angle=0
+  for(let i=0;i< (r.double?2:1);i++){
+   const a=t-r.jolt-i*.33
+   if(a<0)continue
+   if(!r['knock'+i]){
+    r['knock'+i]=true
+    hit(92,.21,.18,0,0,true);hit(1140,.125,.095);hit(465,.095,.12,.068);hit(1740,.05,.086,.13)
+   }
+   angle+=Math.sin(a*58)*Math.exp(-a*9)
+  }
+  hinge.rotation.y=(calm?.012:.096)*angle
+ }
+ const wrist=new T.Vector3(),elbow=new T.Vector3(),tip=new T.Vector3(),joint=new T.Vector3()
+ function grab(r,depth,k){
+  const side=r.from,wx=side*(.21-.152*k),wy=.14-.036*k,wz=depth+(-depth-.225)*k
+  neck.set(side*.156,.43,depth)
+  elbow.set(side*.254,.178,depth-.105+.165*k)
+  wrist.set(wx,wy,wz)
+  link(neck,elbow,.056,0x19171e);link(elbow,wrist,.032,0x887672)
+  oval(wx,wy,wz+.039,.046,.023,.062,0x937e76)
+  for(let i=0;i<5;i++){
+   const thumb=i===0,len=[.055,.095,.107,.098,.079][i],spread=side*(i-2.5)
+   joint.set(wx+spread*.018,wy,wz+(thumb?.033:.074))
+   for(let j=0;j<3;j++){
+    const curl=(1-k)*.82+.15*Math.sin(i+k*7)+j*.28
+    tip.set(joint.x+spread*(thumb?.004:.002),joint.y-Math.sin(curl)*len/3,joint.z+Math.cos(curl)*len/3)
+    link(joint,tip,.0105-j*.0013,0x99857e)
+    joint.copy(tip)
+   }
+   oval(tip.x,tip.y+.006,tip.z-.004,.005,.002,.009,0x35252a)
+  }
+ }
  function tick(){
   if(!refuge||won||breach){reset();return}
   if(!run||run.spot!==refuge){
@@ -4538,12 +4606,13 @@ const hide9=(()=>{
   let bend=0
   if(r.locker){
    const v=echoes8.visit
-   if(!v||v.away){group.visible=false;r.done=true;return}
+   if(!v||v.away){r.spot.door10.rotation.y=0;group.visible=false;r.done=true;return}
    if(!v.stop||!r.stare)return
    t=elapsed-v.stop-r.delay*.48
    if(t<0)return
    const inView=smooth(t,0,calm?.43:.19)*(1-smooth(t,r.hold,r.hold+.24))
-   if(t>r.hold+.24){r.done=true;group.visible=false;return}
+   if(r.strike)rattle(r,t)
+   if(t>r.hold+.24){r.spot.door10.rotation.y=0;r.done=true;group.visible=false;return}
    if(r.beat<0){r.beat=0;hit(590,.042,.41)}
    head.position.set(.039+r.from*(1-inView)*.146,1.391+.003*Math.sin(t*4),-.551-(1-inView)*.13)
    head.rotation.set(0,-.037,r.from*.022)
@@ -4551,7 +4620,7 @@ const hide9=(()=>{
   }else{
    if(t<0)return
    const at=r.pace*3,drop=at+r.pause,down=calm?.54:.26
-   const end=drop+down+r.hold
+   const end=drop+down+r.hold+(r.strike?.48:0)
    const stop=r.stare?end+.36-at:0
    const gait=(t-Math.min(stop,Math.max(0,t-at)))/r.pace
    if(gait>6.1){group.visible=false;r.done=true;return}
@@ -4574,6 +4643,14 @@ const hide9=(()=>{
    oval(center,.91-.43*bend,depth-.08*bend,.196,.24,.145,0x0c0d12)
    neck.set(center,.91-.43*bend,depth-.08*bend);hip.set(center,1.39-.92*bend,depth+.11*bend)
    link(neck,hip,.19,0x101117)
+   if(r.strike&&bend>.8){
+    const start=drop+down+r.jolt
+    const k=smooth(t,start,start+(calm?.46:.23))*(1-smooth(t,end-.29,end))
+    if(k>0){
+     grab(r,depth,k)
+     if(!r.scrape){r.scrape=true;hit(710,.075,.26);hit(236,.067,.21,.09)}
+    }
+   }
    body.count=count;body.instanceMatrix.needsUpdate=true;body.instanceColor.needsUpdate=true
    if(r.beat!==Math.floor(gait)){
     r.beat=Math.floor(gait)
@@ -4599,6 +4676,7 @@ const held=k=>+!!keys[k]
 function frame(now){
  if(won)return
  if(paused||gl.getContext().isContextLost()){last=now;requestAnimationFrame(frame);return}
+ wake10();adapt10(now-last)
  const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
  const back=keys.KeyQ||active(rear)
  const crouch=keys.ControlLeft||keys.ControlRight||keys.KeyC||active(duck)
@@ -4647,7 +4725,7 @@ function frame(now){
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
- updateClassroomVisibility();distance6();leaks6();cast10(dt);reflectRoom();gl.render(scene,cam);requestAnimationFrame(frame)
+ updateClassroomVisibility();distance6();leaks6();cast10(dt);if(!refuge)reflectRoom();gl.render(scene,cam);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 }
