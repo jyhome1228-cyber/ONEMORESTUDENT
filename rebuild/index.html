@@ -51,6 +51,7 @@ body{background:#05090c;letter-spacing:-.03em;font-family:Pretendard,"Apple SD G
 body>canvas{filter:brightness(var(--screen,1))}
 #veil:not(.inside){background:radial-gradient(ellipse at 50% 47%,transparent 30%,#01040935 64%,#010309c2 105%),linear-gradient(#01050845,transparent 20% 82%,#0203056e)}
 body.reviewing>:is(header,aside,#count,#dot,#actions,#note,#pad,button){visibility:hidden}
+body.caught15 :is(#note,#actions){visibility:hidden!important}
 #sheet,#finish{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at 85% 0,#2130335c,transparent 58%),linear-gradient(120deg,#101719f7,#070c0ffb);color:var(--paper);border:1px solid var(--line);border-radius:0;box-shadow:0 28px 100px #000b;padding:0;width:min(740px,92vw);max-width:none;max-height:94dvh;outline:0;word-break:keep-all;touch-action:pan-y;overflow:auto;scrollbar-width:thin;scrollbar-color:#62716b #0b1115}
 #sheet *,#finish *{touch-action:pan-y}
 #sheet::backdrop,#finish::backdrop{background:linear-gradient(100deg,#010304b5,#05080b61);backdrop-filter:blur(2px)}
@@ -2601,6 +2602,7 @@ function buildStudent(profile,index){
  let goalX=0,goalZ=0
  const wrap=a=>Math.atan2(sin(a),cos(a))
  function switchTo(next){
+  document.body.classList.toggle('caught15',next==='caught')
   if(next==='caught')caughtCount++
   state=next;age=0;root.userData.phase=state
   document.getElementById('dot').style.opacity=next==='rush'||next==='caught'?'0':'1'
