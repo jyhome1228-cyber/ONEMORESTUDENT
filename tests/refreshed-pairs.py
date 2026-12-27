@@ -15,7 +15,7 @@ def run(mobile):
   page.add_init_script('Math.random=()=>.01')
   def phase(s):page.wait_for_function('s=>document.querySelector("main").dataset.phase===s',arg=s)
   for i in range(5):
-   page.goto(URL+f'?practice&identity={i}&pattern=direct',wait_until='domcontentloaded')
+   page.goto(URL.rstrip('/')+f'/classic.html?practice&identity={i}&pattern=direct',wait_until='domcontentloaded')
    phase('idle')
    assert page.locator('main').get_attribute('data-pair-refresh')=='01-ready'
    assert page.locator('main').get_attribute('data-ghost-refresh')=='01-eyeless'

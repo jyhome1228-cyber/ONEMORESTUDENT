@@ -27,9 +27,9 @@ def run(task):
         for id in ids:
             pattern=PATTERNS[id%5]
             for fail in [False,True]:
-                r=t.goto(URL+f'?practice&identity={id}&pattern={pattern}',wait_until='domcontentloaded')
+                r=t.goto(URL.rstrip('/')+f'/classic.html?practice&identity={id}&pattern={pattern}',wait_until='domcontentloaded')
                 assert r.status==200
-                assert t.locator('script[src*="classroom.mjs?v=30b"]').count()==1
+                assert t.locator('script[src*="classroom.mjs?v=30c"]').count()==1
                 phase('idle')
                 assert t.locator('main').get_attribute('data-pair-refresh')=='01-ready'
                 assert t.locator('main').get_attribute('data-ghost-refresh')=='01-eyeless'

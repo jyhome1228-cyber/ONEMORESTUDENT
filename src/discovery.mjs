@@ -1,7 +1,7 @@
 import {apparition} from './posture.mjs?v=30a'
 import {shining} from './torch.mjs'
 import {figure,contact} from './cast.mjs'
-import {fx} from './sound.mjs?v=29a'
+import {fx} from './sound.mjs?v=30c'
 // A dark location is inspected in-place on the calibrated floor. No floating furniture overlays.
 export function inspect(t,ctx,cast,w,h,dt,resolve,{x,y,H}){
  const shade=t.spot==='shade'

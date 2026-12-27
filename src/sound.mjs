@@ -43,7 +43,19 @@ function burst(freq,end,duration,volume,delay=0,pan=0,tone=false){
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration)
  f.connect(g).connect(s).connect(out);a.start(t);a.stop(t+duration)
 }
+export function turnSound(change,id,pan){
+ const pitch=.81+(id*7%20)*.021
+ const [from,to,length]=({tilt:[1180,225,.16],veil:[430,1880,.27],fold:[760,93,.18],echo:[1350,380,.19],hollow:[310,76,.33]})[change]
+ burst(from*pitch,to,length,.18,0,pan)
+ burst(165*pitch,52,.21,.14,.016,pan,true)
+ if(change==='echo'||change==='fold')burst(from*.75,to,.15,.105,.092,-pan)
+}
 export function fx(name,pan=0){
+ if(name==='latch'){
+  burst(142,38,.24,.36,0,0,true);burst(1360,240,.15,.24,0,pan)
+  burst(2480,750,.10,.14,.09,-pan);burst(245,68,.18,.10,.12,-pan,true)
+  return
+ }
  if(name==='radio'){
   for(const d of [0,.11,.28])burst(3200,710,.09,.22,d,pan)
  }else if(name==='wind'){
@@ -72,7 +84,7 @@ export function fx(name,pan=0){
  }else if(name==='grappleBreath'){
   burst(1700,430,.75,.16,0,.2);burst(340,162,.44,.07,.15,-.2,true)
  }else if(name==='rush'){
-  burst(102,35,.42,.45,0,0,true);burst(280,1700,.61,.32,.12);burst(2400,340,.34,.2,.08,-.45)
+  burst(102,35,.32,.31,0,pan,true);burst(280,1700,.38,.23,.045,pan);burst(2400,340,.29,.16,.08,-pan)
  }else if(name==='caught'){
   burst(350,2300,.7,.35);burst(190,39,.68,.47,0,0,true)
   burst(2100,220,.48,.23,.08)

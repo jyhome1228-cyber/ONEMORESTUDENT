@@ -6,8 +6,8 @@ import {charge,chooseCharge} from './charge.mjs?v=25b'
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
-import {inspect} from './discovery.mjs?v=30a'
-import {campus} from './campus.mjs?v=30a'
+import {inspect} from './discovery.mjs?v=30c'
+import {campus} from './campus.mjs?v=30c'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
 import {installNightmares,installOmens,installRefreshedPairs,refreshedPair01,installEyelessPairs,eyelessPair01,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=30b'
@@ -16,7 +16,7 @@ function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
-import {hauntRoom,ambient} from './haunt.mjs?v=29a'
+import {hauntRoom,ambient} from './haunt.mjs?v=30c'
 import {start} from './rescue.mjs?v=30a'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
@@ -25,11 +25,11 @@ const params=new URLSearchParams(location.search),practice=params.has('practice'
 const practiceId=practice&&params.has('identity')?Math.max(0,Math.min(19,Math.trunc(Number(params.get('identity')))||0)):null
 const practicePattern=practice&&['direct','freeze','blackout','crawl','vanish'].includes(params.get('pattern'))?params.get('pattern'):null
 let room='2F/201',list=[]
-import {musicMix,breachSound,fx,setEnabled,plead,hush} from './sound.mjs?v=30music'
+import {musicMix,turnSound,breachSound,fx,setEnabled,plead,hush} from './sound.mjs?v=30c'
 import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=30a'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=30c'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -325,7 +325,7 @@ function pressDoor(source){
  if(mode==='grapple'&&struggle){holdSource=source;setHeld(struggle,true);fx('grip',struggle.profile.side*.6);return}
  if(!['walk','freeze','blackout','vanish','rush'].includes(mode))return
  if(!actor?.revealed){fx('shut');finish(game.close());return}
- hush();holdSource=source;struggle=createStruggle(ghost);body=intrusionBody(cast,visualGhost(),intrusionArt,actor.special)
+ hush();holdSource=source;struggle=createStruggle(ghost);struggle.entry=actor.entry;body=intrusionBody(cast,visualGhost(),intrusionArt,actor.special)
  lastCue=0;lastPercent=-1;gf.hidden=gs.hidden=false
  main.dataset.intrusion=struggle.profile.kind
  main.dataset.intrusionIdentity=String(ghost);main.dataset.intrusionAppearance=String(visualGhost())
@@ -358,12 +358,12 @@ function drawGrapple(dt){
  close.dataset.held=String(s.held)
  const instruction=!s.held?'다시 눌러 막으세요!':s.lastStand?'끝까지 누르세요!':'계속 누르세요'
  if(hint.textContent!==instruction)hint.textContent=instruction
- if(s.cue!==lastCue&&s.profile.limit-s.elapsed>310){
+ if(!s.result&&s.cue!==lastCue&&s.profile.limit-s.elapsed>310&&s.elapsed-s.impactAt>=64){
   lastCue=s.cue
   fx(s.lastStand||s.profile.kind==='impact'?'grappleImpact':s.profile.kind==='claw'?'claw':'strain',s.profile.side*.65)
  }
  if(s.result==='blocked'){
-  clearGrapple();fx('shut');finish(game.close())
+  clearGrapple();finish(game.close());fx('latch',s.profile.side*.42)
  }else if(s.result==='caught'){
   breach=breachSequence(s.profile.id,gap)
   main.dataset.breach=breach.name
@@ -422,7 +422,7 @@ function rush(){
  main.dataset.hunt=actor.hunt.route
  if(actor.style==='straight'&&!practice)actor.duration+=80
  actor.finalStep=false
- set('rush');main.dataset.attack=actor.pattern;fx('rush')
+ set('rush');main.dataset.attack=actor.pattern;actor.launch=false;actor.lastFoot=-Infinity
  msg.textContent='문 닫기를 길게 누르세요!'
 }
 // The moving door leaf is sampled from the same photograph, preserving the paint and latch.
@@ -623,9 +623,15 @@ function frame(now){
   if(mode==='rush'){
    const q=chaseClock(time/actor.duration,actor.rhythm)
    const path=huntPath(actor.hunt.route,q)
+   // Leave the first beat to the transformation. A stalker pauses before lunging.
+   const onset=({stalk:.54,bound:.18,cross:.24,swerve:.21,surge:.13})[actor.hunt.route]
+   if(!actor.launch&&q>=onset){
+    actor.launch=true
+    fx('rush',actor.hunt.direction*(path.x*3+.18))
+   }
    actor.path=path
    const d=actor.pace=.78*path.pace+.22*charge(actor.style,q)
-   if(!actor.finalStep&&q>=(actor.hunt.route==='stalk'?.53:actor.hunt.route==='bound'?.48:.69)){
+   if(!actor.finalStep&&q>=(actor.hunt.route==='stalk'?.79:actor.hunt.route==='bound'?.48:.69)){
     actor.finalStep=true
     fx(actor.style==='hook'?'scrape':'grappleBreath',actor.side*.55)
    }
@@ -638,7 +644,14 @@ function frame(now){
    const {depth,dx}=motion(actor,q)
    const pace=fast?actor.pace:Math.max(0,depth)
    const n=fast?(actor.lastStride??0)+3.6*pace+2.6*pace*pace:mode==='freeze'?actor.lastStride??0:approachCadence(actor.clock??0,actor.panic)
-   if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
+   if(mode!=='freeze'&&Math.floor(n)!==beat){
+    const moving=beat!==-1&&Math.floor(n)>beat
+    beat=Math.floor(n)
+    if(!fast||(moving&&time-actor.lastFoot>105)){
+     actor.lastFoot=time
+     fx(crawl?'scrape':fast||actor.panic?'run':'step',(beat%2?.16:-.16)+(fast?actor.hunt.direction*actor.path.x*3:0))
+    }
+   }
    if(mode==='walk')p=approachDepth(p)
    // As the feet leave the viewport the head stays inside it.
    const [px,py,ph]=walkPose(room,slots[actor.i],p)
@@ -665,6 +678,11 @@ function frame(now){
    
    const change=actor.changeAt&&!calm.matches?Math.min(1,Math.max(0,now-actor.changeAt)/actor.hunt.ms):1
    const light=Math.min(.93,.36+p*1.12)
+   if(actor.revealed&&!actor.sounded&&change>=.36){
+    actor.sounded=true
+    turnSound(actor.hunt.change,ghost,Math.max(-.8,Math.min(.8,x/w*2-1)))
+   }
+   if(fast)actor.entry={x:x/w,y:(y-H*.86)/h,height:H/h}
    const monster=actor.special??cast[1][visualGhost()]
    if(change<1){
     reveal(ctx,actor.hunt,change,x,y,H,

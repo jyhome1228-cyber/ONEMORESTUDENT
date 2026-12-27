@@ -22,7 +22,7 @@ def run(mobile):
                 t.locator('#close').dispatch_event('pointerdown' if on else 'pointerup',{'button':0,'pointerId':17,'pointerType':'touch','isPrimary':True})
             elif on:t.keyboard.down('Space')
             else:t.keyboard.up('Space')
-        t.goto('https://game.test/?practice&identity=12&pattern=direct')
+        t.goto('https://game.test/classic.html?practice&identity=12&pattern=direct')
         for fail in (False,True):
             phase('idle')
             go('.target[aria-label="실루엣 1"]')
@@ -40,7 +40,7 @@ def run(mobile):
                 t.screenshot(path=f'/tmp/braced-{mobile}.jpg')
                 t.wait_for_timeout(285)
                 t.screenshot(path=f'/tmp/burst-{mobile}.jpg')
-                assert t.locator('#door').evaluate("e=>Number(e.style.getPropertyValue('--gap'))")>.85
+                t.wait_for_function("""['--left','--right'].every(k=>Number(document.querySelector('#door').style.getPropertyValue(k))>.85)""",timeout=1600)
                 phase('end')
                 assert t.locator('#result').get_attribute('data-outcome')=='caught'
                 assert 'lost.webp?v=25' in t.locator('#result').evaluate("e=>getComputedStyle(e, '::before').backgroundImage")
@@ -51,7 +51,7 @@ def run(mobile):
                 hold(False);t.wait_for_timeout(120);hold(True)
                 phase('pause');hold(False)
                 assert '막았습니다' in t.locator('#msg').inner_text()
-                t.goto('https://game.test/?practice&identity=12&pattern=direct')
+                t.goto('https://game.test/classic.html?practice&identity=12&pattern=direct')
         assert not errors,errors
         print(f'PASS {mobile=} integrated sprite, hold/release, caught result, no browser errors',flush=True)
         b.close()

@@ -94,6 +94,17 @@ export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null,br
  ctx.clearRect(0,0,w,h)
  if(!body?.frame)return
  const pose=intrusionPose(body,s,w,h,gap,reduced),edgeL=w*(1-(breach?.left??gap))/2
+ // Carry the last visible rush position into the moving door aperture.
+ if(s.entry&&!reduced&&s.elapsed<245){
+  const t=1-s.elapsed/245,blend=t*t*(3-2*t)
+  const scale=1-blend*(1-clamp(s.entry.height*h/pose.h,.32,1))
+  const head=body.head?body.head[1]/body.frame.height:body.close?.33:.115
+  const offset=body.head?body.head[0]/body.frame.width-.5:0
+  const target=clamp(s.entry.y,.12,.62)*h
+  pose.y+=(target-pose.y-head*pose.h*scale)*blend
+  pose.cx+=(s.entry.x*w-pose.cx-offset*pose.w*scale)*blend
+  pose.w*=scale;pose.h*=scale
+ }
  ctx.save()
  // Keep the existing room plate behind the attacker, rather than replacing it with black.
  ctx.beginPath();ctx.rect(edgeL,0,w*gap,h);ctx.clip()

@@ -1,4 +1,4 @@
-import {fx} from './sound.mjs?v=29a'
+import {fx} from './sound.mjs?v=30c'
 const events=['brownout','knocking','breath']
 let event,elapsed,delay,played
 export function hauntRoom(room){
