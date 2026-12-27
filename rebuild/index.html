@@ -15,9 +15,9 @@ function load(n=0){
 function school(T){
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.04,65),gl=new T.WebGLRenderer({antialias:true})
 document.body.prepend(gl.domElement)
-function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?88:73;cam.updateProjectionMatrix();gl.setPixelRatio(Math.min(devicePixelRatio,1.45));gl.setSize(innerWidth,innerHeight)}
+function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?88:73;cam.updateProjectionMatrix();gl.setPixelRatio(Math.min(devicePixelRatio,1.25));gl.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
-scene.background=new T.Color(0x101a21);scene.fog=new T.FogExp2(0x101a21,.051)
+scene.background=new T.Color(0x122438);scene.fog=new T.FogExp2(0x0b131e,.044)
 const blocks=[],walls=[],cube=new T.BoxGeometry(),wood=0x80593b,trim=0x273332,wall=0xb9b8a4,green=0x547169
 function box(x,y,z,w,h,d,c,solid=false){
  blocks.push([x,y,z,w,h,d,c])
@@ -39,13 +39,23 @@ function lamp(x,z){
  for(const dx of [-.12,.12])box(x+dx,3.18,z,.068,.05,1.54,0xf3ffdf)
 }
 function windows(x,z){
- box(x,1.93,z,.16,2.05,2.77,0x263e50)
+ box(x,.44,z,.17,.88,3,green)
+ box(x,.06,z,.21,.12,3,trim)
+ box(x,3.19,z,.18,.48,3,wall)
+ for(let side of [-1,1])box(x,1.9,z+side*1.43,.18,2.2,.16,wall)
  for(let dz of [-1.32,0,1.32])box(x,1.94,z+dz,.21,2.08,.065,trim)
  for(let y of [.91,2.38,2.96])box(x,y,z,.24,.07,2.79,trim)
  box(x,.87,z,.39,.09,2.9,wall)
 }
-partition(-1.9,-10.5,.16,27);partition(4,3,12,.16)
-partition(9.9,-10.5,.16,27)
+partition(4,3,12,.16)
+// Apartment blocks beyond the schoolyard
+for(let dir of [-1,1])for(let i=0;i<10;i++){
+ const h=11+7*Math.sin(i*13.4+dir)
+ const x=4+dir*(20+i%3*4)
+ box(x,h/2-8,10-i*6,5,h,5.6,0x172437)
+ box(x,h-7.9,10-i*6,1.6,.55,2,trim)
+}
+box(4,-7,-9,70,.12,80,trim)
 box(4,-.1,-10.5,12,.2,27,0x8b9088)
 box(4,3.51,-10.5,12,.22,27,0x999b90)
 for(let z=3;z>=-24;z-=.9)box(4,3.39,z,12,.022,.016,green)
@@ -53,7 +63,24 @@ for(let x=-1.8;x<10;x+=.9)box(x,3.39,-10.5,.012,.021,27,green)
 for(let z=3;z>=-24;z-=9)partition(5.9,z,8,.15)
 for(let j=0;j<3;j++){
  const z=-9*j,id='2 - '+(j+1)
- partition(1.9,z+1.95,.15,2.1);partition(1.9,z-3.45,.15,5.1)
+ partition(1.9,z+1.95,.15,2.1);partition(1.9,z-2.25,.15,2.7);partition(1.9,z-5.7,.15,.6)
+ box(1.9,2.92,z-4.5,.17,.96,1.8,green)
+ for(let side of [-1,1])box(1.9,1.23,z-4.5+side*.88,.26,2.46,.09,wood,true)
+ box(1.9,2.45,z-4.5,.26,.12,1.86,wood)
+ sign(1.8,2.79,z-4.5,1,.38,id,-Math.PI/2)
+ // Timetables and notices
+ box(1.79,1.76,z+1.91,.08,1,1.46,wood)
+ box(1.735,1.76,z+1.91,.04,.93,1.38,0x234637)
+ sign(1.705,2.05,z+1.91,.76,.18,'알 림 마 당',-Math.PI/2,'#204332')
+ for(let k=0;k<4;k++){
+ const q=z+1.42+.32*k
+ box(1.69,1.68,q,.017,.41,.26,k==2?0xbaad86:0xc2c2ad)
+ for(let l=0;l<6;l++)box(1.676,1.82-l*.046,q,.006,l?.006:.018,.19,green)
+ }
+ box(1.74,.29,z-3.16,.24,.52,.23,0x98251c)
+ box(1.74,.6,z-3.16,.13,.14,.1,trim)
+ sign(1.79,.98,z-3.16,.26,.15,'소화기',-Math.PI/2,'#992116')
+ 
  box(1.9,2.92,z,.17,.96,1.8,green)
  for(let s of [-1,1])box(1.9,1.23,z+s*.88,.26,2.46,.09,wood,true)
  box(1.9,2.45,z,.26,.12,1.86,wood)
@@ -70,11 +97,15 @@ for(let j=0;j<3;j++){
  box(5.9,1.68,z-5.77,5.36,1.44,.06,0x153d32)
  box(5.9,.94,z-5.67,5.56,.08,.24,wood)
  sign(5.9,1.74,z-5.72,2,.36,['남은 학생  1명','뒤돌아보지 마','23 : 47'][j],0,'#102b25','#a3b8a5')
- box(5.9,.51,z-4.62,1.6,1.02,.65,wood,true)
- for(let x of [3.55,5.02,6.56,8.08])for(let dz of [-3.25,-1.85,.91,2.03]){
+ box(5.9,.51,z-5.34,1.6,1.02,.58,wood,true)
+ for(let x of [3.42,5,6.59,8.14])for(let dz of [-3.18,-1.88,.88,2.08]){
  const q=z+dz
- box(x,.76,q,.94,.075,.54,0xb6804b,true)
- box(x,.62,q,.83,.2,.43,wood)
+ if(Math.sin(q*34+x)>0.45){
+ box(x,.816,q,.32,.04,.24,0xb7b197)
+ box(x,.84,q,.33,.01,.245,j==1?0x665846:0x405764)
+ }
+ box(x,.76,q,.82,.075,.54,0xb6804b,true)
+ box(x,.62,q,.78,.2,.43,wood)
  box(x,.44,q+.48,.49,.06,.46,wood,true)
  box(x,.81,q+.7,.49,.22,.055,wood)
  for(let s of [-1,1]){
@@ -101,26 +132,78 @@ for(let n=0;n<20;n++){
 }
 sign(0,5,-31.89,1.4,.65,'3 F')
 sign(0,2.87,-23.85,1.24,.34,'↑  3 F',0,'#197650')
+// World-space contact shadows baked once for desks, doorways and partitions.
+const atlas=document.createElement('canvas')
+atlas.width=768;atlas.height=1728
+const ctx=atlas.getContext('2d')
+ctx.fillStyle='white';ctx.fillRect(0,0,768,1728)
+for(let [x,y,z,w,h,d] of blocks){
+ if(x< -2||x>10||y<=0||z< -24||y-h/2>.8||w>10)continue
+ if(y-h/2>.05&&w<.36)continue
+ const lift=Math.min(y,.82)
+ ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=4+lift*17
+ ctx.fillStyle=y>1?'#0009':'#0004'
+ ctx.fillRect((x+2-w/2)*64,(z+24-d/2)*64,w*64,d*64)
+}
+const ao=new T.CanvasTexture(atlas);ao.flipY=false
+const grain=document.createElement('canvas')
+grain.width=grain.height=512
+const g=grain.getContext('2d'),data=g.createImageData(512,512)
+for(let i=0;i<data.data.length;i+=4){data.data[i]=Math.random()*255;data.data[i+3]=255}
+g.putImageData(data,0,0)
+const noise=new T.CanvasTexture(grain);noise.wrapS=noise.wrapT=T.RepeatWrapping
+const pulse={value:1}
 const mat=new T.MeshBasicMaterial()
 mat.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 p,N;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\np=(instanceMatrix*vec4(position,1.)).xyz;N=normal;')
- s.fragmentShader='varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse
+ s.fragmentShader='uniform sampler2D aoMap2,grainMap;uniform float pulse;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ vec2 uv=abs(N.y)>.5?p.xz:vec2(p.x+p.z,p.y);
+ if(p.x< -2.2 || p.x>10.2){
+ vec2 unit=uv*vec2(1.2,.81);
+ vec2 pane=abs(fract(unit)-.5);
+ float on=texture2D(grainMap,(floor(unit)+floor(p.x)*11.+.5)/512.).r;
+ outgoingLight=vec3(.002,.005,.012);
+ if(max(pane.x,pane.y)<.29&&on>.74&&N.y==0.)outgoingLight=on>.91?vec3(.14,.23,.32):vec3(.43,.29,.14);
+ }else{
  float u=mod(p.z+2.,4.5)-2.25;
- float l=exp(-.31*u*u-.26*p.x*p.x);
- if(p.x>1.9)l=.68*exp(-.18*pow(abs(p.x-5.9),2.))+.16;
- if(p.z< -24.)l=.48;
- float d=distance(cameraPosition,p);
- float side=.46+.23*N.y+.13*N.x+.1*N.z;
- vec3 lit=vec3(.115,.17,.21)+vec3(.88,1.,.81)*l*side+vec3(.26,.27,.22)*exp(-.09*d*d);
- lit+=vec3(.04,.1,.16)*max(0.,-p.x);
- if(abs(p.y)<.005){
- vec2 tile=fract(p.xz/.65);
- lit*=.73+.27*smoothstep(.0,.023,min(tile.x,tile.y));
- lit+=.42*l*exp(-3.*abs(p.x));
- if(p.x>2.8 && p.x<8.65 && mod(p.z+6.,9.)>2.55)lit*=.58;
+ float l=exp(-.41*u*u-.34*p.x*p.x);
+ if(p.x>1.9){
+ float a=mod(p.z+.5,3.)-1.5;
+ float b=min(abs(p.x-4.),abs(p.x-7.7));
+ l=.72*exp(-.43*b*b-.36*a*a);
+ if(p.z< -6.&&p.z> -15.)l*=.42;
  }
- if(p.y>3.13 && p.y<3.23 && diffuseColor.r>.83)lit=vec3(3.);
- outgoingLight*=lit*(.95+.1*fract(sin(dot(gl_FragCoord.xy,vec2(12.3,78.2)))*4375.));
+ if(p.z< -24.)l=.28+.22*cos(p.z*1.6);
+ float blink=1.-(1.-pulse)*exp(-.42*(p.z+8.75)*(p.z+8.75))*(1.-smoothstep(1.7,3.,p.x));
+ float side=.52+.25*N.y+.09*N.x+.1*N.z;
+ vec3 lit=vec3(.038,.061,.091)+vec3(.9,1.,.8)*l*side*blink;
+ float f=texture2D(grainMap,uv*.28).r;
+ float grime=texture2D(grainMap,uv*vec2(.027,.005)).r;
+ float stain=texture2D(grainMap,uv*.003).r;
+ if(abs(N.y)<.5){
+ lit*=.55+.45*smoothstep(.0,.46,p.y);
+ lit*=.86+.26*f-.36*smoothstep(.54,.83,grime*.4+stain*.45+f*.15);
+ lit*=1.-.29*exp(-11.*abs(p.y-1.14));
+ }
+ if(abs(p.y)<.005){
+ vec2 tile=fract(p.xz/.6);
+ float shadow=texture2D(aoMap2,(p.xz+vec2(2.,24.))/vec2(12.,27.)).r;
+ lit*=.64+.24*f+.15*stain;
+ vec2 r=p.xz+(p.xz-cameraPosition.xz)*3.18/max(.5,cameraPosition.y);
+ float rx=abs(r.x);
+ float rz=abs(mod(r.y+2.,4.5)-2.25);
+ if(p.x>1.9){rx=min(abs(r.x-4.),abs(r.x-7.7));rz=abs(mod(r.y+.5,3.)-1.5);}
+ float reflected=exp(-6.*rx*rx-1.25*rz*rz)*smoothstep(-25.,-23.,r.y)*(1.-smoothstep(2.,4.,r.y));
+ float flick=1.-(1.-pulse)*exp(-.42*(r.y+8.75)*(r.y+8.75)-r.x*r.x);
+ lit+=vec3(.68,.8,.68)*reflected*flick*(.2+f*.65);
+ lit+=vec3(.04,.1,.18)*max(0.,-p.x)*smoothstep(.1,.3,abs(sin(p.z*2.094)));
+ lit*=.23+.77*shadow;
+ lit*=.63+.37*smoothstep(.0,.019,min(tile.x,tile.y));
+ }
+ if(p.y>3.13 && p.y<3.23 && diffuseColor.r>.83)lit=vec3(1.6)*blink;
+ outgoingLight*=lit;
+ }
  #include <opaque_fragment>`)
 }
 const mesh=new T.InstancedMesh(cube,mat,blocks.length)
@@ -165,6 +248,8 @@ function frame(now){
  cam.rotation.set(pitch,yaw,0,'YXZ')
  const label=z<=-30?'본관 3층 · 계단참':z< -24?'본관 · 계단':x>1.9?'2학년 '+(Math.floor((3-z)/9)+1)+'반':'본관 2층 · 복도'
  if(room.textContent!==label)room.textContent=label
+ const t=now*.001%8.7
+ pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
  gl.render(scene,cam);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
