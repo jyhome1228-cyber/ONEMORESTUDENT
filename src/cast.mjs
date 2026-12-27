@@ -23,7 +23,7 @@ export const pairedAtlases=[
  {path:"characters/paired-03",offset:10,rects:thirdPair,faces:[[123,503,130,130],[445,502,130,130],[729,503,130,130],[1035,501,134,134],[1338,490,134,134]]},
  {path:"characters/paired-04",offset:15,rects:fourthPair,faces:[[130,500,133,133],[446,501,138,138],[741,487,138,138],[1049,506,133,133],[1348,487,140,140]]}
 ]
-function frameFrom(img,[x,y,w,h]){
+export function frameFrom(img,[x,y,w,h]){
  const frame=document.createElement('canvas')
  frame.width=w;frame.height=h
  const c=frame.getContext('2d')

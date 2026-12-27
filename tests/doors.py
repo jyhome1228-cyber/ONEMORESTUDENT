@@ -23,13 +23,13 @@ with sync_playwright() as p:
    kind=t.locator('body').get_attribute('data-phase')
    if kind=='rush':
     if j==0:
-     t.wait_for_timeout(1410)
+     t.wait_for_timeout(1700)
      (t.touchscreen.tap if m else t.mouse.click)(t.viewport_size['width']/2,t.viewport_size['height']*.91)
      phase('end')
      assert '늦게' in t.locator('h1').inner_text()
      break
     if k==0 and j==1:
-     t.wait_for_timeout(620);t.screenshot(path=f'/tmp/rush{m}.jpg')
+     t.wait_for_timeout(620)
     if not m and j==2:t.keyboard.press('Space')
     else:press()
     phase('closed')

@@ -1,3 +1,4 @@
+import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
 import {approach,clearStride} from "./stride.mjs?v=6"
 import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=door6'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
@@ -10,6 +11,49 @@ function preload(path){
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let phase,on=true,round,final,deck,id,stamp=0,deadline,foe
+const runner=document.createElement('canvas')
+runner.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+runner.hidden=true
+fx.before(runner)
+runner.style.zIndex=1
+const ctx=runner.getContext('2d')
+let disguises,atlas,sheet
+function runStudent(token){
+ const [normal,changed]=sheet.rects.map(row=>frameFrom(atlas,row[id%5]))
+ const w=runner.width=innerWidth,h=runner.height=innerHeight
+ const start=performance.now(),duration=2450+Math.random()*600
+ const turn=.46+Math.random()*.34,real=round===final
+ const lane=round===0?.16:(Math.random()-.5)*.34
+ const pace=3.25+Math.random()*.65
+ let last=0
+ runner.hidden=false
+ state('student','문 닫기')
+ function tick(now){
+  if(token!==stamp||phase!=='student')return
+  const t=Math.max(0,(now-start)/duration),p=Math.min(t,real?1:turn)
+  const beat=p*duration*pace/1000
+  const H=h*(.22+.65*p**1.6),x=w*(.5+lane*(1-p))+H*.018*Math.sin(beat*Math.PI)
+  const y=h*.465+H*.58
+  ctx.clearRect(0,0,w,h)
+  if(!real&&t>=turn){
+   figure(ctx,changed,x,y,H,.81)
+   runner.style.filter='contrast(1.4) brightness(.78)'
+   rush({lane:(x/w-.5),})
+   return
+  }
+  if(Math.floor(beat)>last){
+   last=Math.floor(beat);foot(1,p*.65,lane)
+  }
+  if(t>=1){
+   figure(ctx,normal,w/2,h*.97,H,.94)
+   state('found','함께 나가기','“선생님… 저 여기 있어요.”')
+   return
+  }
+  stride(ctx,normal,x,y,H,.64+.29*p,reduced.matches?0:beat,true,true)
+  requestAnimationFrame(tick)
+ }
+ requestAnimationFrame(tick)
+}
 function state(next,label,msg=''){
  phase=document.body.dataset.phase=next
  action.disabled=!label
@@ -17,26 +61,28 @@ function state(next,label,msg=''){
  $('msg').textContent=msg
 }
 function prepare(){
- id=deck[round]
+ id=deck[round];runner.hidden=true;runner.style.transform='';runner.style.filter=''
+ sheet=id<5?refreshedPair01:pairedAtlases[Math.floor(id/5)]
+ atlas=disguises.has(round)?preload(sheet.path):null
  foe=preload('scares/'+(id??0))
  const bg=preload('backgrounds/'+rooms[round])
  document.getElementById('inside').style.backgroundPosition=round===0?'68% center':'center'
  $('inside').style.backgroundImage='url('+bg.src+')'
  $('place').textContent='본관 2층 · 20'+(round+1)+'호'
- $('goal').textContent='한서윤 수색 중'
- state('closed','문 열기',round?'':'돌진하면 클릭 또는 스페이스바로 문을 닫으세요.')
+ $('goal').textContent='마지막 학생 수색 중'
+ state('closed','문 열기',round?'':'학생이 달려오면 기다리세요. 변하는 순간 문을 닫으세요.')
 }
 function result(win){
- state('end',null);fx.hidden=true;mix(.72)
+ runner.hidden=true;state('end',null);fx.hidden=true;mix(.72)
  scene.classList.remove('open')
  $('title').textContent=win?'전원 귀가':'문이 늦게 닫혔다'
- $('story').textContent=win?'마지막 학생 한서윤과 함께 학교를 빠져나왔다.':(round+1)+'번째 교실에서 붙잡혔다. 쾅 소리가 나면 바로 문을 닫으세요.'
+ $('story').textContent=win?'마지막 학생과 함께 학교를 빠져나왔다.':(round+1)+'번째 교실에서 붙잡혔다. 쾅 소리가 나면 바로 문을 닫으세요.'
  $('start').textContent='다시 수색';$('intro').hidden=false
 }
 async function openDoor(){
  const token=++stamp
  state('loading',null)
- try{await Promise.all([foe.decode(),preload('backgrounds/'+rooms[round]).decode()])}
+ try{await Promise.all([atlas?.decode(),foe.decode(),preload('backgrounds/'+rooms[round]).decode()])}
  catch{assets.clear();prepare();$('msg').textContent='교실을 불러오지 못했습니다. 다시 열어 주세요.';return}
  g.style.backgroundImage='url('+foe.src+')'
  scene.classList.add('open');doorCue('slide')
@@ -49,20 +95,20 @@ async function openDoor(){
  // Quiet decoys also occur in empty rooms, so silence doesn't always signal danger.
  mix(Math.random()<.32?.32:.07+Math.random()*.14)
  await wait(hush)
- if(token===stamp&&(round===final||id===null))mix(.32)
+ if(token===stamp&&(atlas||id===null))mix(.32)
  if(token!==stamp)return
- if(round===final){state('found','서윤과 나가기','“선생님… 저 여기 있어요.”');return}
+ if(atlas){runStudent(token);return}
  if(id===null){state('empty','다음 교실','아무도 없다.');return}
  rush()
 }
 const paths=[-.21,.24,0,.02,.37,-.14,.32,-.22,.09,.23,-.31,.27,0,-.12,.17,-.24,.09,.29,-.28,.12]
 let lastLane=-1,side=0,attackPitch=1
-function rush(){
+function rush(mimic=null){
  const time=1300+Math.random()*320,dir=Math.random()<.5?1:-1
  let lane=Math.floor(Math.random()*5)
  if(lane===lastLane)lane=(lane+1+Math.floor(Math.random()*4))%5
  lastLane=lane
- const x=(lane-2)*.144+(Math.random()-.5)*.062+paths[id]*dir*.12
+ const x=mimic?mimic.lane:(lane-2)*.144+(Math.random()-.5)*.062+paths[id]*dir*.12
  side=x*1.9
  const pitch=.93+Math.random()*.14
  attackPitch=pitch
@@ -70,17 +116,28 @@ function rush(){
  fx.dataset.id=id;fx.hidden=false
  mix(0);doorCue('bang',side);scare(id,0,side,pitch)
  const start=performance.now();deadline=start+time
+ if(mimic)fx.hidden=true
  state('rush','문 닫기!')
  let pose=-1,step=0,breath=false
  function tick(){
   if(phase==='closing'&&!fx.hidden){
-   render(Math.min(1,(performance.now()-start)/time))
+   const q=Math.min(1,(performance.now()-start)/time);render(mimic ? .68+(q-.42)*.32/.58:q)
    requestAnimationFrame(tick);return
   }
   if(phase!=='rush')return
   const p=Math.min(1,(performance.now()-start)/time)
   if(p>=1){die();return}
-  const {pose:n,beat,pan}=render(p,impactLead()/time)
+  if(mimic&&p<.42){
+   runner.style.transformOrigin=(50+mimic.lane*100)+'% 48%'
+   runner.style.transform=reduced.matches?'none':'scale('+(1+p*1.2)+') rotate('+(dir*Math.sin(p*15)*5)+'deg)'
+   if(step===0&&p>.22){foot(id,.4,x);step=1}
+   requestAnimationFrame(tick);return
+  }
+  if(mimic&&runner.hidden===false){
+   runner.hidden=true;runner.style.transform='';fx.hidden=false
+  }
+  const progress=mimic ? .68+(p-.42)*.32/.58:p
+  const {pose:n,beat,pan}=render(progress,impactLead()/time)
   if(n!==pose){
    pose=n;g.style.backgroundPosition=n*50+'% 0'
    if(n)scare(id,n===1?1:3,pan,pitch)
@@ -99,7 +156,7 @@ function rush(){
  tick()
 }
 async function die(){
- clearStride();state('death',null);g.style.backgroundPosition='100% 0';g.style.opacity=1
+ runner.hidden=true;fx.hidden=false;clearStride();state('death',null);g.style.backgroundPosition='100% 0';g.style.opacity=1
  const face=[.34,.33,.39,.34,.29,.33,.28,.31,.56,.33,.35,.35,.24,.35,.26,.33,.29,.34,.34,.35][id]
  const pose=(z,angle)=>'translateY('+((.5-face)*z*100)+'%) rotate('+angle+'deg) scale('+z+')'
  const z=1.09+(id%4)*.048,angle=(side<0?-1:1)*(4+id%6)
@@ -117,7 +174,7 @@ async function closeDoor(){
  const remaining=deadline-performance.now()
  const saved=phase==='rush',next=phase==='empty'
  ++stamp;state('closing',null);scene.classList.remove('open');doorCue('shut')
- await wait(170);doorCue('latch');fx.hidden=true
+ await wait(170);doorCue('latch');fx.hidden=true;runner.hidden=true;runner.style.transform=''
  g.getAnimations().forEach(anim=>anim.cancel());clearStride()
  if(saved){
   // Continue the approach behind the door instead of hitting immediately.
@@ -145,7 +202,7 @@ async function closeDoor(){
 function act(){
  if(phase==='closed')openDoor()
  else if(phase==='found')result(true)
- else if(['inspect','rush','empty'].includes(phase))closeDoor()
+ else if(['inspect','student','rush','empty'].includes(phase))closeDoor()
 }
 action.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();act()}}
 action.onclick=e=>{if(!e.detail&&e.pointerType!=='touch')act()}
@@ -158,7 +215,13 @@ $('start').onclick=()=>{
  enable();mix(.32);$('intro').hidden=true;round=0;final=2+Math.floor(Math.random()*3)
  deck=Array.from({length:20},(_,i)=>i)
  for(let k=19;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}
- for(let k=1;k<final;k++)if(Math.random()<.32)deck[k]=null
+ disguises=new Set([final,1+Math.floor(Math.random()*(final-1))])
+ if(Math.random()<.28)disguises.add(0)
+ for(let k=1;k<final;k++)if(!disguises.has(k)){
+  const roll=Math.random()
+  if(roll<.25)deck[k]=null
+  else if(roll<.52)disguises.add(k)
+ }
  prepare()
 }
 const slider=$('volume')
