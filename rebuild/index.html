@@ -1,8 +1,17 @@
 <!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>마지막 하교 · 본관</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#080e12;color:#edf5ee;font:14px system-ui;overflow:hidden}canvas,#veil{position:fixed;inset:0}#veil{background:radial-gradient(ellipse,transparent 38%,#01050885);pointer-events:none}header,aside,#hint,#dot,#pad,button{position:fixed}header,aside{top:26px;text-shadow:0 1px 6px black;letter-spacing:1px}header{left:6%}aside{right:6%;font:16px monospace}small{display:block;font:10px monospace;letter-spacing:3px;color:#bdd0c7;margin-bottom:6px}#dot{left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:white;box-shadow:0 0 3px black}#hint{bottom:6%;left:50%;transform:translateX(-50%);text-align:center;background:#07100ddd;padding:10px 16px;width:max-content;max-width:92%;line-height:1.7;transition:opacity 1s;font-size:13px}#pad,button{display:none;border-radius:50%;border:1px solid #ffffff63;background:#15242766;color:white;bottom:9%}#pad{width:112px;height:112px;left:7%}i{position:absolute;left:34px;top:34px;width:42px;height:42px;background:#ffffff55;border-radius:50%}button{right:8%;width:72px;height:72px}button.on{background:#e7f1e4;color:black}.touch #pad,.touch button{display:block}.touch #hint{bottom:calc(9% + 120px)}
+
+header,aside,#hint,#dot{pointer-events:none}
+button{width:58px;height:58px;right:5%;font:12px system-ui;padding:0;backdrop-filter:blur(3px)}
+#run{bottom:9%}#duck{right:calc(5% + 70px)}#rear{bottom:calc(9% + 70px)}
+#torch{bottom:calc(9% + 140px)}
+.touch #hint{bottom:auto;top:16%;font-size:12px}
+@media(max-height:500px){.touch #hint{top:23%}#torch{bottom:calc(9% + 70px);right:calc(5% + 70px)}}
+@media(max-width:350px){#pad{left:3%}button{right:3%}}
 </style>
 <div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
+<button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
 <script>
 const hint=document.querySelector('#hint')
 function load(n=0){
@@ -152,12 +161,12 @@ const g=grain.getContext('2d'),data=g.createImageData(512,512)
 for(let i=0;i<data.data.length;i+=4){data.data[i]=Math.random()*255;data.data[i+3]=255}
 g.putImageData(data,0,0)
 const noise=new T.CanvasTexture(grain);noise.wrapS=noise.wrapT=T.RepeatWrapping
-const pulse={value:1}
+const pulse={value:1},beam={value:0},forward={value:new T.Vector3()}
 const mat=new T.MeshBasicMaterial()
 mat.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 p,N;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\np=(instanceMatrix*vec4(position,1.)).xyz;N=normal;')
- s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse
- s.fragmentShader='uniform sampler2D aoMap2,grainMap;uniform float pulse;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse;s.uniforms.beam=beam;s.uniforms.forward=forward
+ s.fragmentShader='uniform sampler2D aoMap2,grainMap;uniform float pulse,beam;uniform vec3 forward;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
  vec2 uv=abs(N.y)>.5?p.xz:vec2(p.x+p.z,p.y);
  if(p.x< -2.2 || p.x>10.2){
  vec2 unit=uv*vec2(1.2,.81);
@@ -202,6 +211,15 @@ mat.onBeforeCompile=s=>{
  lit*=.63+.37*smoothstep(.0,.019,min(tile.x,tile.y));
  }
  if(p.y>3.13 && p.y<3.23 && diffuseColor.r>.83)lit=vec3(1.6)*blink;
+ if(beam>.001){
+ vec3 ray=p-cameraPosition;
+ float range=length(ray);
+ float cone=dot(ray/range,forward);
+ float core=smoothstep(.948,.991,cone);
+ float spill=smoothstep(.78,.98,cone);
+ float incidence=max(.08,dot(-ray/range,N));
+ lit+=vec3(1.,.94,.78)*beam*(core*2.5+spill*.36)*incidence/(1.+range*range*.055);
+ }
  outgoingLight*=lit;
  }
  #include <opaque_fragment>`)
@@ -209,43 +227,122 @@ mat.onBeforeCompile=s=>{
 const mesh=new T.InstancedMesh(cube,mat,blocks.length)
 blocks.forEach(([x,y,z,w,h,d,c],i)=>{mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c))})
 scene.add(mesh)
-const pad=document.querySelector('#pad'),run=document.querySelector('#run'),room=document.querySelector('#room'),view=gl.domElement,keys={}
+const $=id=>document.getElementById(id)
+const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
+const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-hint.textContent=touch?'왼쪽 이동 · 오른쪽 드래그로 시선 조절 · 달리기 전환':'WASD 이동　 Shift 달리기　 마우스 드래그 또는 방향키로 둘러보기'
+const help=touch?'왼쪽 이동 · 오른쪽 스와이프 · 뒤보기는 길게':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등'
+hint.innerHTML=help
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
-onkeydown=e=>keys[e.code]=true
+let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
+const active=el=>el.classList.contains('on')
+function mark(el,on){el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))}
+function toggle(el){
+ mark(el,!active(el))
+ if(el===run)mark(duck,false)
+ if(el===duck)mark(run,false)
+}
+for(const el of [run,duck,torch]){
+ el.onpointerdown=e=>{e.preventDefault();toggle(el)}
+ el.onclick=e=>{if(!e.detail)toggle(el)}
+}
+rear.onpointerdown=e=>{rear.setPointerCapture(e.pointerId);mark(rear,true)}
+rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
+onkeydown=e=>{
+ if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggle(torch)
+ if(e.code==='KeyQ'||e.code.startsWith('Arrow'))e.preventDefault()
+ keys[e.code]=true
+}
 onkeyup=e=>keys[e.code]=false
-run.onclick=()=>run.classList.toggle('on')
-pad.onpointerdown=e=>{stick=e.pointerId;pad.setPointerCapture(stick);pad.onpointermove(e)}
+pad.onpointerdown=e=>{
+ if(stick!=null)return
+ stick=e.pointerId;pad.setPointerCapture(stick);pad.onpointermove(e)
+}
 pad.onpointermove=e=>{
  if(e.pointerId!==stick)return
  const r=pad.getBoundingClientRect(),a=e.clientX-r.left-56,b=e.clientY-r.top-56,k=Math.max(42,Math.hypot(a,b))
- ax=a/k;az=b/k;pad.firstChild.style.transform='translate('+42*ax+'px,'+42*az+'px)'
+ ax=Math.abs(a)<3?0:a/k;az=Math.abs(b)<3?0:b/k;pad.firstChild.style.transform='translate('+42*ax+'px,'+42*az+'px)'
 }
-pad.onlostpointercapture=()=>{stick=null;ax=az=0;pad.firstChild.style.transform=''}
+pad.onlostpointercapture=pad.onpointercancel=()=>{stick=null;ax=az=0;pad.firstChild.style.transform=''}
 let px,py
-view.onpointerdown=e=>{look=e.pointerId;px=e.clientX;py=e.clientY;view.setPointerCapture(look)}
-view.onpointermove=e=>{if(e.pointerId===look){yaw-=(e.clientX-px)*(touch?.006:.004);pitch-=(e.clientY-py)*.004;px=e.clientX;py=e.clientY}}
-view.onlostpointercapture=()=>look=null
-onblur=()=>{for(const k in keys)keys[k]=false;pad.onlostpointercapture();look=null}
+function turn(dx,dy){
+ if(keys.KeyQ||active(rear))offset=T.MathUtils.clamp(offset-dx,-1.45,1.45)
+ else yaw-=dx
+ pitch=T.MathUtils.clamp(pitch-dy,-1.35,1.35)
+}
+function fallback(){
+ mouseFallback=true
+ hint.textContent='마우스로 둘러보기 · 화면 가장자리에서 계속 회전 · Esc 해제'
+}
+view.onpointerdown=e=>{
+ if(e.pointerType==='mouse'){
+  if(!document.pointerLockElement){
+   if(!view.requestPointerLock)return fallback()
+   try{view.requestPointerLock()?.catch(fallback)}catch{fallback()}
+  }
+  return
+ }
+ if(e.clientX<innerWidth*.46||look!=null)return
+ look=e.pointerId;px=e.clientX;py=e.clientY;view.setPointerCapture(look)
+}
+view.onpointermove=e=>{
+ if(e.pointerId!==look)return
+ turn((e.clientX-px)*3.6/Math.min(560,innerWidth),(e.clientY-py)*.005)
+ px=e.clientX;py=e.clientY
+}
+view.onlostpointercapture=view.onpointercancel=e=>{if(e.pointerId===look)look=null}
+let edge=0,firstMove=false
+document.onmousemove=e=>{
+ if(document.pointerLockElement===view||mouseFallback){
+  if(firstMove){firstMove=false;if(Math.hypot(e.movementX,e.movementY)>150)return}
+  turn(e.movementX*.0026,e.movementY*.0026)
+  edge=mouseFallback?(e.clientX<14?1:e.clientX>innerWidth-14?-1:0):0
+ }
+}
+function reset(){
+ for(const k in keys)keys[k]=false
+ pad.onlostpointercapture();look=null;edge=0;mouseFallback=false
+ for(const el of [rear,duck,run])mark(el,false)
+}
+onblur=reset
+document.onpointerlockchange=()=>{
+ mouseFallback=false;edge=0;firstMove=!!document.pointerLockElement
+ if(!document.pointerLockElement){reset();hint.innerHTML=help;hint.style.opacity=1}
+ else hint.style.opacity=0
+}
+document.addEventListener('keydown',e=>{if(e.code==='Escape'&&mouseFallback)reset()})
 function free(a,b){return b<2.65&&b> -31.6&&a> -1.55&&a<(b< -23.64?1.55:9.55)&&!walls.some(([l,r,f,g])=>a>l&&a<r&&b>f&&b<g)}
 let last=performance.now()
 const held=k=>+!!keys[k]
 function frame(now){
  const dt=Math.min(.075,(now-last)/1000);last=now
- yaw+=dt*2*(held('ArrowLeft')-held('ArrowRight'))
+ const back=keys.KeyQ||active(rear)
+ const crouch=keys.ControlLeft||keys.ControlRight||keys.KeyC||active(duck)
+ const running=!crouch&&(keys.ShiftLeft||keys.ShiftRight||active(run))
+ const ease=(v,target,k)=>v+(target-v)*(1-Math.exp(-dt*k))
+ turn(dt*2*(held('ArrowRight')-held('ArrowLeft')-edge),0)
+ if(!back)offset=ease(offset,0,20)
+ glance=ease(glance,back?Math.PI:0,19)
+ low=ease(low,crouch?1:0,13)
+ beam.value=ease(beam.value,active(torch)?1:0,22)
  pitch=T.MathUtils.clamp(pitch+dt*(held('ArrowUp')-held('ArrowDown')),-1.35,1.35)
  const a=ax+held('KeyD')-held('KeyA'),b=az+held('KeyS')-held('KeyW')
- const v=dt*(keys.ShiftLeft||keys.ShiftRight||run.classList.contains('on')?4.9:2.65)/Math.max(1,Math.hypot(a,b))
+ const v=dt*(crouch?1.32:running?4.9:2.65)/Math.max(1,Math.hypot(a,b))
  const dx=v*(a*Math.cos(yaw)+b*Math.sin(yaw)),dz=v*(b*Math.cos(yaw)-a*Math.sin(yaw))
  const ox=x,oz=z
  for(let i=0;i<5;i++){if(free(x+dx/5,z))x+=dx/5;if(free(x,z+dz/5))z+=dz/5}
- step+=Math.hypot(x-ox,z-oz)*4.1
- if(step>2)hint.style.opacity=0
+ const distance=Math.hypot(x-ox,z-oz)
+ step+=distance*(running?3.3:4.1)
+ bob=ease(bob,distance>.0001?(running?.042:crouch?.012:.024):0,12)
+ sprint=ease(sprint,running&&distance>.0001?1:0,7)
+ const fov=(cam.aspect<1?88:73)+sprint*6
+ if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
+ if(distance>0&&step>2)hint.style.opacity=0
  y=T.MathUtils.clamp((-24-z)*3.4/6,0,3.4)
- cam.position.set(x,1.59+y+.031*Math.sin(step),z)
- cam.rotation.set(pitch,yaw,0,'YXZ')
+ cam.position.set(x,1.59+y-.61*low+bob*Math.sin(step),z)
+ cam.rotation.set(pitch,yaw+glance+offset,0,'YXZ')
+ cam.getWorldDirection(forward.value)
  const label=z<=-30?'본관 3층 · 계단참':z< -24?'본관 · 계단':x>1.9?'2학년 '+(Math.floor((3-z)/9)+1)+'반':'본관 2층 · 복도'
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
