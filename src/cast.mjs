@@ -13,18 +13,23 @@ const thirdPair=[
  [[114,20,176,464],[439,13,150,470],[726,11,163,472],[1030,22,179,461],[1335,5,183,479]],
  [[122,504,170,462],[440,503,142,462],[730,504,168,461],[1039,502,168,464],[1333,491,183,475]]
 ]
+const fourthPair=[
+ [[115,16,172,468],[436,20,157,463],[724,5,172,479],[1035,24,159,459],[1333,3,192,481]],
+ [[117,501,174,467],[441,501,149,465],[726,487,172,481],[1036,506,161,462],[1330,487,205,482]]
+]
 export const pairedAtlases=[
  {path:"characters/paired-01",offset:0,rects:firstPair},
  {path:"characters/paired-02",offset:5,rects:secondPair},
- {path:"characters/paired-03",offset:10,rects:thirdPair,faces:[[123,503,130,130],[445,502,130,130],[729,503,130,130],[1035,501,134,134],[1338,490,134,134]]}
+ {path:"characters/paired-03",offset:10,rects:thirdPair,faces:[[123,503,130,130],[445,502,130,130],[729,503,130,130],[1035,501,134,134],[1338,490,134,134]]},
+ {path:"characters/paired-04",offset:15,rects:fourthPair,faces:[[130,500,133,133],[446,501,138,138],[741,487,138,138],[1049,506,133,133],[1348,487,140,140]]}
 ]
 function frameFrom(img,[x,y,w,h]){
  const frame=document.createElement('canvas')
  frame.width=w;frame.height=h
- const c=frame.getContext('2d',{willReadFrequently:true})
+ const c=frame.getContext('2d')
  c.drawImage(img,x,y,w,h,0,0,w,h)
  const shade=frame.cloneNode()
- const d=shade.getContext('2d',{willReadFrequently:true})
+ const d=shade.getContext('2d')
  d.drawImage(frame,0,0);d.globalCompositeOperation='source-in'
  d.fillStyle='#070a09';d.fillRect(0,0,w,h)
  return {frame,shade}
@@ -88,8 +93,5 @@ export function stride(ctx,look,x,y,H,light,n,panic,rush=false){
 export function installOmens(cast,atlas){
  const cells=[[27,109,320,775],[421,0,245,883],[735,80,297,803],[1073,95,313,786],[1468,56,257,827]]
  const heads=[[64,112,158,158],[469,0,150,150],[802,78,158,158],[1073,93,313,230],[1514,58,163,163]]
- cells.forEach((rect,i)=>{
-  cast[1][15+i]={...frameFrom(atlas,rect),paired:true}
-  cast[2][15+i]=frameFrom(atlas,heads[i])
- })
+ cast.omens=cells.map((rect,i)=>({...frameFrom(atlas,rect),face:frameFrom(atlas,heads[i])}))
 }

@@ -6,7 +6,7 @@ for(let seed=1;seed<=500;seed++){
  let g=start(()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296))
  const rooms=g.locations(), groups=rooms.filter(r=>g.search(r).length),empty=rooms.filter(r=>!g.search(r).length)
  assert.equal(rooms.length,20);assert.equal(groups.length,16);assert.equal(empty.length,4)
- for(const r of empty){assert(g.available(r));g.visit(r);assert(!g.available(r))}
+ for(const r of empty){assert(g.available(r));g.visit(r);if(r.endsWith('/여화장실'))for(let i=0;i<3;i++)g.inspectStall(r,i);assert(!g.available(r))}
  let allHuman=0,people=0,mimics=0
  const humanLooks=new Set(),ghostLooks=new Set()
  for(const r of groups){

@@ -16,11 +16,13 @@ export function start(random=Math.random, classroom=false){
  const rooms=new Map(),students=shuffle(Array.from({length:TOTAL},(_,i)=>'ST'+String(i+1).padStart(2,'0')))
  const zones=shuffle(school)
  let serial=0, rescued=0, missed=0, active=null, ending=null
- const assigned=new Set(),emptyVisited=new Set(),occupied=[]
+ const assigned=new Set(),emptyVisited=new Set(),occupied=[],stallLayouts=new Map(),checkedStalls=new Map()
  for(const [i,zone] of zones.entries()){
   const pool=shuffle(zone.rooms)
   for(const room of pool)rooms.set(room.id,[])
-  const group=zone.zone==='B1'?pool.find(r=>r.name==='기계실'):pool[0]
+  const restroom=pool.find(r=>r.name==='여화장실')
+  // At least one searchable women's restroom per run, with other floors randomized.
+  const group=zone.zone==='B1'?pool.find(r=>r.name==='기계실'):restroom&&!occupied.some(id=>id.endsWith('/여화장실'))?restroom:pool[0]
   const second=pool.find(r=>r.id!==group.id)
   assigned.add(group.id);assigned.add(second.id)
   occupied.push(group.id)
@@ -50,6 +52,11 @@ export function start(random=Math.random, classroom=false){
   shuffle(spots).slice(0,2).forEach((o,i)=>o.spot=i%2?'locker':'desk')
   shuffle(shades).slice(0,1).forEach(o=>o.spot='shade')
  }
+ // Stable door-to-occupant assignment: returning to the room cannot reshuffle its contents.
+ for(const id of assigned)if(id.endsWith('/여화장실')){
+  const ids=rooms.get(id).map(o=>o.id);while(ids.length<3)ids.push(null)
+  stallLayouts.set(id,shuffle(ids));checkedStalls.set(id,new Set())
+ }
  const pending=new Map()
  const rescuedLooks=[]
  function remember(){
@@ -75,8 +82,10 @@ export function start(random=Math.random, classroom=false){
  return {
   state,
   locations(){return [...assigned]},
-  available(room){return assigned.has(room)&&(!emptyVisited.has(room)||rooms.get(room).length>0)},
-  visit(room){if(!rooms.get(room)?.length)emptyVisited.add(room)},
+  available(room){return assigned.has(room)&&(stallLayouts.has(room)?checkedStalls.get(room).size<3:(!emptyVisited.has(room)||rooms.get(room).length>0))},
+  visit(room){if(!stallLayouts.has(room)&&!rooms.get(room)?.length)emptyVisited.add(room)},
+  stalls(room){return stallLayouts.get(room)?.map((id,i)=>({id,i,checked:checkedStalls.get(room).has(i)}))??[]},
+  inspectStall(room,i){const checked=checkedStalls.get(room);check(checked&&Number.isInteger(i)&&i>=0&&i<3&&!checked.has(i));checked.add(i)},
   spot(room,id){return rooms.get(room)?.find(o=>o.id===id)?.spot},
   illuminate(room,id){
    const list=rooms.get(room),i=list?.findIndex(o=>o.id===id)
@@ -131,7 +140,7 @@ export function start(random=Math.random, classroom=false){
   },
   close(){
    check(active)
-   if(!classroom&&!active.student&&active.room&&active.progress>=active.turn){
+   if(!classroom&&!active.ambush&&!active.student&&active.room&&!stallLayouts.has(active.room)&&active.progress>=active.turn){
     const student=rooms.get(active.room).find(o=>o.student)
     if(student)pending.set(active.room,student.id)
    }
@@ -140,13 +149,8 @@ export function start(random=Math.random, classroom=false){
   hasPresence(room){return pending.has(room)},
   reopen(room){
    check(!active&&pending.has(room))
-   const id=pending.get(room)
-   pending.delete(room)
-   if(random()<.5){
-    // The ambush never consumes a real occupant.
-    active={room,student:null,turn:0,progress:0}
-    return {event:'ambush'}
-   }
+   const id=pending.get(room);pending.delete(room)
+   if(random()<.5){active={room,student:null,turn:0,progress:0,ambush:true};return {event:'ambush'}}
    return {event:'student',id}
   },
   exit(){check(state().canExit);ending='exit';return state()}

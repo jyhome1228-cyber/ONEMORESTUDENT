@@ -56,7 +56,7 @@ export function intrusionFace(cast,id){
 export function drawIntrusion(faceCtx,handsCtx,face,limbs,s,w,h,gap,reduced=false){
  const p=s.profile,t=s.elapsed,edgeL=w*(1-gap)/2,edgeR=w-edgeL,unit=Math.min(w,h)
  const motion=reduced?0:Math.sin(t*.009),entry=clamp(t/210),hidden=p.kind==='ambush'&&t>430&&t<760
- const reach=clamp((t-(p.kind==='peek'?270:0))/180),size=Math.min(w*.65,h*.48)
+ const reach=clamp((t-(p.kind==='peek'?270:0))/180),size=Math.min(w*.46,h*.32)
  for(const c of [faceCtx,handsCtx])c.clearRect(0,0,w,h)
  if(hidden)return
  // A shadow and a face actually behind the two door leaves, never over the panel.

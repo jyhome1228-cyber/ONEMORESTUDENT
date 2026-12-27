@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>SVG 타이틀 PC·모바일 검수</title><style>body{background:#151515;color:white;font:16px sans-serif;margin:12px}h1{font-size:20px}section{display:flex;gap:16px}article{width:768px}iframe{border:0;transform-origin:top left;width:1280px;height:720px;transform:scale(.6)}article.mobile{width:312px}article.mobile iframe{width:390px;height:844px;transform:scale(.8)}p{min-height:42px}button{padding:10px}</style><h1>SVG 로고 · 시작 화면 모션 검증</h1><button id="verify">게임 시작 → 학교 지도 검증</button><section><article><p id="pc">준비 중</p><iframe id="desktop" src="../index.html"></iframe></article><article class="mobile"><p id="mob">준비 중</p><iframe id="phone" src="../index.html"></iframe></article></section><script type="module">
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));async function until(fn,name,ms=30000){const end=performance.now()+ms;while(performance.now()<end){if(fn())return;await sleep(45)}throw Error(name)}
+let go=false;document.getElementById('verify').onclick=()=>go=true
+async function test(frame,status,width){
+ const out=t=>document.querySelector(status).textContent=t
+ try{
+ await until(()=>frame.contentDocument?.querySelector('#enter:is(:enabled)'),'assets')
+ const d=frame.contentDocument,w=frame.contentWindow,q=s=>d.querySelector(s)
+ if(w.innerWidth!==width)throw Error('viewport')
+ await until(()=>q('#splash').hidden,'splash');q('#skip').click()
+ await until(()=>!q('#cover').hidden,'title')
+ if(q('video')||q('#startCinematic'))throw Error('video remains')
+ const logo=q('#titleSlot .logo-art'),lines=[...d.querySelectorAll('.title-line')];if(!w.getComputedStyle(logo).backgroundImage.includes('logo-title.svg')||lines.length!==4)throw Error('SVG or lines')
+ if(!w.matchMedia('(prefers-reduced-motion: reduce)').matches&&!w.getComputedStyle(q('#titleSlot')).animationName.includes('title-logo-in'))throw Error('missing logo motion')
+ await until(()=>lines.every(l=>Number(w.getComputedStyle(l).opacity)>=.95),'line not visible',15000)
+ const r=q('#enter').getBoundingClientRect();if(r.left<0||r.right>w.innerWidth||r.bottom>w.innerHeight||q('#cover').scrollHeight>q('#cover').clientHeight+2)throw Error('start out of viewport')
+ out('PASS '+width+'px · SVG 로고 / 네 문장 등장 / 영상 없음')
+ await until(()=>go,'start',180000)
+ if(q('#startAudio').getAttribute('aria-pressed')==='true')q('#startAudio').click()
+ q('#enter').click()
+ if(!w.matchMedia('(prefers-reduced-motion: reduce)').matches&&q('#cover').dataset.departing!=='true')throw Error('transition missing')
+ await until(()=>q('#board').dataset.view==='plan'&&!q('#board').hidden,'school map')
+ if(!q('#cover').hidden||q('video'))throw Error('title not dismissed')
+ out('PASS '+width+'px · SVG 타이틀 / 자연스러운 퇴장 / 학교 지도 진입')
+ }catch(e){out('FAIL: '+e.message)}
+}
+test(document.querySelector('#desktop'),'#pc',1280);test(document.querySelector('#phone'),'#mob',390)
+</script></html>

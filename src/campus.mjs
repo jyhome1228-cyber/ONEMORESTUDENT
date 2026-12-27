@@ -1,6 +1,6 @@
 import {rules} from './floor-rules.mjs'
-import {passage} from "./passage.mjs?v=20261227-grapple1"
-import {fx} from './sound.mjs?v=20261227-grapple1'
+import {passage} from "./passage.mjs?v=20261227-phase24"
+import {fx} from './sound.mjs?v=20261227-phase24'
 const zones=[['B1','1F','2F','3F','4F','5F','ROOF'],['A1F','A2F','A3F']]
 const $=id=>document.getElementById(id)
 export const floorName=z=>z==='ROOF'?'옥상':z==='B1'?'지하 1층':z.replace('A','').replace('F','층')
@@ -13,7 +13,7 @@ export function campus(board,cast,places,count,enter){
   if(locked)return
   haunting.clear()
   board.dataset.view='plan'
-  $('location').textContent='학교 배치도'
+  $('location').textContent='학교 밖 · 배치도'
   $('rooms').replaceChildren()
   for(const i of [0,1]){
    const n=zones[i].reduce((s,z)=>s+left(z),0)
@@ -104,6 +104,18 @@ export function campus(board,cast,places,count,enter){
   }while(index!==to)
   hall()
  }
- $('planBack').onclick=plan
- return {plan,hall}
+ async function outside(){
+  if(locked)return
+  locked=true;haunting.clear();board.dataset.view='travel'
+  $('location').textContent='학교 밖으로 이동 중'
+  $('arrivalFloor').textContent='정문으로'
+  $('arrivalCue').textContent='수색을 계속할 수 있습니다.'
+  const bg=$('travel');bg.className='outside'
+  fx('step',-.3)
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  await bg.animate(reduced?[{opacity:1},{opacity:1}]:[{opacity:.2,transform:'scale(1.1)'},{opacity:1,transform:'scale(1.01)'}],{duration:reduced?100:1100,easing:'ease-in-out'}).finished
+  locked=false;plan()
+ }
+ $('planBack').onclick=outside
+ return {plan,hall,outside}
 }

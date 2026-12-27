@@ -1,9 +1,9 @@
-import {fx} from './sound.mjs?v=20261227-grapple1'
-import {figure,contact} from './cast.mjs?v=23'
+import {fx} from './sound.mjs?v=20261227-phase24'
+import {figure,contact} from './cast.mjs?v=20261227-phase24'
 import {resetAim,shining} from './torch.mjs'
 
 export function passage(board,cast){
- const layer=document.getElementById('presence'),ctx=layer.getContext('2d',{willReadFrequently:true})
+ const layer=document.getElementById('presence'),ctx=layer.getContext('2d')
  let raf,lastKind='',timers=[]
  function clear(){
   cancelAnimationFrame(raf)
@@ -35,7 +35,7 @@ export function passage(board,cast){
   lastKind=kind
   // A stairwell uses footsteps, not a free-floating miniature cutout.
   if(stair){timers.push(setTimeout(()=>{if(!board.hidden&&!document.hidden)fx('step',.42)},780));return true}
-  const ghost=cast[1][annex?15+Math.floor(Math.random()*5):Math.floor(Math.random()*cast[1].length)]
+  const ghost=annex&&cast.omens?.length?cast.omens[Math.floor(Math.random()*cast.omens.length)]:cast[1][Math.floor(Math.random()*20)]
   const side=Math.random()<.5?-1:1
   let cue=-1,start=performance.now(),last=start,exposure=0,dispelled=0
   const duration=stair?1540:7900+Math.random()*2300
@@ -54,7 +54,7 @@ export function passage(board,cast){
    if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
    ctx.clearRect(0,0,w,h)
    if(t<.10){raf=requestAnimationFrame(frame);return}
-   const H=annex?Math.min(h*.39,w*.62):Math.min(h*.24,w*.35)
+   const H=annex?Math.min(h*.28,w*.38):Math.min(h*.24,w*.35)
    const x=w*.5+side*(annex?H*.15:w*.035)
    const y=h*.67
    const fade=Math.min(1,(t-.1)*10,(1-t)*7)

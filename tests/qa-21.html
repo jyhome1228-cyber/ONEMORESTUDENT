@@ -8,16 +8,16 @@ try{
  const atlases=await Promise.all(pairedAtlases.map(x=>load(x.path))),cast=castSheets(legacy,atlases),fallback=castSheets(legacy,[atlases[0],atlases[1],null])
  const sig=new Set()
  for(let row=0;row<2;row++)for(let i=0;i<20;i++){
-  if(!!cast[row][i].paired!==(i<15)||!!fallback[row][i].paired!==(i<10))throw Error('pair/fallback mismatch')
-  if(i>=15)continue
+  if(!!cast[row][i].paired!==(i<20)||!!fallback[row][i].paired!==(i<10))throw Error('pair/fallback mismatch')
+  
   const f=cast[row][i].frame,[x,y,w,h]=pairedAtlases[Math.floor(i/5)].rects[row][i%5],im=atlases[Math.floor(i/5)]
   if(x<0||y<0||x+w>im.naturalWidth||y+h>im.naturalHeight||f.width!==w||f.height!==h)throw Error('crop bounds')
   const pix=f.getContext('2d').getImageData(0,0,w,h).data;let fill=0;for(let j=3;j<pix.length;j+=4)if(pix[j]>127)fill++
   if(fill/(w*h)<.20||fill/(w*h)>.95)throw Error('alpha')
   sig.add(f.toDataURL())
  }
- if(sig.size!==30||cast[2].length!==15||!cast[2][14])throw Error('duplicates/closeup')
- document.querySelector('#atlas').textContent='PASS: 15쌍 / 30개 전신 크롭, 고유 이미지, 투명도, 기존 이미지 대체 로딩, 변신 얼굴 15종'
+ if(sig.size!==40||cast[2].length!==20||!cast[2][19])throw Error('duplicates/closeup')
+ document.querySelector('#atlas').textContent='PASS: 20쌍 / 40개 전신 크롭, 고유 이미지, 투명도, 기존 이미지 대체 로딩, 변신 얼굴 20종'
 }catch(e){document.querySelector('#atlas').textContent='FAIL: '+e.message}
 async function test(frame,status,width){
  const report=t=>document.querySelector(status).textContent=t;

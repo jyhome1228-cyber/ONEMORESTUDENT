@@ -19,7 +19,7 @@ async function test(frame,status,width){
   const room=n=>[...d.querySelectorAll('#rooms button')].find(b=>b.textContent.includes(n))
   if(w.innerWidth!==width)throw Error('viewport')
   await until(()=>q('#splash').hidden,'splash')
-  click('#skip');click('#startAudio');q('#enter').addEventListener('click',()=>{w.Math.random=()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296)},{capture:true,once:true});click('#enter');if(!q('#startCinematic').hidden)click('#introSkip');await until(()=>q('#board').dataset.view==='plan','map');click('#wing0')
+  click('#skip');click('#startAudio');q('#enter').addEventListener('click',()=>{w.Math.random=()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296)},{capture:true,once:true});click('#enter');await until(()=>q('#board').dataset.view==='plan','map');click('#wing0')
   await until(()=>q('#board').dataset.view==='hall','hall')
   room('101호').click();click('#open');await until(()=>phase()==='idle','classroom idle')
   await until(()=>[...d.querySelectorAll('.target')].every(t=>t.style.left),'calibrated handles')

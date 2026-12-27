@@ -1,36 +1,21 @@
 import assert from 'node:assert/strict'
 import {start} from '../src/rescue.mjs'
-
-for(const roll of [.49999,.5]){
- let value=.01
- const game=start(()=>value)
- let found=false
- for(const room of game.locations()){
-  for(const id of game.search(room)){
-   game.call(room,id,false,.4)
-   if(game.advance(.4).event!=='reveal'){game.advance(1);continue}
-   game.close()
-   if(!game.hasPresence(room))continue
-   const before=game.state().rescued
-   const remaining=game.search(room)
-   value=roll
-   if(roll<.5){
-    assert.equal(game.reopen(room).event,'ambush')
-    assert.equal(game.close().event,'blocked')
-    assert.deepEqual(game.search(room),remaining)
-    assert(game.hasPresence(room))
-    value=.5
-   }
-   const result=game.reopen(room)
-   assert.equal(result.event,'student')
-   assert(!game.hasPresence(room))
-   game.call(room,result.id)
-   assert.equal(game.advance(1).event,'rescued')
-   assert.equal(game.state().rescued,before+1)
-   found=true
-   break
+let ambush=0,student=0
+for(let seed=1;seed<=300;seed++){
+ let x=seed,g=start(()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296))
+ for(let room of g.locations().filter(r=>!r.endsWith('/여화장실'))){
+  let found=false
+  for(let id of g.search(room)){
+   g.call(room,id,false,.01)
+   if(g.advance(.01).event==='reveal'){g.close();if(g.hasPresence(room)){found=true;break}}
+   else g.advance(1)
   }
-  if(found)break
+  if(!found)continue
+  const remaining=g.search(room),before=g.state()
+  const r=g.reopen(room)
+  if(r.event==='ambush'){ambush++;g.close();assert.deepEqual(g.search(room),remaining);assert(!g.hasPresence(room))}
+  else{student++;assert(remaining.includes(r.id));g.call(room,r.id);assert.equal(g.advance(1).event,'rescued')}
+  assert.equal(g.state().missed,before.missed);break
  }
- assert(found)
 }
+assert(ambush&&student);console.log('PASS reopen: ambush',ambush,'student',student)

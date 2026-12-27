@@ -1,8 +1,8 @@
 {
-  "version": "0.22.0",
-  "phase": 22,
+  "version": "0.24.0",
+  "phase": 24,
   "title": "ONE MORE STUDENT — 마지막 출석",
-  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10. Runtime paired sprites now cover identities 01–15; B1 and 4F use independent full-resolution corridor plates rather than the 3x3 atlas. Phase 22: scene-specific grounded coordinates in src/placement.mjs; all women's restrooms use a dedicated interactive stall plate.",
+  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10. Runtime paired sprites now cover identities 01–15; B1 and 4F use independent full-resolution corridor plates rather than the 3x3 atlas. Phase 22: scene-specific grounded coordinates in src/placement.mjs; all women's restrooms use a dedicated interactive stall plate. Phase 23: SVG title, no video. Phase 24: persistent restroom inspection and all 20 paired identities. Retained concurrent sharper room/corridor art and five independent apparition designs. Special omens are separate from paired student transformations. Door grapples preserve paired identity, scaled physical face behind panels and independent limb atlas.",
   "target": {
     "backgrounds": 36,
     "normalStudents": 20,
@@ -14,12 +14,13 @@
     "normalStudents": 20,
     "ghostDesigns": 20,
     "ghostStages": 4,
-    "imageFiles": 37,
+    "imageFiles": 45,
     "flashFaces": 10,
     "hallways": 10,
     "hidingPlaces": 2,
-    "redesignedPairs": 15,
-    "highResolutionHallways": 2
+    "redesignedPairs": 20,
+    "highResolutionHallways": 2,
+    "specialApparitions": 5
   },
   "scenes": [
     {
@@ -807,6 +808,70 @@
       "height": 941,
       "bytes": 163150,
       "alpha": false
+    },
+    {
+      "path": "assets/characters/paired-04.webp",
+      "sha": "0f4e7f235f61803f89369a63195e035c51861488",
+      "width": 1620,
+      "height": 971,
+      "bytes": 185740,
+      "alpha": true
+    },
+    {
+      "path": "assets/brand/logo-title.svg",
+      "sha": "34023f483f2ed6b7519fa0862c3616fa51870da9",
+      "width": 439.58,
+      "height": 183.16,
+      "bytes": 30947,
+      "alpha": true
+    },
+    {
+      "path": "assets/backgrounds/art-room.webp",
+      "sha": "f972d6628ea4652feda342dd3611bd0c60240e6e",
+      "width": 1672,
+      "height": 941,
+      "bytes": 335964,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/east.webp",
+      "sha": "a56b5cac83cc805eff32cf3e6a8e971af2e24da1",
+      "width": 1672,
+      "height": 941,
+      "bytes": 414724,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/hall-annex.webp",
+      "sha": "ef6752176fe2bd9cba7955db9bf658c8804a6b52",
+      "width": 1672,
+      "height": 941,
+      "bytes": 415706,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/west.webp",
+      "sha": "baa53e42e4f576c4ad1563c4dbdf677163d71ca4",
+      "width": 1672,
+      "height": 941,
+      "bytes": 423412,
+      "alpha": false
+    },
+    {
+      "path": "assets/characters/omens.webp",
+      "sha": "aeb9e97bbfb1a5d9a44e771079e6ae587a72ef47",
+      "width": 1774,
+      "height": 887,
+      "bytes": 186002,
+      "alpha": true
+    },
+    {
+      "path": "assets/characters/grapple-arms.webp",
+      "sha": "2d545e398fe0af4a1997dde0f957b67d4a443d36",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 188792,
+      "alpha": true
     }
   ],
   "pairedAtlases": [
@@ -821,6 +886,10 @@
     {
       "identities": "ST11–ST15 / M11–M15",
       "path": "assets/characters/paired-03.webp"
+    },
+    {
+      "identities": "ST16–ST20 / M16–M20",
+      "path": "assets/characters/paired-04.webp"
     }
   ]
 }

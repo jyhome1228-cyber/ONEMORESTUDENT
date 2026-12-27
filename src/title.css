@@ -1,0 +1,52 @@
+/* Menu animation uses the supplied logo SVG, not a video or a replacement logo. */
+#cover{outline:none}
+#cover .story{position:relative;z-index:1}
+#cover #titleSlot .logo-art{background:url(../assets/brand/logo-title.svg) center/contain no-repeat;filter:none;mix-blend-mode:normal}
+#cover .title-line{display:block}
+#cover .premise .title-warning{display:block;width:fit-content;margin-top:.65em}
+#cover .entry button{transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s}
+#cover .entry button:enabled:active{transform:translateY(2px)}
+#cover #enter:enabled:focus-visible,#cover #startAudio:focus-visible{outline:2px solid #dec8b3;outline-offset:4px}
+.title-weather,.title-curtain{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.title-weather{z-index:0;opacity:.55;mask-image:linear-gradient(90deg,transparent 12%,#0002 45%,#000 86%)}
+.title-weather::before,.title-weather::after{content:'';position:absolute;inset:-45px 0;background-repeat:repeat;opacity:.32}
+.title-weather::before{background-image:linear-gradient(165deg,transparent 0 44%,#9ab9bb70 48%,transparent 52% 100%),linear-gradient(165deg,transparent 0 50%,#a6bebe38 53%,transparent 56% 100%);background-size:101px 127px,157px 173px}
+.title-weather::after{background-image:linear-gradient(165deg,transparent 0 68%,#b5d4d343 72%,transparent 76%);background-size:79px 103px}
+.title-curtain{z-index:5;background:#020303;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ #cover:not([hidden])::before{animation:title-gate-breath 15s ease-in-out infinite alternate}
+ #cover:not([hidden]) .title-weather::before{animation:title-rain 2.1s linear infinite}
+ #cover:not([hidden]) .title-weather::after{animation:title-rain-far 3.4s linear infinite}
+ #cover:not([hidden]) #titleSlot{animation:title-logo-in 1.05s cubic-bezier(.18,.63,.22,1) both}
+ #cover:not([hidden]) .title-line{animation:title-copy-in .68s ease-out both}
+ #cover .title-line:nth-child(1){animation-delay:.48s}
+ #cover .title-line:nth-child(2){animation-delay:.80s}
+ #cover .title-line:nth-child(3){animation-delay:1.12s}
+ #cover .title-line:nth-child(4){animation-delay:1.46s;animation-name:title-warning-in}
+ #cover:not([hidden]) .entry{animation:title-copy-in .6s 1.70s both}
+ #cover:not([hidden]) #note{animation:title-copy-in .5s 1.87s both}
+ /* Keyboard focus reveals the controls immediately; no timed input gate. */
+ #cover:has(.entry :focus-visible) :is(#titleSlot,.title-line,.entry,#note){animation:none!important}
+ #cover[data-departing=true] .story{animation:title-depart-copy .72s ease-in both}
+ #cover[data-departing=true]::before{animation:title-depart-gate .92s cubic-bezier(.3,.1,.5,1) both}
+ #cover[data-departing=true] .title-curtain{animation:title-curtain-in .92s ease-in both}
+ #board[data-view=plan][data-title-arrival=true]::after{content:'';position:absolute;inset:0;background:#020303;z-index:9;pointer-events:none;animation:title-map-in .68s ease-out both}
+ @keyframes title-gate-breath{0%{filter:brightness(.87)}38%{filter:brightness(.99)}44%{filter:brightness(.89)}100%{filter:brightness(.98)}}
+ @keyframes title-logo-in{0%{opacity:0;transform:translateY(7px) scale(.988);filter:blur(5px)}48%{opacity:.88;filter:blur(.7px)}100%{opacity:1;transform:none;filter:none}}
+ @keyframes title-copy-in{from{opacity:0;transform:translateY(9px);filter:blur(1.5px)}to{opacity:1;transform:none;filter:none}}
+ @keyframes title-warning-in{0%{opacity:0;transform:translateY(7px);color:#bc7a70;text-shadow:0 0 15px #651b15}100%{opacity:1;transform:none;color:#fff;text-shadow:0 1px 6px #000}}
+ @keyframes title-rain{from{background-position:0 0,0 0}to{background-position:-101px 254px,-157px 346px}}
+ @keyframes title-rain-far{from{background-position:0 0}to{background-position:-79px 206px}}
+ @keyframes title-depart-copy{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-7px);filter:blur(4px)}}
+ @keyframes title-depart-gate{from{filter:brightness(1)}to{filter:brightness(.4)}}
+ @keyframes title-curtain-in{0%,15%{opacity:0}100%{opacity:1}}
+ @keyframes title-map-in{from{opacity:1}to{opacity:0}}
+}
+@media(max-width:680px) and (orientation:portrait){
+ .title-weather{mask-image:linear-gradient(180deg,#000 0,transparent 67%);opacity:.44}
+ #cover .premise .title-warning{margin-top:.5em}
+}
+@media(max-height:500px){#cover .premise .title-warning{margin-top:.22em}}
+@media(prefers-reduced-motion:reduce){.title-weather{display:none}}
+
+#cover{overflow-x:hidden}

@@ -89,6 +89,10 @@ main.lit[data-phase=idle]:before,main.lit #board[data-view=hall]:after{backgroun
 #board[data-view=hall][data-tile="0"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hall-b1-hd.webp);background-size:100% 100%,cover;background-position:center,center}
 #board[data-view=hall][data-tile="3"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hall-4f-hd.webp);background-size:100% 100%,cover;background-position:center,center}
 
+/* Returning outside is a safe pause, not the end of the rescue session. */
+#travel.outside{background-image:linear-gradient(0deg,#070a09e3,transparent 75%),url(../assets/backgrounds/gate.webp);background-size:cover;background-position:center}
+#hallNav #planBack{font-size:15px;white-space:normal;line-height:1.25}
+
 /* Preserve the camera aspect ratio when cropping independent hallway plates. */
 #board[data-view=hall][data-tile="1"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/west.webp);background-size:100% 100%,max(203vw,361vh) max(114.19vw,203vh);background-position:center,1% 1%}
 #board[data-view=hall][data-tile="2"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/west.webp);background-size:100% 100%,max(203vw,361vh) max(114.19vw,203vh);background-position:center,99% 1%}

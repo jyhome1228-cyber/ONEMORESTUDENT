@@ -26,7 +26,7 @@ def check(case):
         def view(name):
             t.wait_for_selector(f'#board[data-view="{name}"]')
         t.wait_for_selector('#splash',state='hidden');go('#skip')
-        go('#enter');go('#introSkip');go('#mapAudio');go('#wing0');view('hall')
+        go('#enter');view('plan');go('#mapAudio');go('#wing0');view('hall')
         def check_scene(kind,delay):
             t.wait_for_selector('#board[data-scare="'+kind+'"]')
             t.wait_for_timeout(delay)
