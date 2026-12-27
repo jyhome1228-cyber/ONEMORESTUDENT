@@ -95,3 +95,27 @@ export function installOmens(cast,atlas){
  const heads=[[64,112,158,158],[469,0,150,150],[802,78,158,158],[1073,93,313,230],[1514,58,163,163]]
  cast.omens=cells.map((rect,i)=>({...frameFrom(atlas,rect),face:frameFrom(atlas,heads[i])}))
 }
+
+// Head crops are independent of body bounds for bent necks and suspended masks.
+const nightmareCells=[
+ [[46,94,258,782],[395,111,261,765],[745,3,270,874],[1107,97,266,780],[1462,138,260,739]],
+ [[37,66,278,806],[386,87,288,782],[750,66,262,807],[1080,0,305,870],[1410,0,338,871]],
+ [[45,27,271,850],[398,75,266,802],[737,11,274,866],[1104,91,269,786],[1459,100,280,776]],
+ [[48,24,283,850],[402,34,283,839],[756,20,277,855],[1096,44,296,829],[1451,7,279,868]]
+]
+const heads=[
+ [[58,80,170],[445,100,165],[797,0,164],[1155,87,165],[1515,195,160]],
+ [[100,55,160],[440,75,174],[785,48,190],[1126,22,204],[1484,42,190]],
+ [[45,23,165],[445,65,166],[800,6,166],[1128,80,175],[1516,87,180]],
+ [[100,27,175],[455,28,170],[808,11,170],[1150,28,172],[1510,0,155]]
+]
+export function installNightmares(cast,sheets){
+ sheets.forEach((img,k)=>{
+  if(!img?.naturalWidth)return
+  nightmareCells[k].forEach((rect,i)=>{
+   const id=k*5+i,[x,y,size]=heads[k][i]
+   cast[1][id]={...frameFrom(img,rect),paired:true}
+   cast[2][id]=frameFrom(img,[x,y,size,size])
+  })
+ })
+}

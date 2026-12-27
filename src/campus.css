@@ -94,12 +94,12 @@ main.lit[data-phase=idle]:before,main.lit #board[data-view=hall]:after{backgroun
 #hallNav #planBack{font-size:15px;white-space:normal;line-height:1.25}
 
 /* Preserve the camera aspect ratio when cropping independent hallway plates. */
-#board[data-view=hall][data-tile="1"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/west.webp);background-size:100% 100%,max(203vw,361vh) max(114.19vw,203vh);background-position:center,1% 1%}
-#board[data-view=hall][data-tile="2"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/west.webp);background-size:100% 100%,max(203vw,361vh) max(114.19vw,203vh);background-position:center,99% 1%}
-#board[data-view=hall][data-tile="4"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/west.webp);background-size:100% 100%,max(203vw,361vh) max(114.19vw,203vh);background-position:center,1% 99%}
-#board[data-view=hall][data-tile="5"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/west.webp);background-size:100% 100%,max(203vw,361vh) max(114.19vw,203vh);background-position:center,99% 99%}
-#board[data-view=hall][data-tile="7"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/east.webp);background-size:100% 100%,max(203vw,361vh) max(114.19vw,203vh);background-position:center,1% 1%}
-#board[data-view=hall][data-tile="8"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/east.webp);background-size:100% 100%,max(203vw,361vh) max(114.19vw,203vh);background-position:center,99% 1%}
+#board[data-view=hall][data-tile="1"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hd/h1.webp);background-size:100% 100%,cover;background-position:center}
+#board[data-view=hall][data-tile="2"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hd/h2.webp);background-size:100% 100%,cover;background-position:center}
+#board[data-view=hall][data-tile="4"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hd/h4.webp);background-size:100% 100%,cover;background-position:center}
+#board[data-view=hall][data-tile="5"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hd/h5.webp);background-size:100% 100%,cover;background-position:center}
+#board[data-view=hall][data-tile="7"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hd/h7.webp);background-size:100% 100%,cover;background-position:center}
+#board[data-view=hall][data-tile="8"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hd/h8.webp);background-size:100% 100%,cover;background-position:center}
 #board[data-view=hall][data-tile="6"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hall-annex.webp);background-size:100% 100%,cover;background-position:center,center}
 @media (orientation:portrait){
  #board[data-tile="6"][data-view=hall] #rooms{top:24%;align-items:flex-start}
@@ -107,3 +107,6 @@ main.lit[data-phase=idle]:before,main.lit #board[data-view=hall]:after{backgroun
  #board[data-tile="6"] #rooms button span{display:none}
 }
 @media (orientation:portrait){main[data-phase=map]:has(#board[data-tile="6"]) #torch{top:14%}}
+@media (orientation:portrait){
+ main[data-phase=idle] #torch{top:max(102px,13%);bottom:auto}
+}

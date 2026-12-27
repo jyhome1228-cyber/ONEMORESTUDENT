@@ -1,3 +1,4 @@
+import {charge,chooseCharge} from './charge.mjs'
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
@@ -5,7 +6,7 @@ import {inspect} from './discovery.mjs?v=20261227-phase24'
 import {campus} from './campus.mjs?v=20261227-phase24'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
-import {installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=20261227-phase24'
+import {installNightmares,installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=24hd'
 let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
 function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
@@ -20,7 +21,7 @@ let room='2F/201',list=[]
 import {fx,setEnabled,plead,hush} from './sound.mjs?v=20261227-phase24'
 import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
-import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=20261227-phase24'
+import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=24hd'
 import {frames} from './frames.mjs'
 import {createStruggle,setHeld,stepStruggle,doorGap,loadLimbs,intrusionFace,drawIntrusion} from './grapple.mjs?v=20261227-phase24'
 const openDoor=$('#open')
@@ -65,6 +66,18 @@ function idle(){
 const plateCanvas=document.createElement('canvas')
 canvas.before(plateCanvas)
 let dirty=true,mechanical=null,artRoom=null,omenDeck=[]
+// One full frame per location. Retain the original sheet while it decodes.
+let roomPhoto=null
+function requestPhoto(){
+ roomPhoto=null
+ if(!scene||isStall(room)||room==='B1/기계실'||(scene[0]===1&&scene[1]===3))return
+ const target=room,img=new Image()
+ img.src='./assets/backgrounds/hd/r'+scene[0]+scene[1]+'.webp'
+ img.decode().then(()=>{
+  if(room!==target)return
+  roomPhoto=img;dirty=true;idlePainted=false
+ }).catch(()=>{}) // Keep the bundled fallback if the network drops.
+}
 function resize(){
  dirty=true
  idlePainted=false
@@ -167,7 +180,7 @@ function reset(){
 
  result.hidden=true;door.className='';actor=null;close.disabled=true
  flash=null;watchExposure=0;watchFade=0;flashAt=Math.random()<.35?1400+Math.random()*2200:Infinity
- scene=plate(room);opened=new Set();main.dataset.roomType=isStall(room)?'stall':room==='B1/기계실'?'mechanical':'standard';hauntRoom(room);resize()
+ scene=plate(room);requestPhoto();opened=new Set();main.dataset.roomType=isStall(room)?'stall':room==='B1/기계실'?'mechanical':'standard';hauntRoom(room);resize()
  const ids=game.search(room),stalls=isStall(room)
  slots=roomSlots(room,ids.length)
  const choices=stalls?game.stalls(room):ids.map((id,i)=>({id,i,checked:false}))
@@ -272,6 +285,7 @@ function pressDoor(source){
  if(mode==='grapple'&&struggle){holdSource=source;setHeld(struggle,true);fx('grip',struggle.profile.side*.6);return}
  if(!['walk','freeze','blackout','vanish','rush'].includes(mode))return
  if(!actor?.revealed){fx('shut');finish(game.close());return}
+ ctx.clearRect(0,0,w,h)
  hush();holdSource=source;struggle=createStruggle(ghost);face=actor.special?.face?.frame??intrusionFace(cast,ghost)
  lastCue=0;lastPercent=-1;gf.hidden=gh.hidden=gs.hidden=false
  main.dataset.intrusion=struggle.profile.kind
@@ -337,8 +351,8 @@ function crawlPose(col,x,y,H){
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function rush(){
- actor.duration=practice?1360:1120+Math.random()*420
- actor.burst=Math.random()<.5
+ Object.assign(actor,practice?{style:'straight',duration:1360}:chooseCharge())
+ actor.finalStep=false
  set('rush');main.dataset.attack=actor.pattern;fx('rush')
  msg.textContent='문 닫기를 길게 누르세요!'
 }
@@ -423,6 +437,8 @@ function frame(now){
   bg.drawImage(bathroom,x0,y0,bw,bh)
  }else if(scene?.[0]===1&&scene[1]===3&&artRoom?.naturalWidth){
   bg.drawImage(artRoom,x0,y0,bw,bh)
+ }else if(roomPhoto){
+  bg.drawImage(roomPhoto,x0,y0,bw,bh)
  }else if(scene){
   const [sheet,cell,mirror,tint]=scene,img=images[1+sheet],a=img.width/2,b=img.height/2
   bg.save()
@@ -432,7 +448,7 @@ function frame(now){
   bg.restore()
  }else bg.drawImage(images[0],x0,y0,bw,bh)
 
-  if(scene&&!isStall(room))roomDetail(bg)
+  if(scene&&!roomPhoto&&!isStall(room))roomDetail(bg)
   dirty=false
  }
 
@@ -468,7 +484,7 @@ function frame(now){
    continue
   }
   contact(ctx,x,y,H)
-  figure(ctx,cast[0][t.look],x,y,H,.18)
+  figure(ctx,cast[0][t.look],x,y,H,.36)
   Object.assign(t.el.style,{left:x+'px',top:y-H*.50+'px',width:Math.max(44,H*.27)+'px',height:Math.max(44,H*.45)+'px',zIndex:2,transform:'translate(-50%,-50%)'})
  }
  if(anomaly)ambient(0,canvas,mode,()=>{})
@@ -530,7 +546,11 @@ function frame(now){
   }
   if(mode==='rush'){
    const q=Math.min(1,time/actor.duration)
-   const d=actor.burst?1-(1-q)**2:actor.stall?q:motion(actor,q).depth
+   const d=charge(actor.style,q)
+   if(!actor.finalStep&&q>=(actor.style==='hesitate'?.49:.69)){
+    actor.finalStep=true
+    fx(actor.style==='hook'?'scrape':'grappleBreath',actor.side*.55)
+   }
    p=actor.turn+(1-actor.turn)*d*Math.abs(d)
    if(q===1)finish(game.advance(1))
   }
@@ -538,16 +558,18 @@ function frame(now){
    const fast=mode==='rush',crawl=fast&&!actor.stall&&actor.pattern==='crawl'
    const q=fast?Math.min(1,time/actor.duration):0
    const {depth,dx}=motion(actor,q)
-   const pace=Math.max(0,depth)
+   const pace=fast?charge(actor.style,q):Math.max(0,depth)
    const n=fast?4*pace+6*pace*pace:mode==='freeze'?0:approachCadence(actor.clock??0,actor.panic)
    if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
    if(mode==='walk')p=approachDepth(p)
-   // Continuous perspective: no jump to camera, no enormous off-floor scaling.
+   // As the feet leave the viewport the head stays inside it.
    const [px,py,ph]=walkPose(room,slots[actor.i],p)
-   const H=bh*ph
-   const lateral=fast?Math.max(-.027,Math.min(.027,dx))*bw*Math.sin(Math.PI*q):0
+   const reach=fast&&!calm.matches?Math.min(h,w*1.6)*Math.max(0,(pace-.42)/.58)**2:0
+   const H=bh*ph+reach*(crawl?.7:1.54)
+   const arc=actor.style==='hook'?actor.side*.14*Math.sin(Math.PI*q)**2:0
+   const lateral=fast&&!calm.matches?Math.min(w,bw)*(arc+Math.max(-.035,Math.min(.035,dx))*Math.sin(Math.PI*q)):0
    const x=x0+bw*px+lateral+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.012:.006)*Math.min(1,n)
-   const y=y0+bh*py
+   const y=y0+bh*py+reach*(crawl?.1:1.79)
    if(actor.tail&&!fast&&p>.68){
     const lean=Math.min(1,(p-.68)/.32)
     figure(ctx,cast[1][ghost],x+H*(.04+.07*lean),y-H*.045,H*.88,.16+lean*.43)
@@ -565,7 +587,7 @@ function frame(now){
     crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*.46))
    }
    else if(!fast){
-    const light=Math.min(.93,.18+p*1.3)
+    const light=Math.min(.93,.36+p*1.12)
     stride(ctx,cast[actor.revealed?1:0][actor.look],x,y,H,light,n,actor.panic)
    }else{
     stride(ctx,actor.special??cast[1][ghost],x,y,H,.56+.44*Math.min(1,q*3),n,true,true)
@@ -596,6 +618,8 @@ try{
  }))
  cast=castSheets(images.splice(7),paired);
  const load=async path=>{const img=new Image();img.src='./assets/'+path+'.webp';try{await img.decode();return img}catch{return null}}
+ const sets=await Promise.all([0,1,2,3].map(i=>load('characters/night-'+i)))
+ installNightmares(cast,sets)
  const omens=await load('characters/omens');if(omens)installOmens(cast,omens)
  artRoom=await load('backgrounds/art-room')
  try{limbs=await loadLimbs()}catch{limbs=null}
