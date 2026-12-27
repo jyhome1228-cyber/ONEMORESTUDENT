@@ -1,4 +1,4 @@
-import {impactLead,mix,audio,knock,scare} from './noise.mjs?v=6'
+import {impactLead,mix,audio,knock,scare} from './noise.mjs?v=7'
 const $=id=>document.getElementById(id)
 const rooms=[
  ['교실','main-2f-classroom',['출석부',17,66],['책상 아래',49,69],['창가',89,46]],
@@ -65,7 +65,7 @@ async function show(i,x){
  const side=Math.random()<.33?(Math.random()<.5?-1:1):Math.max(-1,Math.min(1,2*x-1+(Math.random()-.5)*.95))
  const pitch=.9+Math.random()*.19,w=innerWidth,h=innerHeight
  const start=side*w*(.21+Math.random()*.14)
- const size=Math.min(w*1.92,h*1.85)
+ const size=Math.min(w*(i===14?1.52:1.92),h*(i===14?1.6:1.85))
  const offset=[.35,.61,1]
  const base=i===2?0:h-size
  g.style.backgroundImage='url('+sprites[i].src+')'
@@ -118,7 +118,9 @@ async function show(i,x){
       [0,.04],[.02,0],[0,-.04],[0,.025],[.06,0],
       [0,.075],[-.115,.015],[.034,.02],[0,-.085],[.105,.035],[-.045,.02],[.085,.09],[0,.14],[-.08,-.09],[.115,-.02]
     ][i]
-    const frames=[from,pose(dx+middle[0]*w*Math.sign(side||1),dy+middle[1]*size,scale*.94),end]
+    const tilt=i<10?0:[[-5,12],[3,-8],[0,4],[-13,14],[9,-9]][i-10][j]
+    const turn=tilt*Math.sign(side||1)
+    const frames=[from,pose(dx+middle[0]*w*Math.sign(side||1),dy+middle[1]*size,scale*.94)+' rotate('+turn+'deg)',end]
     g.animate({transform:frames},{duration:duration[j]*.82,easing:'ease-out'})
     }
    }
@@ -142,7 +144,7 @@ async function inspect(label,px){
   mix(0)
   const delay=Math.random()
   await wait(delay<.27?15:delay<.76?100+Math.random()*260:470+Math.random()*430)
-  try{await show(id,px/innerWidth)}catch(err){console.error(err);seen.delete(id)}finally{await wait([180,260,195,210,170,225,310,185,240,200,245,285,155,390,270][id]);mix(.32)}
+  try{await show(id,px/innerWidth)}catch(err){console.error(err);seen.delete(id)}finally{mix(.32)}
  }
  spots.add(key)
  if(stage<4&&label===clues[stage]){

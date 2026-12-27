@@ -8,11 +8,12 @@
 #fx{z-index:8;overflow:hidden;background:radial-gradient(transparent,#000b);pointer-events:auto}#ghost{position:absolute;aspect-ratio:1;background-size:300% 100%;filter:drop-shadow(0 0 22px #000);transform-origin:50% 45%}#nav{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}button[aria-current=true]{background:#57291f;border-color:#bc8170}@media(max-width:600px){footer button{padding:13px 9px;font-size:13px}#msg{font-size:14px}#intro{background-position:60% center}#sound{padding:11px}}
 .modes{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}.modes a{display:grid;place-items:center;padding:0 14px;min-height:44px;border:1px solid #ffffff50;background:#090b0baa;color:#e3dacf;text-decoration:none;font:14px sans-serif}.modes a:hover{border-color:#deb8a5}
 @media(max-height:500px){#intro{overflow:auto;justify-content:safe center;padding-block:18px}#intro p{margin-bottom:8px;line-height:1.45}#intro h1{margin:6px 0}}
-#fx:is([data-id="11"],[data-id="12"]) #ghost{mask-image:radial-gradient(ellipse 50% 50% at center,#000 61%,transparent 100%);filter:brightness(.75) contrast(1.18)}
+#fx:is([data-id="11"],[data-id="12"]) #ghost{mask-image:radial-gradient(ellipse 50% 50% at center,#000 61%,transparent 100%);filter:url(#shadowKey) brightness(.85) contrast(1.12)}
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="shadowKey" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.68 -0.68 -0.68 1.68 0"/></filter></svg>
 <div id="view"><div id="room"></div></div><div id="shade"></div>
 <header><b id="place"></b><div id="goal"></div></header>
 <footer><div id="msg" role="status"></div><div id="nav"></div></footer>
 <section id="intro"><small>ONE MORE STUDENT</small><h1 id="title">마지막 출석</h1><p id="story">밤 11시 47분. 한 명이 아직 학교에 있다.<br>교실의 출석부에서 수색을 시작하자.</p><label style="display:block;margin:14px;font:14px sans-serif">배경음악 <input type="range" id="volume" step="5" value="55" style="vertical-align:middle;accent-color:#b78b79"> <output id="pct"></output></label><div class="modes"><button id="start">수색 시작</button><a href="./classic.html">클래식 · 문 막기</a></div><p style="font:12px sans-serif;color:#bbb;margin-top:18px">갑작스러운 공포 장면과 소리가 나옵니다.</p></section>
 <button id="sound">소리 켜짐</button><div id="fx" hidden><div id="ghost"></div></div>
-<script type="module" src="./src/search.mjs?v=6"></script></html>
+<script type="module" src="./src/search.mjs?v=7"></script></html>

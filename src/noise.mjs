@@ -71,6 +71,14 @@ export function scare(i,frame,side,pitch){
   return
  }
  if(i>=10){
+  // Spatial tails follow the gesture after contact.
+  if(frame===2){
+   if(i===10)for(const d of [.045,.11])hit('noise',5700,1800,.15,.24,d,-.45)
+   if(i===11)for(let k=0;k<5;k++)hit('sine',210+k*46,92,.19,.17,k*.048,-.5+k*.23)
+   if(i===12)for(const d of [.13,.205])hit('noise',1700,260,.18,.4,d,.36)
+   if(i===13)hit('sine',226,216,1.48,.16,.034,-.5)
+   if(i===14)for(const p of [-.8,.8])hit('noise',2450,520,.38,.27,p<0?.11:.19,p)
+  }
   if(i===10){
    if(frame===0)for(const d of [0,.067])tone(1240,530,.095,.17,d)
    if(frame===1)air(980,4400,.13,.36)
