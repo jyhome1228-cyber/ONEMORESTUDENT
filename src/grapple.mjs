@@ -82,7 +82,7 @@ export function intrusionPose(body,s,w,h,gap,reduced=false){
  const top=body.close?(portrait?h*.22:h*.045):body.head?Math.max(h*.025,h*.30-H*body.head[1]/body.frame.height):h*.055
  return {x:cx-W/2,y:top+h*(.04*(1-entry)-.018*kick),w:W,h:H,cx,entry,opacity:1-.76*retreat,tilt:reduced?0:p.tilt*.55+wave*.013}
 }
-export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null){
+export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null,breach=null){
  ctx.clearRect(0,0,w,h)
  if(!body?.frame)return
  const pose=intrusionPose(body,s,w,h,gap,reduced),edgeL=w*(1-gap)/2
@@ -102,9 +102,24 @@ export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null){
  const shadow=ctx.createRadialGradient(w/2,h*.40,Math.min(w,h)*.11,w/2,h*.40,Math.max(w,h)*.78)
  shadow.addColorStop(0,'rgba(3,4,4,.30)');shadow.addColorStop(1,'rgba(3,4,4,.83)')
  ctx.fillStyle=shadow;ctx.fillRect(edgeL,0,w*gap,h)
+ if(breach){
+  // Anchor the rush on the actual face, including tilted and long-necked bodies.
+  const x=body.head?body.head[0]/body.frame.width-.5:0
+  const y=body.head?body.head[1]/body.frame.height:body.close?.33:.115
+  const fx=pose.cx+x*pose.w*Math.cos(pose.tilt)-y*pose.h*Math.sin(pose.tilt)
+  const fy=pose.y+x*pose.w*Math.sin(pose.tilt)+y*pose.h*Math.cos(pose.tilt)
+  const a=reduced?0:breach.advance
+  ctx.translate(fx+(w*.5-fx)*a+breach.recoil*w*.012*s.profile.side,fy+(h*.45-fy)*a)
+  ctx.scale(breach.zoom,breach.zoom)
+  ctx.translate(-fx,-fy)
+ }
  ctx.globalAlpha=pose.opacity
  ctx.translate(pose.cx,pose.y);ctx.rotate(pose.tilt)
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
  ctx.drawImage(body.frame,-pose.w/2,0,pose.w,pose.h)
  ctx.restore()
+ if(breach?.dark){
+  ctx.fillStyle='rgba(2,2,2,'+breach.dark+')'
+  ctx.fillRect(0,0,w,h)
+ }
 }

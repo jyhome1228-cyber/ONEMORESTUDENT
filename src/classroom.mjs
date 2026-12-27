@@ -1,3 +1,4 @@
+import {revealPoint,rhythm,chaseClock,breachFrame} from './tempo.mjs?v=27a'
 import {signature,huntPath,reveal} from './hunt.mjs?v=26a'
 import {charge,chooseCharge} from './charge.mjs?v=25b'
 import {encounter,motion} from './floor-rules.mjs'
@@ -24,7 +25,7 @@ import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
 import {frames} from './frames.mjs'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=26a'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=27a'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -200,10 +201,14 @@ function reset(){
    if(mode!=='idle'||item.spot)return
    back.disabled=mapBack.disabled=true;delete main.dataset.panic;delete main.dataset.attack;actor=item
    const rule=practice?{zone:'practice',pattern:['direct','freeze','blackout','crawl','vanish'][Math.floor(Math.random()*5)],tail:Math.random()>=.76,offset:1,side:1}:encounter(room.split('/')[0])
-   if(id!==null)game.call(room,id,practice&&rule.tail,stalls?.01:practice?undefined:Math.min(.94,Math.max(.19,rule.turn+(Math.random()-.5)*.30)))
+   if(id!==null)game.call(room,id,practice&&rule.tail,stalls?.01:revealPoint(rule.turn))
    Object.assign(actor,rule,{panic:false,speed:.9+Math.random()*.35,hesitate:Math.random()<.3?250+Math.random()*550:0,stopAt:960+Math.random()*1350})
    if(stalls){actor.pattern='direct';actor.plea=false;actor.tail=false}
-   if(practice)actor.delay=actor.pattern==='blackout'?430:actor.pattern==='vanish'?720:550+Math.random()*500
+   actor.rhythm=rhythm()
+   if(!stalls){
+    if(actor.pattern==='direct'&&Math.random()<.28)actor.pattern='freeze'
+    actor.delay=actor.rhythm.delay+(actor.pattern==='vanish'?145:0)
+   }
    main.dataset.zone=actor.zone
    set(stalls?'stall':'walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
@@ -275,7 +280,9 @@ $('#again').onclick=begin
 const gf=$('#grappleFace'),gs=$('#grappleStatus'),hint=$('#grappleHint'),bar=gs.querySelector('.track'),fill=bar.firstElementChild,closeText=$('#closeText')
 const gfCtx=gf.getContext('2d')
 let struggle=null,intrusionArt=null,body=null,holdSource=null,lastCue=0,lastPercent=-1
+let breach=null
 function clearGrapple(){
+ breach=null
  struggle=null;holdSource=null;gf.hidden=gs.hidden=true
  door.classList.remove('grapple');door.style.removeProperty('--gap')
  delete main.dataset.intrusion;delete main.dataset.intrusionArt;delete main.dataset.intrusionIdentity;delete main.dataset.intrusionAssets;delete close.dataset.held
@@ -303,13 +310,16 @@ function releaseDoor(source){
  holdSource=null
  if(struggle){setHeld(struggle,false);fx('claw',struggle.profile.side*.7)}
 }
-function drawGrapple(dt){
- const s=stepStruggle(struggle,dt),gap=doorGap(s,calm.matches)
- door.style.setProperty('--gap',gap.toFixed(4))
+function sizeIntrusion(){
  const d=Math.min(2,devicePixelRatio,Math.max(1,Math.sqrt(3400000/(w*h))))
  if(gf.width!==Math.round(w*d)||gf.height!==Math.round(h*d)){
   gf.width=Math.round(w*d);gf.height=Math.round(h*d);gfCtx.setTransform(d,0,0,d,0,0)
  }
+}
+function drawGrapple(dt){
+ const s=stepStruggle(struggle,dt),gap=doorGap(s,calm.matches)
+ door.style.setProperty('--gap',gap.toFixed(4))
+ sizeIntrusion()
  drawIntrusion(gfCtx,body,s,w,h,gap,calm.matches,{canvas:plateCanvas,x:x0,y:y0,width:bw,height:bh})
  const pct=Math.round(s.progress*100)
  if(pct!==lastPercent){fill.style.transform='scaleX('+s.progress+')';bar.setAttribute('aria-valuenow',pct);lastPercent=pct}
@@ -320,11 +330,24 @@ function drawGrapple(dt){
   lastCue=s.cue
   fx(s.lastStand||s.profile.kind==='impact'?'grappleImpact':s.profile.kind==='claw'?'claw':'strain',s.profile.side*.65)
  }
- if(s.result){
-  const blocked=s.result==='blocked'
-  clearGrapple()
-  if(blocked){fx('shut');finish(game.close())}
-  else {door.className='';fx('grappleImpact');finish(game.advance(1))}
+ if(s.result==='blocked'){
+  clearGrapple();fx('shut');finish(game.close())
+ }else if(s.result==='caught'){
+  breach={initial:gap,opened:false,hit:false}
+  close.disabled=true;gs.hidden=true;holdSource=null
+  set('breach');fx('strain',s.profile.side*.6)
+ }
+}
+function drawBreach(){
+ const pose=breachFrame(time,breach.initial,calm.matches)
+ if(time>=190&&!breach.opened){breach.opened=true;fx('grappleImpact',struggle.profile.side*.6)}
+ if(time>=325&&!breach.hit){breach.hit=true;fx('caught')}
+ door.style.setProperty('--gap',pose.gap.toFixed(4))
+ sizeIntrusion()
+ drawIntrusion(gfCtx,body,struggle,w,h,pose.gap,calm.matches,{canvas:plateCanvas,x:x0,y:y0,width:bw,height:bh},pose)
+ if(pose.done){
+  game.advance(1)
+  clearGrapple();door.className='';end()
  }
 }
 close.addEventListener('pointerdown',e=>{
@@ -354,7 +377,9 @@ function crawlPose(col,x,y,H){
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function rush(){
- Object.assign(actor,practice?{style:'straight',duration:1360}:chooseCharge())
+ Object.assign(actor,chooseCharge())
+ actor.rhythm??=rhythm()
+ if(practice)actor.duration=Math.max(1210,actor.duration)
  actor.hunt=signature(ghost)
  main.dataset.hunt=actor.hunt.route
  if(actor.style==='straight'&&!practice)actor.duration+=80
@@ -380,11 +405,12 @@ function paintStall(i,progress){
 }
 function anchor(slot){return {x:x0+bw*slot[0],y:y0+bh*slot[1],H:bh*slot[2]}}
 function frame(now){
- if(now-last<(['rush','grapple','freeze'].includes(mode)?15:30)&&now>=last){requestAnimationFrame(frame);return}
+ if(now-last<(['rush','grapple','freeze','breach'].includes(mode)?15:30)&&now>=last){requestAnimationFrame(frame);return}
  const dt=Math.max(0,Math.min(100,now-last));last=now
  if(document.hidden)hush()
  if(document.hidden||['title','intro','map','end'].includes(mode)){requestAnimationFrame(frame);return}
  time+=dt
+ if(mode==='breach'){drawBreach();requestAnimationFrame(frame);return}
  if(mode==='grapple'&&struggle){drawGrapple(dt);requestAnimationFrame(frame);return}
  if(mode==='pause'&&intruder){
   if(time>890&&inside.hidden){
@@ -556,7 +582,7 @@ function frame(now){
    }
   }
   if(mode==='rush'){
-   const q=Math.min(1,time/actor.duration)
+   const q=chaseClock(time/actor.duration,actor.rhythm)
    const path=huntPath(actor.hunt.route,q)
    actor.path=path
    const d=actor.pace=.78*path.pace+.22*charge(actor.style,q)
@@ -569,7 +595,7 @@ function frame(now){
   }
   if(actor){
    const fast=mode==='rush',crawl=fast&&!actor.stall&&actor.pattern==='crawl'
-   const q=fast?Math.min(1,time/actor.duration):0
+   const q=fast?chaseClock(time/actor.duration,actor.rhythm):0
    const {depth,dx}=motion(actor,q)
    const pace=fast?actor.pace:Math.max(0,depth)
    const n=fast?(actor.lastStride??0)+3.6*pace+2.6*pace*pace:mode==='freeze'?actor.lastStride??0:approachCadence(actor.clock??0,actor.panic)

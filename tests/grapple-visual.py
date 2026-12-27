@@ -37,7 +37,15 @@ def run(mobile):
             t.wait_for_timeout(125)
             t.screenshot(path=f'/tmp/grapple-v25-{mobile}-{fail}.png',animations='disabled')
             if fail:
-                hold(False);phase('end')
+                hold(False);phase('breach')
+                assert t.locator('#close').is_disabled()
+                assert t.locator('#grappleFace').is_visible()
+                t.wait_for_timeout(115)
+                t.screenshot(path=f'/tmp/braced-{mobile}.jpg')
+                t.wait_for_timeout(285)
+                t.screenshot(path=f'/tmp/burst-{mobile}.jpg')
+                assert t.locator('#door').evaluate("e=>Number(e.style.getPropertyValue('--gap'))")>.85
+                phase('end')
                 assert t.locator('#result').get_attribute('data-outcome')=='caught'
                 assert 'lost.webp?v=25' in t.locator('#result').evaluate("e=>getComputedStyle(e, '::before').backgroundImage")
                 t.wait_for_timeout(400)

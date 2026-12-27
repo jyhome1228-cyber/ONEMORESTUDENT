@@ -13,3 +13,4 @@ main[data-phase=grapple] #close{background:#8e231e;box-shadow:0 0 24px #a8191959
 main[data-phase=grapple] #close[data-held=true]{background:#b12722;border-color:#f6aaa0;transform:translateY(2px)}
 @media(max-width:650px){#grappleStatus{width:48vw}main[data-phase=grapple] #close{min-width:126px;font-size:13px;padding:12px 9px}}
 @media(max-width:340px){#grappleStatus{width:43vw}#close svg{width:21px}}
+main[data-phase=breach] :is(header,footer,#torch){visibility:hidden}
