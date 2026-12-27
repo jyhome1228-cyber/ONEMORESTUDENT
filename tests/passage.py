@@ -25,6 +25,7 @@ def check(case):
             if os.getenv("QA_CAPTURE"):t.screenshot(path=f"/tmp/{tag}{mobile}.png")
         def view(name):
             t.wait_for_selector(f'#board[data-view="{name}"]')
+        t.wait_for_selector('#splash',state='hidden');go('#skip')
         go('#enter');go('#mapAudio');go('#wing0');view('hall')
         def check_scene(kind,delay):
             t.wait_for_selector('#board[data-scare="'+kind+'"]')
@@ -32,8 +33,10 @@ def check(case):
             assert t.evaluate('''()=>{const c=document.querySelector('#presence');return !c.hidden && c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(v=>v)}''')
             snap(kind+'9')
         check_scene('hall',1600)
-        go('#up');check_scene('up',850);view('hall')
-        go('#down');check_scene('down',850);view('hall')
+        for direction in ('up','down'):
+            go('#'+direction);view('travel')
+            assert t.is_hidden('#presence')
+            view('hall')
         go('#rooms button');wait('door')
         assert t.is_hidden('#presence')
         go('#open');wait('idle');go('.target');wait('pause');assert '1/20' in t.inner_text('#count')

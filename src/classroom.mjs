@@ -35,7 +35,9 @@ $('#startAudio').onclick=$('#mapAudio').onclick=$('#sound').onclick
 function ready(){
  set('door');hud();door.className='shut ready';openDoor.hidden=false
  if(Math.random()<.33)door.classList.add('watched')
- msg.textContent='문을 열고 안을 살펴보세요'
+ const presence=game.hasPresence(room)
+ openDoor.textContent=presence?'다시 열기':'문 열기'
+ msg.textContent=presence?'아직 안에서 인기척이 느껴진다. 다시 문을 열까?':'문을 열고 안을 살펴보세요'
  targets.forEach(t=>t.el.hidden=true)
 }
 openDoor.onclick=()=>{
@@ -268,7 +270,24 @@ function frame(now){
  if((mode==='idle'&&idlePainted&&!anomaly&&flash===null)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
   requestAnimationFrame(frame);return
  }
- if(mode==='opening'&&time>=1080)idle()
+ if(mode==='opening'&&time>=(game.hasPresence(room)?580:1080)){
+  if(!game.hasPresence(room))idle()
+  else{
+   const outcome=game.reopen(room)
+   if(outcome.event==='ambush'){
+    ghost=pick(ghostDeck,20)
+    actor={i:0,zone:room.split('/')[0],pattern:'vanish',turn:.82,side:1,offset:1,revealed:true}
+    close.disabled=false
+    rush()
+   }else{
+    const student=targets.find(t=>t.id===outcome.id)
+    student.spot=null
+    set('idle')
+    student.el.click()
+    msg.textContent='“선생님… 저예요.” 학생이 다가옵니다.'
+   }
+  }
+ }
  ctx.clearRect(0,0,w,h)
  plateCanvas.style.opacity=mode==='rush'?'.48':'.69'
  if(dirty){

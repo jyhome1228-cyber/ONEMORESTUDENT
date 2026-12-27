@@ -78,7 +78,7 @@ export function campus(board,cast,places,count,enter){
  }
  async function travel(to,dir){
   locked=true
-  haunting.clear();let appeared=false
+  haunting.clear()
   board.dataset.view='travel'
   const step=Math.sign(to-index)
   do{
@@ -92,13 +92,11 @@ export function campus(board,cast,places,count,enter){
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
    const y=dir==='up'?4:dir==='down'?-4:0
    fx('step',-.3)
-   const scare=dir!=='entry'&&!appeared&&haunting.play(dir)
-   appeared||=scare
    const move=bg.animate(reduced?[{opacity:.6},{opacity:1}]:[
     {opacity:.25,transform:'scale(1.1) translateY('+(-y)+'%)'},
     {opacity:1,transform:'scale(1.22) translateY(1%)',offset:.47},
     {opacity:.28,transform:'scale(1.43) translateY('+y+'%)'}],
-    {duration:scare?1540:reduced?160:dir==='entry'?920:760,easing:'ease-in-out'})
+    {duration:reduced?160:dir==='entry'?920:760,easing:'ease-in-out'})
    await move.finished
    fx('step',.3)
   }while(index!==to)
