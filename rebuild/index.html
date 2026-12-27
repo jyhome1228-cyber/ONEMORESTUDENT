@@ -207,15 +207,20 @@ const enabled=m=>!!(m&(1<<(level-1)))
 function furnish(r,z){
  const steel=0x72837b,ivory=0xc1c2b4,dark=0x242625
  const B=(x,y,q,w,h,d,c,solid=false)=>box(x,y,z+q,w,h,d,c,solid)
+ const F=(x,y,q,w,h,d,c,geo)=>formed(x,y,z+q,w,h,d,c,geo)
  function table(x,q,w,d,color=wood){
   B(x,.78,q,w,.085,d,color,true)
-  for(let a of [-1,1])for(let b of [-1,1])B(x+a*(w/2-.07),.37,q+b*(d/2-.07),.055,.74,.055,steel)
+  detailTypes.set(blocks.at(-1),edge17)
+  F(x,.745,q+d*.5,w-.038,.012,.012,steel,crossGeo)
+  for(let a of [-1,1])for(let b of [-1,1])F(x+a*(w/2-.07),.37,q+b*(d/2-.07),.055,.74,.055,steel,barrel)
  }
  function display(x,q){
   B(x,.84,q,.31,.032,.18,dark);B(x,.98,q,.056,.29,.06,steel)
-  B(x,1.16,q,.65,.39,.064,dark);B(x,1.16,q+.034,.59,.332,.008,0x182a2b)
+  B(x,1.16,q,.65,.39,.064,dark);detailTypes.set(blocks.at(-1),case17);B(x,1.16,q+.034,.59,.332,.008,0x182a2b)
   B(x,.84,q+.32,.45,.025,.16,dark)
-  B(x+.33,.85,q+.31,.072,.052,.117,0x252933)
+  F(x+.33,.85,q+.31,.074,.056,.118,0x252933,round17)
+  F(x+.33,.874,q+.284,.009,.015,.021,steel,barGeo)
+  F(x,.835,q,.32,.026,.19,dark,barrel)
   B(x+.27,1.003,q+.035,.018,.005,.004,0x6da796)
   for(let j=0;j<8;j++)B(x,1.16,q-.04+j*.009,.24,.004,.009,dark)
   for(let j=0;j<5;j++)B(x,.856,q+.26+j*.03,.42,.006,.018,steel)
@@ -223,15 +228,23 @@ function furnish(r,z){
  if(r.title==='보건실'){
   for(let x of [4,6.35]){
    for(let a of [-1,1])for(let b of [-1,1]){
-    B(x+a*.5,.52,-1+b*1.04,.044,1,.044,steel)
-    B(x+a*.5,.08,-1+b*1.04,.09,.13,.09,dark)
+    F(x+a*.5,.52,-1+b*1.04,.044,1,.044,steel,barrel)
+    F(x+a*.5,.061,-1+b*1.04,.12,.12,.047,dark,barGeo)
+    F(x+a*.5,.061,-1+b*1.04,.051,.051,.055,steel,barGeo)
    }
-   for(let b of [-1,1])for(let h of [.7,.96])B(x,h,-1+b*1.04,1.03,.038,.041,steel)
-   B(x,.5,-1,1.08,.16,2.1,ivory,true);B(x,.65,-1.7,.71,.16,.44,0x799299)
+   for(let b of [-1,1])for(let h of [.7,.96])F(x,h,-1+b*1.04,1.03,.038,.041,steel,crossGeo)
+   B(x,.5,-1,1.08,.16,2.1,ivory,true);detailTypes.set(blocks.at(-1),mat17)
+   F(x,.644,-1.7,.73,.162,.46,0x92a6a3,pillow17)
    B(x,.63,-.6,1.1,.12,1.25,0x72837b)
+   detailTypes.set(blocks.at(-1),quilt17)
+   F(x,.681,-1.16,1.061,.059,.14,0x9eafa8,crossGeo)
+   for(let k=0;k<4;k++)F(x,.683,-1.036+.022*k,1.027,.018,.012,0x526965,crossGeo)
    for(let i=0;i<3;i++)B(x+.58,.1+i*.035,-1.85,.44-i*.12,.026,.04,steel)
-   B(x+.58,1,-1.85,.026,2,.026,steel);B(x+.58,1.99,-1.85,.36,.027,.03,steel)
-   B(x+.7,1.77,-1.85,.14,.32,.085,ivory)
+   F(x+.58,1,-1.85,.026,2,.026,steel,barrel);B(x+.58,1.99,-1.85,.36,.027,.03,steel)
+   F(x+.7,1.77,-1.85,.159,.33,.094,ivory,round17)
+   F(x+.7,1.593,-1.85,.031,.06,.031,steel,barrel)
+   F(x+.7,1.945,-1.85,.061,.073,.038,ivory,ring17)
+   B(x+.7,1.772,-1.8,.089,.075,.004,0x537983)
   }
   B(8.65,1,-2.35,1.32,2,.52,ivory,true)
   for(let a of [0,1])B(8.65,1.47,-2.047,a?.36:.12,a?.12:.36,.024,0x98251b)
@@ -269,6 +282,10 @@ function furnish(r,z){
   }
   for(let x of [4,7])for(let q of [-2.8,.2]){
    table(x,q,2.16,1.02);display(x-.33,q-.1)
+   F(x-.89,.892,q+.27,.107,.143,.107,0x717e81,barrel)
+   F(x-.89,.965,q+.27,.092,.004,.092,0x241c15,barrel)
+   F(x-.833,.897,q+.27,.074,.091,.09,0x717e81,ring17)
+   for(let i=0;i<7;i++)F(x+.38+i*.081,.958,q-.051,.034,.034,.009,dark,barGeo)
    B(x,1.04,q-.48,2.12,.45,.05,0x526d75)
    for(let i=0;i<7;i++)B(x+.38+i*.081,1.01,q-.21,.075,.37,.31,[0x43362c,0x566659,0x334555][i%3])
    for(let i=0;i<8;i++)B(x+.55+i*.005,.826+.009*i,q+.23,.29,.009,.34,i%2?ivory:0x9a927d)
@@ -277,11 +294,15 @@ function furnish(r,z){
   for(let x of [4.1,7.55])for(let q of [-2.55,.56]){
    table(x,q,2.35,1.04,dark)
    B(x-.63,.83,q,.72,.04,.48,steel);B(x-.63,.85,q,.62,.015,.4,trim)
-   B(x-.63,1,q-.31,.032,.39,.032,steel);B(x-.63,1.18,q-.2,.03,.035,.23,steel)
+   F(x-.63,.825,q-.31,1,1,1,steel,labTap17)
+   F(x-.63,.863,q,.069,.009,.069,dark,barrel)
+   for(const side of [-1,1])F(x-.63+.088*side,.855,q-.311,.045,.066,.045,side>0?0x864137:0x3a5966,barrel)
    for(let i=0;i<6;i++){
     const a=x+.04+i*.15,h=.13+(i%3)*.055
-    B(a,.82+h/2,q,.102,h,.102,[0x50717b,0x98251c,0xbbb292][i%3])
-    B(a,.83+h,q,.063,.042,.063,0x50717b);B(a,.868+h,q,.06,.038,.06,dark);B(a,.91,q+.05,.071,.051,.006,ivory)
+    F(a,.822+h/2,q,.102,h,.102,[0x50717b,0x783b22,0xbbb292][i%3],bottle17)
+    F(a,.832+h,q,.066,.031,.066,dark,barrel)
+    F(a,.816+h*.47,q,.104,.044,.104,ivory,barrel)
+    F(a,.824+h*.47,q,.105,.007,.105,0x526d75,barrel)
    }
   }
  }else if(r.title==='음악실'){
@@ -293,6 +314,10 @@ function furnish(r,z){
    if(![1,4].includes(i%7)&&i<51)B(x+.014,.82,-2.38,.016,.038,.16,dark)
   }
   B(5.9,.485,-1.43,.83,.095,.41,0x252933,true)
+  detailTypes.set(blocks.at(-1),bench17)
+  for(let k=-2;k<=2;k++)F(5.9+k*.126,.531,-1.43,.023,.009,.022,0x101012,round17)
+  F(5.9,.815,-2.459,1.55,.026,.029,0x773029,crossGeo)
+  for(let k=-3;k<=3;k++)F(5.9+k*.226,1.219,-2.434,.121,.018,.018,0xa39262,crossGeo)
   for(let side of [-1,1]){
    for(let a of [-1,1])B(5.9+.35*side,.22,-1.43+a*.156,.058,.45,.058,wood)
    B(5.9+side*.77,.38,-2.25,.078,.75,.078,0x31251f)
@@ -301,10 +326,10 @@ function furnish(r,z){
   B(5.9,1.24,-2.68,1.72,.036,.55,0x382719)
   B(5.9,.94,-2.442,.26,.044,.021,0x9b824c)
   for(let x of [3.75,5.5,7.25])for(let q of [.28,1.92]){
-   B(x,.59,q,.038,1.18,.038,steel);B(x,1.16,q,.55,.36,.04,dark,true)
+   F(x,.59,q,.038,1.18,.038,steel,barrel);B(x,1.16,q,.55,.36,.04,dark,true)
    B(x,1.16,q+.022,.38,.28,.007,ivory)
    for(let i=0;i<10;i++)B(x,1.26-i*.019,q+.027,.34,.003,.004,dark)
-   B(x,.04,q,.46,.055,.3,dark)
+   F(x,.032,q,.46,.055,.3,dark,barrel)
   }
  }else{
   table(5.7,-1.95,3.33,1.38,dark)
@@ -318,11 +343,18 @@ function furnish(r,z){
    B(x,.94,-3.48,.8,1.88,.74,dark,true)
    for(let i=0;i<11;i++){
     B(x,.17+i*.15,-3.1,.73,.13,.036,0x414447)
+    F(x+.253,.17+i*.15,-3.067,.051,.051,.039,0x171c1f,barGeo)
+    F(x+.253,.17+i*.15,-3.046,.032,.032,.006,steel,barGeo)
+    for(let j=0;j<3;j++)B(x+.046,.15+i*.15+j*.018,-3.08,.192,.008,.007,dark)
     for(let k=0;k<5;k++)B(x-.26+.044*k,.17+i*.15,-3.078,.018,.027,.01,k===i%5?0xb6442a:trim)
    }
   }
   for(let i=0;i<12;i++)for(let j=0;j<3;j++)B(4.89+.15*i,.873,-1.76-.072*j,.045,.061,.045,[0x526d75,0x8b4539,0x72837b][j])
-  B(5.7,1.12,-1.92,.03,.61,.03,steel);B(5.7,1.46,-1.92,.085,.18,.085,0x252933)
+  F(5.7,.836,-1.92,.221,.031,.17,dark,barrel)
+  F(5.7,1.12,-1.92,.03,.61,.03,steel,barrel)
+  F(5.7,1.46,-1.92,.105,.178,.105,0x252933,round17)
+  F(5.7,1.421,-1.92,.104,.012,.104,steel,barrel)
+  for(let k=0;k<6;k++)F(4.91+k*.101,.879,-1.589,.042,.042,.042,k===0?0x893625:0x53606c,barrel)
  }
 }
 
@@ -440,6 +472,23 @@ const fridgeBody=milled(.74,1.71,.624,.035),coldDoor=milled(.724,1.045,.082,.026
 const freezerDoor=milled(.724,.535,.082,.025)
 const bowl15=new T.LatheGeometry([[.25,0],[.32,.06],[.31,.39],[.44,.62],[.49,.87],[.5,.96],[.46,1],[.34,.96],[.31,.72],[.16,.46],[0,.46]].map(([a,b])=>new T.Vector2(a,b)),24).translate(0,-.5,0)
 const rim15=new T.TorusGeometry(.421,.058,7,28).rotateX(Math.PI/2)
+// Shared turned, bent and upholstered profiles for the five special rooms.
+const round17=new T.SphereGeometry(.5,14,9)
+const pillow17=milled(.73,.162,.46,.077,7)
+const pillowPos17=pillow17.attributes.position
+for(let k=0;k<pillowPos17.count;k++){
+ const x=pillowPos17.getX(k),z=pillowPos17.getZ(k),y=pillowPos17.getY(k)
+ pillowPos17.setY(k,y*(1-.75*x*x-.7*z*z)+.019*Math.sin(21*x+z)*Math.abs(z))
+}
+pillow17.computeVertexNormals()
+const mat17=milled(1.08,.16,2.1,.065),quilt17=milled(1.1,.12,1.25,.055)
+const edge17=milled(2.35,.085,1.04,.022,3),case17=milled(.65,.39,.064,.021,3)
+const vanity17=milled(.8,.19,1.2,.053),bench17=milled(.83,.095,.41,.044)
+const ring17=new T.TorusGeometry(.39,.11,6,16)
+const bottle17=new T.LatheGeometry([[0,-.5],[.4,-.5],[.49,-.44],[.5,.21],[.47,.26],[.28,.36],[.26,.5],[0,.5]].map(v=>new T.Vector2(...v)),14)
+const porcelain17=new T.LatheGeometry([[0,0],[.82,.001],[1,.047],[1,.136],[.98,.145],[.91,.145],[.87,.136],[.79,.069],[.56,.029],[.22,.005],[0,.004]].map(v=>new T.Vector2(...v)),32)
+const washTap17=new T.TubeGeometry(new T.CatmullRomCurve3([[.0,0],[0,.203],[-.03,.271],[-.13,.29],[-.235,.267],[-.268,.21]].map(([a,b])=>new T.Vector3(a,b,0))),14,.018,10)
+const labTap17=frameTube([[0,0],[.275,0],[.349,.026],[.369,.121],[.35,.224],[.291,.244]],.014)
 const barrel=new T.CylinderGeometry(.5,.5,1,8)
 const ferrule=new T.CylinderGeometry(.43,.5,1,10)
 const bagHook=frameTube([[.684,-.02],[.648,.005],[.609,.033],[.605,.068],[.633,.077]],.006)
@@ -1075,25 +1124,31 @@ for(let j=0;j<2;j++){
  }
  for(let z of [9.75,11.2]){
   box(x+7.46,.84,z,.8,.19,1.2,wall,true)
-  box(x+7.7,1.1,z,.052,.4,.052,trim)
+  detailTypes.set(blocks.at(-1),vanity17)
+  formed(x+7.696,.932,z,1,1,1,0x949d98,washTap17)
+  formed(x+7.696,.954,z,.09,.04,.09,0x78807a,barrel)
+  formed(x+7.694,1.116,z,.102,.023,.042,0x969e9d,crossGeo)
+  formed(x+7.35,.412,z,.064,.824,.064,0x67706e,barrel)
+  formed(x+7.35,.035,z,.129,.07,.129,trim,barrel)
+  for(const a of [-1,1])formed(x+7.805,1.74+a*.466,z,.019,.019,1.16,0x848e8c,barGeo)
+  formed(x+7.58,1.044,z-.486,.124,.217,.124,0x99a8a0,bottle17)
+  formed(x+7.58,1.163,z-.486,.032,.061,.032,trim,barrel)
+  formed(x+7.544,1.193,z-.486,.099,.018,.017,trim,crossGeo)
   box(x+7.86,1.74,z,.07,1,1.2,0x929992)
   addMirror(x+7.81,z)
-  // Glazed oval basin with a recessed drain.
-  const profile=[[0,0],[.26,.004],[.61,.03],[.86,.106],[.9,.136],[1,.14],[1,.047],[.82,.001],[0,0]]
-  const bowl=new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),40),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
-  const colors=[]
-  for(let i=0;i<bowl.geometry.attributes.position.count;i++){
-   const value=[.032,.046,.073,.126,.173,.2,.112,.063,.04][i%profile.length]
-   colors.push(value*.92,value,value*.94)
-  }
-  bowl.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  bowl.scale.set(.255,1,.41);bowl.position.set(x+7.35,.94,z);scene.add(bowl)
-  box(x+7.35,.948,z,.062,.006,.062,trim)
-  box(x+7.55,1.3,z,.345,.045,.048,0xb1b9b8)
-  box(x+7.4,1.26,z,.04,.076,.05,0x939c9e)
+  // Glazed porcelain shares the room lighting and flashlight.
+  formed(x+7.35,.94,z,.252,1,.405,0xd0d2ca,porcelain17)
+  formed(x+7.35,.948,z,.063,.009,.063,trim,barrel)
+  formed(x+7.35,.956,z,.038,.009,.038,0x818b8b,barrel)
  }
  for(let n=0;n<3;n++){
   const u=x+1.39+n*1.78
+  // Wall-mounted paper spindle and stainless cover on the right partition.
+  box(u+.821,.88,11.8,.036,.244,.262,0x727b78)
+  formed(u+.713,.876,11.8,.174,.174,.127,0xb6b6a5,barGeo)
+  formed(u+.713,.876,11.8,.046,.046,.216,0x484f4c,barGeo)
+  box(u+.723,.98,11.8,.212,.013,.23,0x878d87)
+  box(u+.628,.822,11.8,.005,.119,.117,0xb6b6a5)
   box(u,2.49,12.88,.3,.18,.03,trim)
   sign(u,2.49,12.85,.29,.17,'0'+(n+1),Math.PI)
  }
@@ -1678,6 +1733,14 @@ mat.onBeforeCompile=s=>{
   float speck=texture2D(plaster,p.xz*2.8).r;
   lit*=vec3(1.,.993,.96)*(.86+.08*tone+.19*speck)*(1.-.56*max(joint.x,joint.y));
  }
+ // Roll off flashlight highlights on porcelain and preserve the black LCD surface.
+ if(wash && mod(p.x,8.)>7.065 && mod(p.x,8.)<7.68 && p.y>.93 && p.y<1.09){
+  lit*=.69/(1.+lit*.42);
+ }
+ if(abs(diffuseColor.r-.009134)<.0003 && abs(diffuseColor.g-.02416)<.001){
+  outgoingLight=diffuseColor.rgb*(.48+.16*surface);
+  shine6*=.09;
+ }
  // Old enamel retains a narrow specular rim without absorbing wall stains.
  if(abs(localX-9.18)<.374 && abs(p.z+4.54)<.402 && p.y<1.8 && p.y>.07 && p.x>24. && diffuseColor.r>.25){
   float scuff15=texture2D(grainMap,p.xy*vec2(.3,1.6)).r;
@@ -1996,7 +2059,25 @@ function steps(delta,run,quiet){
  hit(h,volume,.14,.01,foot*.16);hit(h*1.6,volume*.48,.11,run?.05:.087,foot*.13)
  if(!wood)hit(h,volume*(tile?.4:.22),.23,tile?.079:.118,-foot*.32)
 }
+// The same reaction precedes either outcome. Advance only in active game time.
+let tap17=null
+function react17(dt){
+ if(!tap17)return
+ const p=tap17.person
+ if(level!==tap17.floor||won||!helpers.some(h=>h.person===p&&h.root.visible)){tap17=null;return}
+ tap17.age+=dt
+ if(tap17.age<1.06)return
+ if(p.real && tap17.age<2.12){
+  if(!p.spoken){p.spoken=true;notify('“선생님… 저도 데려가 주세요.”')}
+  return
+ }
+ tap17=null
+ p.checked=true
+ if(p.real){escapeObjective();selectRoom()}
+ else{selectRoom();current().awaken(p)}
+}
 function target(){
+ if(tap17)return null
  if(refuge)return refuge
  for(const [rocker,,i] of indicators){
   const dx=rocker.position.x-x,dz=rocker.position.z-z
@@ -2004,7 +2085,7 @@ function target(){
  }
  if(!unlocked&&!current().root.visible)for(const h of helpers){
   const dx=h.x-x,dz=h.z-z,d=Math.hypot(dx,dz)
-  if(h.root.visible&&circuit(x,z)===circuit(h.x,h.z)&&d<1.85&&-(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.46*d)return {person:h.person}
+  if(h.root.visible&&circuit(x,z)===circuit(h.x,h.z)&&d<1.41&&-(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.46*d)return {person:h.person}
  }
  if(z< -28)return null
  let best=null,score=-Infinity
@@ -2014,7 +2095,7 @@ function target(){
   const facing=-(dx*Math.sin(yaw)+dz*Math.cos(yaw))/Math.max(.01,d)
   let priority=facing*1.4-d
   if(o.goal!=null){
-   if(o.stall&&(Math.abs(dx)>.835||z<9.02)||!o.stall&&Math.abs(dz)>1.08)continue
+   if(o.stall&&(Math.abs(dx)>.835||z<9.02||facing<.36)||!o.stall&&Math.abs(dz)>1.08)continue
    priority+=1.1
   }else if(o.locker){
    if(z>6.4||d>1.8||facing<.22)continue
@@ -2037,15 +2118,12 @@ function use(lock=false){
  }
  if(o.switchId!=null){if(!lock)lightControl();return}
  if(o.person){
-  if(lock||won)return
+  if(lock||tap17)return
   const p=o.person
-  if(p.real){
-   p.checked=true;escapeObjective();selectRoom();return
-  }
-  p.checked=true;selectRoom();current().awaken(p)
+  tap17={person:p,age:0,floor:level}
+  hit(238,.085,.083,0,0,true);hit(184,.07,.092,.19,0,true)
   return
  }
-
  if(o.goal!=null){
   if(o.open!==o.goal)return
   if(lock){
@@ -2083,7 +2161,7 @@ function updateUse(dt){
  $('veil').classList.toggle('inside',!!refuge)
  action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
-  const msg=o.person?'실루엣 확인하기':o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'비상등 2초 켜기'):refuge?'나오기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
+  const msg=o.person?'어깨 두드리기':o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'비상등 2초 켜기'):refuge?'나오기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
   const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
   if(action.textContent!==a)action.textContent=a
   if(latch.textContent!==b)latch.textContent=b
@@ -2576,24 +2654,32 @@ function buildStudent(profile,index){
    response+=((profile.person.spoken?1:0)-response)*damp
    const target=profile.person.spoken?Math.atan2(dx,dz):1.22+.036*wave
    const delta=Math.atan2(sin(target-root.rotation.y),cos(target-root.rotation.y))
-   root.rotation.y+=damp*delta*.43
+   root.rotation.y+=damp*delta*(profile.person.spoken?.82:.43)
    const dir=aim10.set(profile.x,1.26,profile.z).sub(cam.position)
    const incidence15=Math.max(0,(-forward.value.x*dx-forward.value.z*dz)/Math.max(.1,Math.hypot(dx,dz)))
-   actorLight.value=.003+.021*(levels[circuit(profile.x,profile.z)]??0)+beam.value*.012*incidence15**26+.05*response
-   body.rotation.set([.23,.05,.13,.08,.19][role]+wave*.017-response*.065,.05*wave,role===0?.12:0)
-   neck.rotation.set((profile.person.spoken?-.1:.32)+wave*.036+response*.095*sin(t*5),T.MathUtils.clamp(delta,-.67,.67)+(role===1&&!near?.52*wave:0),[.12,0,-.11,.05,-.15][role])
+   actorLight.value=.003+.021*(levels[circuit(profile.x,profile.z)]??0)+beam.value*.012*incidence15**26+.19*response
+   // Fold the legs toward the chest. Solve both legs to keep the shoes on the floor.
+   const age17=tap17?.person===profile.person?tap17.age:-1
+   const rise=profile.person.spoken?1:T.MathUtils.smoothstep(age17,.34,1.04)
+   const fold=1-rise
+   const twitch=age17<0?0:Math.exp(-11*age17)+(age17<.19?0:Math.exp(-14*(age17-.19)))
+   const listen=T.MathUtils.smoothstep(age17,.18,.62)*fold
+   const seat=.178+.004*wave
+   hips.position.y=seat+(.935-seat)*rise
+   body.rotation.set(.13+.32*fold+.22*sin(rise*pi)+wave*.018-.09*twitch,.05*wave+.24*listen,.039*wave+.067*twitch)
+   neck.rotation.set(.084+.66*fold-.32*listen-.16*twitch+wave*.027,.53*listen+response*T.MathUtils.clamp(delta,-.59,.59),.064*wave-.12*twitch)
    for(const l of limbs){
-    const {s}=l
-    let reach=-.05,bend=-.34,spread=.13
-    if(role===0){reach=-.42;bend=-1.56;spread=-.16}
-    if(role===1&&s===1){reach=near?-1.42:-.6;bend=near?-.35:-1.3;spread=.26}
-    if(role===2){reach=-.42+panic;bend=-2.02;spread=-.15}
-    if(role===3){reach=s===-1?-1.55+wave*.24:-.26;bend=s===-1?-1.13:-.65;spread=.24+wave*.11}
-    if(role===4){reach=-.68+panic;bend=-2.31;spread=-.06}
-    const tremor=.019*sin(13*t+s*3)+.009*sin(24*t+s)
-    const raised=role===1&&s===1||role===3&&s===-1
-    articulate(l,dt,t,reach+.042*wave+tremor,spread+.015*wave,bend+.05*wave,.13+.09*wave,
-      raised?.12:.37+.13*wave,raised?.86:.16,.048+.042*wave+Math.max(0,-reach)*.104)
+    const {s,hip,knee,foot,arm,elbow,hand}=l
+    const h=hips.position.y-.086,d=(.228+s*.026)*fold
+    const len=Math.hypot(h,d)
+    const bend=Math.acos(T.MathUtils.clamp((len*len-.435**2-.425**2)/(2*.435*.425),-1,1))
+    hip.rotation.x=-Math.atan2(d,h)-Math.atan2(.425*sin(bend),.435+.425*cos(bend))
+    knee.rotation.x=bend
+    foot.rotation.x=-hip.rotation.x-bend
+    foot.rotation.y=s*.12*fold
+    const reach=-.12-1.38*fold+.19*twitch+.028*wave
+    const curl=-.34-.87*fold-.1*wave
+    articulate(l,dt,t,reach,.13-.12*fold,curl,.12+.21*fold,.44,.23,.065+.108*fold+.065*twitch)
    }
   }
  }
@@ -2998,7 +3084,7 @@ function showSheet(){
  $('chapter').textContent=(fiveMode?'특별실 구조':'실루엣 수색')+(started?'　·　'+duration5():'')
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':fiveMode?'특별실 다섯 곳에서 학생을 구하세요.':'숨어 있는 학생 한 명을 찾으세요.'
- $('guideText').textContent=unlocked?guide():fiveMode?'남은 장소　'+rooms.filter(r=>!r.safe).map(r=>r.floor+'층 '+r.title).join(' · ')+'　구조 후 1층 운동장으로 나가세요.':'각 층 동쪽과 서쪽 교실에서 실루엣을 확인하세요. 귀신이면 달아나세요. 학생을 찾으면 1층 운동장으로 나가세요.'
+ $('guideText').textContent=unlocked?guide():fiveMode?'남은 장소　'+rooms.filter(r=>!r.safe).map(r=>r.floor+'층 '+r.title).join(' · ')+'　어깨를 두드려 말을 건 뒤 구조하고 1층 운동장으로 나가세요.':'교실에서 웅크린 사람을 찾으세요. 가까이 다가가 어깨를 두드리면 정체가 드러납니다. 귀신이면 달아나세요. 학생을 찾으면 1층 운동장으로 나가세요.'
  $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 화면을 밀어 둘러보기<br>대상에 다가가 터치 · 우측 상단 일시정지':['WASD 이동','Shift 달리기','C 앉기','Q 뒤보기','F 손전등','G 조명','E 확인','L 잠금','P 지도'].map(k=>'<span><kbd>'+k.replace(' ','</kbd>')+'</span>').join('')
  $('resume').textContent=started?'계속 수색하기':'수색 시작'
  drawPlan();sheet5.showModal()
@@ -3170,7 +3256,7 @@ function frame(now){
  beam.value=ease(beam.value,active(torch)?1:0,22)
  pitch=T.MathUtils.clamp(pitch+dt*(held('ArrowUp')-held('ArrowDown')),-1.35,1.35)
  const a=ax+held('KeyD')-held('KeyA'),b=az+held('KeyS')-held('KeyW')
- const v=refuge?0:dt*(crouch?1.32:running?4.9:2.65)/Math.max(1,Math.hypot(a,b))
+ const v=refuge||(tap17&&tap17.age<.29)?0:dt*(crouch?1.32:running?4.9:2.65)/Math.max(1,Math.hypot(a,b))
  const dx=v*(a*Math.cos(yaw)+b*Math.sin(yaw)),dz=v*(b*Math.cos(yaw)-a*Math.sin(yaw))
  const ox=x,oz=z
  for(let i=0;i<5;i++){
@@ -3183,6 +3269,7 @@ function frame(now){
  washTick(dt)
  if(current().root.visible)current().tick(dt,distance,running,crouch)
  for(const h of helpers)if(h.root.visible)h.idle(now*.001,dt)
+ react17(dt)
  steps(distance,running,crouch)
  step+=distance*(running?3.3:4.1)
  bob=ease(bob,distance>.0001?(running?.042:crouch?.012:.024):0,12)
