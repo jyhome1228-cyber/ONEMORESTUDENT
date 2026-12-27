@@ -24,12 +24,13 @@ export function roomTrack(room){
 export function roomSlots(room,count){
  if(isStall(room))return stallDoors.map(([x,y,w,h])=>[x+w/2,y+h+.041,.43])
  const {far,front,farY,nearY,spread}=roomTrack(room)
- const left=[front-spread,nearY,.36],right=[front+spread,nearY-.008,.35]
- return count===3?[[far,farY,.26],left,right]:count===1?[[far,farY,.28]]:[left,right]
+ const gap=Math.max(spread,count===3?.109:.077)
+ const left=[front-gap,nearY,.54],right=[front+gap,nearY-.008,.52]
+ return count===3?[[far,farY,.435],left,right]:count===1?[[front,nearY,.565]]:[left,right]
 }
 export function projectRoom(room,w,h,ratio=1672/941){
  const track=roomTrack(room),stall=isStall(room)
- const bh=Math.min(h,w*(stall?.86:1.20)),bw=bh*ratio
+ const bh=Math.min(h,w*(stall?.86:1.56)),bw=bh*ratio
  const center=stall?.5:(track.far+track.front)/2
  const x0=bw<=w?(w-bw)/2:Math.min(0,Math.max(w-bw,w/2-bw*center))
  return {x0,y0:(h-bh)/2,bw,bh}

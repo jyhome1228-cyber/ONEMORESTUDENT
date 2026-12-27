@@ -1,5 +1,5 @@
 import {rules} from './floor-rules.mjs'
-import {passage} from "./passage.mjs?v=20261227-phase22"
+import {passage} from "./passage.mjs?v=20261227-phase23"
 import {fx} from './sound.mjs?v=20261227-phase22'
 const zones=[['B1','1F','2F','3F','4F','5F','ROOF'],['A1F','A2F','A3F']]
 const $=id=>document.getElementById(id)
@@ -41,9 +41,9 @@ export function campus(board,cast,places,count,enter){
   locked=false
   board.dataset.view='hall'
   board.style.setProperty('--flicker-delay',-(index*1.7+wing*2.3)+'s')
-  haunting.play('hall')
   const z=zone()
-  $('omen').textContent=rules[z][0]
+  $('omen').textContent=z==='A1F'?'석고상 사이에서 발소리가 들린다.':rules[z][0]
+  haunting.play('hall',z)
   const tile=['B1','2F','3F','4F','5F','ROOF','A1F','A2F','A3F'].indexOf(z)
   board.dataset.tile=tile
   board.style.setProperty('--sceneX',[.55,50,99.45][tile%3]+'%')

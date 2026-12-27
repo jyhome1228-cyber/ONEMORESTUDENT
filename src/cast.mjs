@@ -83,3 +83,13 @@ export function stride(ctx,look,x,y,H,light,n,panic,rush=false){
  figure(ctx,look,0,.36*H,H,light)
  ctx.restore()
 }
+
+// Extra close-range apparitions, including dedicated game-over portraits.
+export function installOmens(cast,atlas){
+ const cells=[[27,109,320,775],[421,0,245,883],[735,80,297,803],[1073,95,313,786],[1468,56,257,827]]
+ const heads=[[64,112,158,158],[469,0,150,150],[802,78,158,158],[1073,93,313,230],[1514,58,163,163]]
+ cells.forEach((rect,i)=>{
+  cast[1][15+i]={...frameFrom(atlas,rect),paired:true}
+  cast[2][15+i]=frameFrom(atlas,heads[i])
+ })
+}

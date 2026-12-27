@@ -1,25 +1,26 @@
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
-import {inspect} from './discovery.mjs?v=20261227-phase22'
-import {campus} from './campus.mjs?v=20261227-phase22'
+import {inspect} from './discovery.mjs?v=20261227-phase23'
+import {campus} from './campus.mjs?v=20261227-phase23'
 let navigation,appearances
-import {castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs'
-let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
+import {roomDetail} from "./detail.mjs"
+import {installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=23'
+let cast,flash,flashAt,watchExposure=0,watchFade=0,faceDeck=[]
 function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
-import {hauntRoom,ambient} from './haunt.mjs?v=20261227-phase22'
-import {start} from './rescue.mjs?v=20261227-phase22'
+import {hauntRoom,ambient} from './haunt.mjs?v=20261227-phase23'
+import {start} from './rescue.mjs?v=20261227-phase23'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
 const practice=location.search==='?practice'
 let room='2F/201',list=[]
 import {fx,setEnabled,duckIntro,plead,hush} from './sound.mjs?v=20261227-phase22'
-import {createStartCinematic} from './intro.mjs?v=20261227-phase22'
+import {createStartCinematic} from './intro.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
-import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=20261227-phase22'
+import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=20261227-phase23'
 import {frames} from './frames.mjs'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
@@ -57,7 +58,9 @@ let pounding=false,hits=0
 function ready(){
  set('door');hud();door.className='shut ready';openDoor.hidden=false
  // Keep the entry door clean: no oversized random face on its glass.
- msg.textContent='문을 열고 안을 살펴보세요'
+ const presence=game.hasPresence(room)
+ openDoor.textContent=presence?'다시 열기':'문 열기'
+ msg.textContent=presence?'아직 안에서 인기척이 느껴진다. 다시 문을 열까?':'문을 열고 안을 살펴보세요'
  targets.forEach(t=>t.el.hidden=true)
 }
 openDoor.onclick=()=>{
@@ -71,6 +74,7 @@ function idle(){
 }
 const plateCanvas=document.createElement('canvas')
 canvas.before(plateCanvas)
+let artRoom,omenDeck=[],ghostDeck=[]
 let dirty=true,mechanical=null
 function resize(){
  dirty=true
@@ -184,8 +188,9 @@ function reset(){
    if(mode!=='idle'||item.spot)return
    back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;actor=item
    const rule=practice?{zone:'practice',pattern:['direct','freeze','blackout','crawl','vanish'][Math.floor(Math.random()*5)],tail:Math.random()>=.76,offset:1,side:1}:encounter(room.split('/')[0])
-   if(id!==null)game.call(room,id,practice&&rule.tail,stalls?.01:rule.turn)
-   Object.assign(actor,rule,{panic:false})
+   if(id!==null)game.call(room,id,practice&&rule.tail,stalls?.01:practice?undefined:Math.min(.94,Math.max(.19,rule.turn+(Math.random()-.5)*.36)))
+   Object.assign(actor,rule,{panic:false,speed:.86+Math.random()*.52,
+    hesitate:Math.random()<.36?250+Math.random()*620:0,stopAt:960+Math.random()*1350})
    if(stalls){actor.pattern='direct';actor.plea=false;actor.tail=false}
    if(practice)actor.delay=actor.pattern==='blackout'?430:actor.pattern==='vanish'?720:550+Math.random()*500
    main.dataset.zone=actor.zone
@@ -263,7 +268,12 @@ function crawlPose(col,x,y,H){
  ctx.drawImage(images[6],u,v,a,b,x-W/2,y-H,W,H)
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
+function apparition(look){
+ return look<15&&Math.random()<.38?15+pick(omenDeck,5):look
+}
 function rush(){
+ actor.duration=practice?1360:930+Math.random()*510
+ actor.burst=Math.random()<.5
  set('rush');main.dataset.attack=actor.pattern;fx('rush')
  msg.textContent='문을 닫으세요!'
 }
@@ -318,18 +328,39 @@ function frame(now){
  if((mode==='idle'&&idlePainted&&!anomaly&&flash===null)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
   requestAnimationFrame(frame);return
  }
- if(mode==='opening'&&time>=1080)idle()
+ if(mode==='opening'&&time>=(game.hasPresence(room)?580:1080)){
+  if(!game.hasPresence(room))idle()
+  else{
+   const outcome=game.reopen(room)
+   if(outcome.event==='ambush'){
+    ghost=15+pick(omenDeck,5)
+    actor={i:0,zone:room.split('/')[0],pattern:'vanish',turn:.82,side:1,offset:1,revealed:true,look:ghost}
+    close.disabled=false
+    rush()
+   }else{
+    const student=targets.find(t=>t.id===outcome.id)
+    student.spot=null
+    set('idle')
+    student.el.click()
+    msg.textContent='“선생님… 저예요.” 학생이 다가옵니다.'
+   }
+  }
+ }
  ctx.clearRect(0,0,w,h)
  plateCanvas.style.opacity=mode==='rush'?'.48':'.69'
  if(dirty){
-  if(plateCanvas.width!==w)plateCanvas.width=w
-  if(plateCanvas.height!==h)plateCanvas.height=h
+  if(plateCanvas.width!==canvas.width)plateCanvas.width=canvas.width
+  if(plateCanvas.height!==canvas.height)plateCanvas.height=canvas.height
   const bg=plateCanvas.getContext('2d',{willReadFrequently:true})
+ bg.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
+ bg.imageSmoothingQuality='high'
  bg.clearRect(0,0,w,h);bg.filter='none'
  if(room==='B1/기계실'&&mechanical?.naturalWidth){
   bg.drawImage(mechanical,x0,y0,bw,bh)
  }else if(isStall(room)&&bathroom?.naturalWidth){
   bg.drawImage(bathroom,x0,y0,bw,bh)
+ }else if(scene?.[0]===1&&scene[1]===3&&artRoom?.naturalWidth){
+  bg.drawImage(artRoom,x0,y0,bw,bh)
  }else if(scene){
   const [sheet,cell,mirror,tint]=scene,img=images[1+sheet],a=img.width/2,b=img.height/2
   bg.save()
@@ -339,6 +370,7 @@ function frame(now){
   bg.restore()
  }else bg.drawImage(images[0],x0,y0,bw,bh)
 
+  if(scene&&!isStall(room))roomDetail(bg)
   dirty=false
  }
 
@@ -356,7 +388,7 @@ function frame(now){
      const r=game.advance(.01)
      close.disabled=false
      if(r.event==='reveal'){
-      ghost=actor.look;actor.revealed=true;actor.turn=approachDepth(.01);rush()
+      ghost=apparition(actor.look);actor.revealed=true;actor.turn=approachDepth(.01);rush()
      }else{set('walk');msg.textContent='다가오는 학생의 모습을 확인하세요.'}
     }
    }
@@ -374,7 +406,7 @@ function frame(now){
    continue
   }
   contact(ctx,x,y,H)
-  figure(ctx,cast[0][t.look],x,y,H,.095)
+  figure(ctx,cast[0][t.look],x,y,H,.41)
   Object.assign(t.el.style,{left:x+'px',top:y-H*.50+'px',width:Math.max(44,H*.27)+'px',height:Math.max(44,H*.45)+'px',zIndex:2,transform:'translate(-50%,-50%)'})
  }
  if(anomaly)ambient(0,canvas,mode,()=>{})
@@ -389,10 +421,11 @@ function frame(now){
   const [sx,sy,sh]=slots[actor.i]
   let p
   if(mode==='walk'){
-   p=approachProgress(time,actor.panic)
+   actor.clock=(time-Math.min(actor.hesitate,Math.max(0,time-actor.stopAt)))*actor.speed
+   p=approachProgress(actor.clock,actor.panic)
    if(actor.stall)p=.01+.99*p
    const r=game.advance(p)
-   if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,20)
+   if(r.active?.tail&&!actor.tail)ghost=15+pick(omenDeck,5)
    actor.tail=r.active?.tail
    if(actor.copy!=null&&time>=390&&!actor.recognized){
     actor.recognized=true
@@ -408,7 +441,7 @@ function frame(now){
    }
    if(r.event==='reveal'){
     hush()
-    ghost=actor.look;actor.revealed=true
+    ghost=apparition(actor.look);actor.revealed=true
     p=r.active.progress;actor.turn=p=approachDepth(p)
     if(!practice){
      msg.textContent='모방자! 문을 닫으세요'
@@ -434,25 +467,26 @@ function frame(now){
    }
   }
   if(mode==='rush'){
-   const q=Math.min(1,time/1360)
-   const d=actor.stall?q:motion(actor,q).depth
+   const q=Math.min(1,time/actor.duration)
+   const d=actor.burst?1-(1-q)**3:actor.stall?q:motion(actor,q).depth
    p=actor.turn+(1-actor.turn)*d*Math.abs(d)
    if(q===1)finish(game.advance(1))
   }
   if(actor){
    const fast=mode==='rush',crawl=fast&&!actor.stall&&actor.pattern==='crawl'
-   const q=fast?Math.min(1,time/1360):0
+   const q=fast?Math.min(1,time/actor.duration):0
    const {depth,dx}=motion(actor,q)
    const pace=Math.max(0,depth)
-   const n=fast?4*pace+6*pace*pace:mode==='freeze'?0:approachCadence(time,actor.panic)
+   const n=fast?4*pace+6*pace*pace:mode==='freeze'?0:approachCadence(actor.clock??0,actor.panic)
    if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
    if(mode==='walk')p=approachDepth(p)
    // Continuous perspective: no jump to camera, no enormous off-floor scaling.
    const [px,py,ph]=walkPose(room,slots[actor.i],p)
-   const H=bh*ph
+   const surge=fast&&!crawl?Math.pow(q,3)*(calm.matches?.24:1.13):0
+   const H=bh*ph+surge*bh
    const lateral=fast?Math.max(-.027,Math.min(.027,dx))*bw*Math.sin(Math.PI*q):0
    const x=x0+bw*px+lateral+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.012:.006)*Math.min(1,n)
-   const y=y0+bh*py
+   const y=y0+bh*py+surge*bh*1.19
    if(actor.tail&&!fast&&p>.68){
     const lean=Math.min(1,(p-.68)/.32)
     figure(ctx,cast[1][ghost],x+H*(.04+.07*lean),y-H*.045,H*.88,.16+lean*.43)
@@ -470,8 +504,8 @@ function frame(now){
     crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*.46))
    }
    else if(!fast){
-    const light=Math.min(.93,.095+p*1.35)
-    stride(ctx,cast[actor.revealed?1:0][actor.look],x,y,H,light,n,actor.panic)
+    const light=Math.min(.93,.41+p*1.05)
+    stride(ctx,actor.revealed?cast[1][ghost]:cast[0][actor.look],x,y,H,light,n,actor.panic)
    }else{
     stride(ctx,cast[1][ghost],x,y,H,.56+.44*Math.min(1,q*3),n,true,true)
    }
@@ -500,7 +534,14 @@ try{
  const paired=await Promise.all(pairedAtlases.map(async({path})=>{
   try{const atlas=new Image();atlas.src='./assets/'+path+'.webp';await atlas.decode();return atlas}catch{return null}
  }))
- cast=castSheets(images.splice(7),paired);
+ cast=castSheets(images.splice(7),paired)
+ const load=async path=>{
+  const img=new Image();img.src='./assets/'+path+'.webp'
+  try{await img.decode();return img}catch{return null}
+ }
+ const omens=await load('characters/omens')
+ if(omens)installOmens(cast,omens)
+ artRoom=await load('backgrounds/art-room')
  try{mechanical=new Image();mechanical.src='./assets/backgrounds/mechanical-room.webp';await mechanical.decode()}catch{mechanical=null}
  bathroom=new Image();bathroom.src='./assets/backgrounds/womens-stalls.webp';await bathroom.decode()
  set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)

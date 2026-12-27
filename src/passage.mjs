@@ -1,5 +1,5 @@
 import {fx} from './sound.mjs?v=20261227-phase22'
-import {figure,contact} from './cast.mjs'
+import {figure,contact} from './cast.mjs?v=23'
 import {resetAim,shining} from './torch.mjs'
 
 export function passage(board,cast){
@@ -24,25 +24,29 @@ export function passage(board,cast){
    board.dataset.followSteps=String(i+1)
   },delay)))
  }
- function play(kind){
+ function play(kind,zone){
+  const annex=zone==='A1F'
+  const omen=document.getElementById('omen')
   clear()
   const stair=kind!=='hall'
   if(!stair){resetAim();follow()}
   if(stair&&lastKind===kind){lastKind='';return false}
-  if(Math.random()>(stair?.32:.55))return false
+  if(!annex&&Math.random()>(stair?.32:.55))return false
   lastKind=kind
   // A stairwell uses footsteps, not a free-floating miniature cutout.
   if(stair){timers.push(setTimeout(()=>{if(!board.hidden&&!document.hidden)fx('step',.42)},780));return true}
-  const ghost=cast[1][Math.floor(Math.random()*cast[1].length)]
+  const ghost=cast[1][annex?15+Math.floor(Math.random()*5):Math.floor(Math.random()*cast[1].length)]
   const side=Math.random()<.5?-1:1
   let cue=-1,start=performance.now(),last=start,exposure=0,dispelled=0
   const duration=stair?1540:7900+Math.random()*2300
   layer.hidden=false
   board.dataset.scare=kind
   function frame(now){
-   if(board.hidden||document.hidden)return clear()
+   if(board.hidden)return clear()
+   if(document.hidden){start+=now-last;last=now;raf=requestAnimationFrame(frame);return}
    const t=(now-start)/duration,delta=Math.max(0,Math.min(100,now-last));last=now
    if(t>=1||(dispelled&&now-dispelled>=440)){
+    if(annex)omen.textContent='그림자가 사라졌다.'
     layer.hidden=true;delete board.dataset.scare;delete board.dataset.watch
     return
    }
@@ -50,19 +54,29 @@ export function passage(board,cast){
    if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
    ctx.clearRect(0,0,w,h)
    if(t<.10){raf=requestAnimationFrame(frame);return}
-   const H=Math.min(h*.19,w*.22)
-   const x=w*(.5+side*(stair?.075:.035))
+   const H=annex?Math.min(h*.39,w*.62):Math.min(h*.24,w*.35)
+   const x=w*.5+side*(annex?H*.15:w*.035)
    const y=h*.67
-   const fade=stair?Math.sin(Math.PI*Math.max(0,Math.min(1,(t-.1)/.9))):Math.min(1,(t-.1)*10,(1-t)*7)
+   const fade=Math.min(1,(t-.1)*10,(1-t)*7)
    if(!stair&&!dispelled){
     board.dataset.watch='visible'
-    if(shining(x,y-H*.55,w,h))exposure+=delta
+    if((!annex||t>.26)&&shining(x,y-H*.55,w,h))exposure+=delta
     else exposure=Math.max(0,exposure-delta*2)
     if(exposure>=150){dispelled=now;board.dataset.watch='dispelled';fx('breath',side*.55)}
    }
    if(cue<0){cue=1;if(stair)fx('step',side*.35)}
    contact(ctx,x,y,H)
-   figure(ctx,ghost,x,y,H,.39,fade*.84*(dispelled?Math.max(0,1-(now-dispelled)/440):1))
+   const visibility=fade*(dispelled?Math.max(0,1-(now-dispelled)/440):1)
+   if(annex){
+    const offset=H*(.27+.11*Math.sin(t*6))
+    ctx.save()
+    ctx.shadowColor='#b7cadd';ctx.shadowBlur=H*.035
+    figure(ctx,cast[0][0],x-side*offset,y,H*.94,.08,.95*visibility)
+    ctx.restore()
+    const line=visibility>.25?'그림자가 하나 더 보인다.':'복도 끝에서 무언가 움직인다.'
+    if(omen.textContent!==line)omen.textContent=line
+   }
+   figure(ctx,ghost,x,y,H,annex?.8:.48,visibility)
    raf=requestAnimationFrame(frame)
   }
   raf=requestAnimationFrame(frame)

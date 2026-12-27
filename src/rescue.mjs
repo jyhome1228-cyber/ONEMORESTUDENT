@@ -50,6 +50,7 @@ export function start(random=Math.random, classroom=false){
   shuffle(spots).slice(0,2).forEach((o,i)=>o.spot=i%2?'locker':'desk')
   shuffle(shades).slice(0,1).forEach(o=>o.spot='shade')
  }
+ const pending=new Map()
  const rescuedLooks=[]
  function remember(){
   rescuedLooks.push(Number(active.student.slice(2))-1)
@@ -108,9 +109,10 @@ export function start(random=Math.random, classroom=false){
   call(room,id,tail=false,turn){
    const list=rooms.get(room),index=list?.findIndex(o=>o.id===id)
    check(!active&&index>=0)
+   if(pending.get(room)===id)pending.delete(room)
    const person=list.splice(index,1)[0]
    if(!list.length)emptyVisited.add(room)
-   active={...person,turn:person.student?null:turn??person.turn,tail:!!person.student&&tail,progress:0,panic:!!person.student&&random()<.24}
+   active={...person,room,turn:person.student?null:turn??person.turn,tail:!!person.student&&tail,progress:0,panic:!!person.student&&random()<.24}
    return state()
   },
   advance(progress){
@@ -127,7 +129,26 @@ export function start(random=Math.random, classroom=false){
    }
    return progress===1?resolve(active.student?'rescued':'caught'):state()
   },
-  close(){check(active);return resolve(active.student?'missed':'blocked')},
+  close(){
+   check(active)
+   if(!classroom&&!active.student&&active.room&&active.progress>=active.turn){
+    const student=rooms.get(active.room).find(o=>o.student)
+    if(student)pending.set(active.room,student.id)
+   }
+   return resolve(active.student?'missed':'blocked')
+  },
+  hasPresence(room){return pending.has(room)},
+  reopen(room){
+   check(!active&&pending.has(room))
+   const id=pending.get(room)
+   pending.delete(room)
+   if(random()<.5){
+    // The ambush never consumes a real occupant.
+    active={room,student:null,turn:0,progress:0}
+    return {event:'ambush'}
+   }
+   return {event:'student',id}
+  },
   exit(){check(state().canExit);ending='exit';return state()}
  }
 }
