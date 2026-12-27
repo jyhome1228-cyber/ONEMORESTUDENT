@@ -430,11 +430,11 @@ floors.forEach((f,i)=>{
   const rows=[0,1,2].filter(j=>!rooms.some(r=>r.floor===i+1&&r.id===1+j+side*3))
   return [0,1].map(slot=>{
    const role=(wing+slot*2)%rooms.length,real=wing===winner&&slot===first
-   if(slot===stallSlot)return {role,real,stall18:true,x:cubicleX18(side,ticket%3),z:11.35,checked:false}
+   if(slot===stallSlot)return {role,real,slot23:wing*2+slot,stall18:true,x:cubicleX18(side,ticket%3),z:11.35,checked:false}
    // Reserve distinct, unlocked classrooms. Both clear aisles line up with their doors.
    const row=pick(rows)
    rows.splice(rows.indexOf(row),1)
-   return {role,real,x:16*side+pick([4.5,7.45,8.75]),z:-9*row+pick([-.18,-4.39]),checked:false}
+   return {role,real,slot23:wing*2+slot,x:16*side+pick([4.5,7.45,8.75]),z:-9*row+pick([-.18,-4.39]),checked:false}
   })
  })
 })
@@ -2220,7 +2220,7 @@ let ac,buf
 function wake(){
  if(!window.AudioContext)return
  if(!ac){
-  ac=new AudioContext();warmHaunt16()
+  ac=new AudioContext();warmHaunt16();prepareCries23()
   buf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
   const v=buf.getChannelData(0)
   for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
@@ -2304,11 +2304,85 @@ function hauntSample16(kind,alt=false){
  return sample
 }
 // Reproject live voices as the player looks back, including a stereo reflection in the stairwell.
+// Two original, dry vocal takes. Decode once off the render loop and prepare
+// four different breaks in the voice, including the mouth envelope for each.
+const cries23=[]
+function prepareCries23(){
+ const raw=atob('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'),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ ac.decodeAudioData(bytes.buffer).then(bank=>{
+  const src=bank.getChannelData(0),hz=bank.sampleRate,rate=24000
+  let mode=0
+  function bake(){
+   const second=mode===1||mode===2
+   const start=second?1.385:0
+   const len=[1.33,1.64,1.47,1.29][mode]
+   const buf=ac.createBuffer(1,Math.ceil(rate*len),rate),v=buf.getChannelData(0)
+   const env=new Float32Array(Math.ceil(len*50)+2)
+   // Below the clear voice, bring in a lower throat with a separate release.
+   const under=[.59,.73,.46,.63][mode],late=[.098,.048,.134,.035][mode]
+   const take=(at,offset=start)=>at<0?0:src[Math.floor(hz*(offset+at))]||0
+   let peak=.01,low=0
+   for(let i=0;i<v.length;i++){
+    const t=i/rate
+    const bend=mode===0?t*.948:mode===1?t*.91:mode===2?t*(.83+.13*t):t*(1.065-.125*t)
+    const main=take(bend+.00091*Math.sin(51*t))
+    const split=mode===2?.99-.85*Math.exp(-(((t-.34)/.069)**2)):mode===3?.87+.13*Math.sin(t*54):1
+    low+=.41*(take((t-late)*under,second?0:1.385)-low)
+    const sample=(main*split+.63*low+.22*take(bend-.061)-.12*take(bend-.121))
+    v[i]=Math.tanh(sample*1.45)*Math.min(1,t*92,(len-t)*7)
+    peak=Math.max(peak,Math.abs(v[i]))
+   }
+   for(let i=0;i<v.length;i++){
+    v[i]/=peak
+    env[Math.floor(i/480)]+=v[i]*v[i]/480
+   }
+   for(let i=0;i<env.length;i++)env[i]=Math.min(1,Math.sqrt(env[i])*5.3)
+   cries23[mode]={buf,env}
+   if(++mode<4)queue()
+  }
+  function queue(){
+   if(window.requestIdleCallback)window.requestIdleCallback(bake,{timeout:280})
+   else setTimeout(bake,20)
+  }
+  queue()
+ }).catch(()=>{}) // The original procedural voice is always available.
+}
+function scream23(body,reveal){
+ const take=cries23[reveal.tone]
+ const pos=body.position
+ if(!take||!ac||ac.state!=='running'||paused){
+  hauntCue('change',pos.x,pos.z)
+  return
+ }
+ const src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter()
+ const pan=ac.createStereoPanner(),now=ac.currentTime
+ const volume=.245/(1+.15*Math.max(0,Math.hypot(pos.x-x,pos.z-z)-1))
+ src.buffer=take.buf;src.playbackRate.value=reveal.rate
+ lp.type='lowpass';lp.frequency.value=6200;lp.Q.value=.24
+ g.gain.setValueAtTime(.0001,now)
+ g.gain.linearRampToValueAtTime(volume,now+.024)
+ g.gain.setTargetAtTime(volume*.68,now+.45,.18)
+ const voice={pan,actor:body,g,wx:pos.x,wz:pos.z}
+ voices18.add(voice);trackVoices18()
+ src.connect(lp).connect(g).connect(pan).connect(ac.destination)
+ src.onended=()=>{voices18.delete(voice);src.disconnect();lp.disconnect();g.disconnect();pan.disconnect()}
+ reveal.envelope=take.env;reveal.started=now
+ src.start(now)
+}
 const voices18=new Set()
 function trackVoices18(){
  if(!voices18.size)return
  const a=yaw+glance+offset
  for(const v of voices18){
+  if(v.actor){
+   if(!v.actor.visible||['retreat19','caught','hidden'].includes(v.actor.userData.phase)){
+    v.g.gain.cancelScheduledValues(ac.currentTime)
+    v.g.gain.setTargetAtTime(.0001,ac.currentTime,.065);v.actor=null
+   }else{
+    v.wx=v.actor.position.x;v.wz=v.actor.position.z
+   }
+  }
   const dx=v.wx-x,dz=v.wz-z
   v.pan.pan.setTargetAtTime(T.MathUtils.clamp((dx*Math.cos(a)-dz*Math.sin(a))/Math.max(.94,Math.hypot(dx,dz)),-.91,.91),ac.currentTime,.018)
  }
@@ -2680,6 +2754,10 @@ async function prepare23(){
     if(!m.isMesh||seen.has(m.material)||!m.layers.test(cam.layers))return
     seen.add(m.material);stage.children.push(m)
    })
+   // Include the first transforming face even though the pursuer starts hidden.
+   floors[0].root.traverse(m=>{
+    if(m.isMesh&&m.geometry.morphAttributes.position?.length===2)stage.children.push(m)
+   })
    const jobs=stage.children.splice(0)
    for(let k=0;k<jobs.length;k+=18){
     if(document.hidden||gpu6.isContextLost())return
@@ -3027,7 +3105,21 @@ const legKit20=[-1,1].map(side=>{
  }
  return [make(false),make(true),foot(false),foot(true)]
 })
+// A silhouette keeps its own turn, recoil and launch regardless of the floor's patrol.
+const reveals23=[
+ // head lead, turn length, change length, voice onset, neck roll, fold, reach, vocal take, playback
+ [-1,.42,.61,.14,-.54,.26,.55,0,.88], [ 1,.58,.49,.08,.28,-.15,.86,1,.79],
+ [ 1,.33,.64,.17,-.34,.17,.39,2,1.02],[-1,.62,.46,.07,.46,.36,.66,3,.74],
+ [ 1,.45,.53,.13,.61,-.23,.43,2,.83],[-1,.34,.55,.06,-.26,.43,.84,1,.94],
+ [-1,.55,.59,.18,.32,.22,.96,3,.91],[ 1,.47,.41,.05,-.62,-.09,.52,0,1.04],
+ [-1,.53,.62,.16,.23,.38,.71,1,.76],[ 1,.36,.51,.11,-.57,-.21,.62,0,.82],
+ [ 1,.49,.55,.09,.48,.11,.97,3,1.01],[-1,.59,.43,.06,-.31,-.18,.39,2,.94],
+ [ 1,.38,.59,.15,.39,.35,.58,3,.81],[-1,.46,.56,.10,.55,.18,.91,2,.72],
+ [-1,.61,.51,.13,-.47,-.20,.79,0,.95],[ 1,.41,.45,.07,-.27,.44,.69,1,.86]
+].map(([side,turn,span,onset,roll,fold,grasp,tone,rate])=>({side,turn,span,onset,roll,fold,grasp,tone,rate}))
 const ball23=new T.SphereGeometry(1,24,18)
+// Share immutable neutral face buffers. Morph targets remain local to each hunter.
+const neutralFaces23=[]
 function buildStudent(profile,index){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos
  function joint(parent,x=0,y=0,z=0){
@@ -3243,7 +3335,8 @@ function buildStudent(profile,index){
   }
   hairLen16.value=baseLen16+(([.086,.175,.021,.263][index]??baseLen16)-baseLen16)*morph
  }
- const faceGeo=new T.SphereGeometry(1,96,80)
+ const template23=neutralFaces23[index%4]
+ const faceGeo=template23?(profile.helper?template23:new T.BufferGeometry()):new T.SphereGeometry(1,96,80)
  const coords=faceGeo.attributes.position
  const normalUV=[],changedUV=[]
  const portrait={value:index}
@@ -3262,34 +3355,40 @@ function buildStudent(profile,index){
   head.scale.set([1,.94,1.06,.96,1][n],[1,1.04,.97,1.08,1][n],1)
  }
  styleFace(index)
- for(let i=0;i<coords.count;i++){
-  const a=coords.getX(i),b=coords.getY(i),c=coords.getZ(i)
-  const ridge=(x,y,rx,ry)=>Math.exp(-(((Math.abs(a)-x)/rx)**2+((b-y)/ry)**2))
-  const nose=.018*ridge(0,-.16,.14,.15)+.012*ridge(0,.01,.12,.34)+.006*ridge(.12,-.205,.071,.062)
-  const bones=.008*ridge(.39,.23,.36,.088)-.009*ridge(.38,.117,.215,.085)+.01*ridge(.49,-.085,.25,.16)
-  const lips=.006*ridge(0,-.45,.29,.088)-.003*ridge(0,-.48,.27,.025)+.011*ridge(0,-.72,.31,.19)
-  const plane19=(u,v,w,h)=>Math.exp(-(((Math.abs(a)-u)/w)**2+((b-v)/h)**2))
-  const detail19=.0028*plane19(.38,.14,.185,.049)-.0016*plane19(.38,.19,.193,.024)
-   -.0027*plane19(.095,-.225,.044,.029)-.002*plane19(.25,-.39,.06,.13)
-   +.0027*plane19(.087,-.432,.105,.033)-.0019*plane19(.12,-.485,.17,.015)
-   +.003*plane19(.015,-.532,.19,.048)-.003*plane19(.59,-.44,.17,.23)
-  coords.setXYZ(i,a*.094*(1+Math.min(0,b)*.26),b*.133,c*.104+Math.max(0,c)*(detail19+nose+bones+lips+.008))
-  const fx=.5+T.MathUtils.clamp(a*.632,-.487,.487)
-  const fy=T.MathUtils.clamp(.46-b*.522,.012,.985)
-  normalUV.push(fx/5,1-fy*.5)
-  // Register eye, cheek and mouth landmarks independently for each apparition.
-  const id=index%4
-  const eyeY=[.255,.145,.245,.243][id],mouthY=[.732,.735,.76,.744][id]
-  const dx=T.MathUtils.clamp(.5+a*[.538,.523,.55,.57][id],.013,.987)
-  const dy=T.MathUtils.clamp(b>.12?eyeY-(b-.12)*eyeY/.84:
-   b>-.46?eyeY+(.12-b)*(mouthY-eyeY)/.58:mouthY+(-b-.46)*(.982-mouthY)/.54,.013,.984)
-  changedUV.push(((id%2)+dx)*.5,1-(Math.floor(id/2)+dy)*.5)
-  blend.push(T.MathUtils.smoothstep(c,.14,.55)*(1-T.MathUtils.smoothstep(Math.abs(a),.67,.79)))
+ if(template23&&!profile.helper){
+  faceGeo.setIndex(template23.index)
+  for(const key of Object.keys(template23.attributes))faceGeo.setAttribute(key,template23.attributes[key])
+ }else if(!template23){
+  for(let i=0;i<coords.count;i++){
+   const a=coords.getX(i),b=coords.getY(i),c=coords.getZ(i)
+   const ridge=(x,y,rx,ry)=>Math.exp(-(((Math.abs(a)-x)/rx)**2+((b-y)/ry)**2))
+   const nose=.018*ridge(0,-.16,.14,.15)+.012*ridge(0,.01,.12,.34)+.006*ridge(.12,-.205,.071,.062)
+   const bones=.008*ridge(.39,.23,.36,.088)-.009*ridge(.38,.117,.215,.085)+.01*ridge(.49,-.085,.25,.16)
+   const lips=.006*ridge(0,-.45,.29,.088)-.003*ridge(0,-.48,.27,.025)+.011*ridge(0,-.72,.31,.19)
+   const plane19=(u,v,w,h)=>Math.exp(-(((Math.abs(a)-u)/w)**2+((b-v)/h)**2))
+   const detail19=.0028*plane19(.38,.14,.185,.049)-.0016*plane19(.38,.19,.193,.024)
+    -.0027*plane19(.095,-.225,.044,.029)-.002*plane19(.25,-.39,.06,.13)
+    +.0027*plane19(.087,-.432,.105,.033)-.0019*plane19(.12,-.485,.17,.015)
+    +.003*plane19(.015,-.532,.19,.048)-.003*plane19(.59,-.44,.17,.23)
+   coords.setXYZ(i,a*.094*(1+Math.min(0,b)*.26),b*.133,c*.104+Math.max(0,c)*(detail19+nose+bones+lips+.008))
+   const fx=.5+T.MathUtils.clamp(a*.632,-.487,.487)
+   const fy=T.MathUtils.clamp(.46-b*.522,.012,.985)
+   normalUV.push(fx/5,1-fy*.5)
+   // Register eye, cheek and mouth landmarks independently for each apparition.
+   const id=index%4
+   const eyeY=[.255,.145,.245,.243][id],mouthY=[.732,.735,.76,.744][id]
+   const dx=T.MathUtils.clamp(.5+a*[.538,.523,.55,.57][id],.013,.987)
+   const dy=T.MathUtils.clamp(b>.12?eyeY-(b-.12)*eyeY/.84:
+    b>-.46?eyeY+(.12-b)*(mouthY-eyeY)/.58:mouthY+(-b-.46)*(.982-mouthY)/.54,.013,.984)
+   changedUV.push(((id%2)+dx)*.5,1-(Math.floor(id/2)+dy)*.5)
+   blend.push(T.MathUtils.smoothstep(c,.14,.55)*(1-T.MathUtils.smoothstep(Math.abs(a),.67,.79)))
+  }
+  faceGeo.computeVertexNormals()
+  faceGeo.setAttribute('faceWeight',new T.Float32BufferAttribute(blend,1))
+  faceGeo.setAttribute('uv',new T.Float32BufferAttribute(normalUV,2))
+  faceGeo.setAttribute('afterUV',new T.Float32BufferAttribute(changedUV,2))
+  if(profile.helper)neutralFaces23[index%4]=faceGeo
  }
- faceGeo.computeVertexNormals()
- faceGeo.setAttribute('faceWeight',new T.Float32BufferAttribute(blend,1))
- faceGeo.setAttribute('uv',new T.Float32BufferAttribute(normalUV,2))
- faceGeo.setAttribute('afterUV',new T.Float32BufferAttribute(changedUV,2))
  const change={value:0},atlasMap=studentAtlas
  // Socket landmarks in atlas-tile UVs. Track the player, then fixate on impact.
  const gaze16={value:new T.Vector4()},sockets16={value:new T.Vector4(...[
@@ -3459,12 +3558,15 @@ function buildStudent(profile,index){
   g.boundingSphere=new T.Sphere(new T.Vector3(0,-.08,0),.144)
   part(hand,g,handSkin16)
   const flexion=[0,0,0,0,0]
-  let posed=false
+  let posed=false,handClock23=0
   return (t,dt,curl,spread)=>{
    if(!profile.helper&&posed&&spread!==1&&cam.position.distanceToSquared(root.position)>24)return
    if(profile.helper&&posed&&
       (cam.position.x-profile.x)**2+(cam.position.z-profile.z)**2>15)return
    const grab=spread===1
+   handClock23+=dt
+   if(posed&&!grab&&dt>0&&handClock23<((profile.helper&&tap17?.person!==profile.person) ? .033 : .015))return
+   dt=handClock23;handClock23=0
    for(let i=0;i<5;i++){
     const thumb=i===4,L=len[i],r=size[i]
     let x=thumb?-s*.014:-s*.003*Math.abs(i-1),y=thumb?-.039:-.082+.003*Math.abs(i-1),z=thumb?.024:.029-i*.019
@@ -3588,26 +3690,90 @@ function buildStudent(profile,index){
  }
 
  profile.arms=limbs
- profile.pose18={hips,body,neck,knot}
+ profile.pose18={hips,body,neck,knot,shade}
  if(profile.helper){
   const role=profile.role
   hips.position.y=.935
   root.rotation.y=1.22
   hair.color.setHex([0x231a17,0x151315,0x241b14,0x36211b,0x13181b][role])
   tie.color.setHex([0x364b52,0x613237,0x243941,0x4d4032,0x413250][role])
-  let response=0,reacting18=null,side18=1,heading18=1.22
+  // Upper arm pitch, outward roll, elbow flexion, wrist, grip, shoulder lift, medial rotation.
+  // Keep hand placement relative to the chest even when the torso is twisted.
+  const temple=[-1.22,.087,-2.49,.08,.32,.17,.13]
+  const brow=[-1.47,-.12,-2.29,.11,.27,.22]
+  const cheek=[-1.1,-.06,-2.42,.07,.45,.11,.153]
+  const throat=[-.74,-.32,-2.5,.05,.58,.09,.34]
+  const chest=[-.56,-.39,-2.19,.21,.71,.055,.46]
+  const sleeve=[-.68,-.26,-1.72,.13,.49,.04,.31]
+  const lap=[-.76,-.075,-.91,.22,.63,.036]
+  const shin=[-.81,.06,-.97,.08,.31,.016]
+  const loose=[-.34,.12,-.22,.12,.24,-.04]
+  const floor=[.76,.26,-.35,.49,.16,-.025]
+  const brace=[.39,.5,-.64,.42,.27,.01]
+  const nape=[-1.56,.51,-2.56,.11,.21,.2,.13]
+  // Height, ankle depths, facing, chest pitch and cant, chin, head tilt, L/R hands, breath rate.
+  // One entry per location. Nothing in the waiting cycle reveals who is alive.
+  const poses23=[
+   [.226,.36,.25, 1.16,.48,-.09,.49,.12,shin,shin,1.71],    // curled around both shins
+   [.53,.06,.18, 1.68,.56,.16,.32,-.24,temple,lap,2.16],   // listening over one knee
+   [.26,.35,.13, .94,.24,.07,.21,.12,brace,cheek,1.33],    // wipes a cheek
+   [.76,.11,-.06,1.48,.58,-.06,.46,-.14,throat,loose,2.53],// swallows, swaying on bent legs
+   [.34,.24,.23, 1.98,.42,.02,.59,.03,temple,temple,2.84], // covers both ears
+   [.264,.24,.38, 1.37,.34,-.21,.35,.26,shin,brace,1.46],    // rocks away on one arm
+   [.61,-.07,.21,1.02,.67,.1,.11,.09,loose,brow,1.89],     // shields eyes with a sleeve
+   [.39,.07,.27, 1.61,.31,.13,.32,-.11,chest,sleeve,2.35], // squeezes the opposite sleeve
+   [.19,.33,.34, 1.53,.43,-.04,.43,-.1,brow,brow,1.54],    // sobs into the cuffs
+   [.67,.12,-.08,1.87,.44,.21,.16,.21,loose,loose,1.15],   // head lolls, arms pendular
+   [.33,.22,.05, .82,.47,-.15,.3,-.27,nape,shin,1.77],     // rubs the nape
+   [.299,.4,.16, 1.24,.39,.22,.05,-.34,brace,throat,2.22],  // one hand on collar, looks up
+   [.44,.15,.22, 1.72,.58,-.12,.16,.17,cheek,shin,1.65],   // sinks into one palm
+   [.72,-.04,.13,1.14,.36,.025,.61,-.1,sleeve,chest,2.64], // folds inwards in two beats
+   [.2,.32,.22, 1.86,.33,-.18,.09,-.14,lap,temple,1.26],   // rolls head towards one shoulder
+   [.235,.24,.37, 1.08,.48,.065,.23,.08,floor,lap,2.06]     // pushes off the floor, falters
+  ]
+  let response=0,reacting18=null,side18=1,heading18=1.22,occupant23=null
   return (t,dt)=>{
-   const dx=x-profile.x,dz=z-profile.z,near=Math.hypot(dx,dz)<3.6
-   const pose22=(role+level)%5
-   const wave=sin(t*(1.97+role*.24)+role)
-   const lean22=[-.16,.23,-.092,.065,.17][pose22]
-   const tilt22=[.09,-.25,.27,-.18,.04][pose22]
+   const p=profile.person,id=p.slot23,q=poses23[id]
+   const dx=x-profile.x,dz=z-profile.z,d2=dx*dx+dz*dz
+   const time=t+id*1.79
+   const wave=sin(time*q[10]+.26*sin(time*.69))
+   const slow=sin(time*.94+wave*.24)
+   // A long pause, then one or two unfinished motions, with a different cadence per person.
+   const beat=T.MathUtils.smoothstep(sin(time*(.64+.053*(id%7))+.39*slow),.47,.985)
+   const tremor=beat*sin(time*(10.1+.42*id))*(calm?.18:1)
+   let seat=q[0],lean=q[5],bow=q[4],chin=q[6],tilt=q[7],look=0,twist=0
+   let pitchL=0,pitchR=0,grip=0,shrug=0
+   switch(id){
+    case 0:bow+=.086*slow;chin+=.09*beat;grip=.28*beat;break
+    case 1:look=.52*beat;tilt-=.13*beat;pitchL=-.085*beat;break
+    case 2:pitchR=-.22*beat;chin-=.1*beat;twist=.13*slow;break
+    case 3:lean+=.084*slow;chin-=.18*beat;pitchL=-.17*beat;pitchR=.16*slow;break
+    case 4:shrug=.1*beat;tilt+=.031*tremor;look=.14*wave;break
+    case 5:lean+=.13*beat;twist=-.16*beat;pitchR=.3*beat;seat+=.029*beat;break
+    case 6:chin-=.16*beat;look=-.42*beat;pitchR=.15*beat;pitchL=.095*wave;break
+    case 7:grip=.22*beat;pitchL=-.095*beat;pitchR=.14*beat;shrug=.035*wave;break
+    case 8:bow+=beat*.09+.027*tremor;shrug=.044*tremor+.064*beat;tilt+=.14*slow;break
+    case 9:tilt+=.24*slow;lean+=.084*wave;chin+=.18*wave;pitchL=.22*slow;pitchR=-.14*wave;break
+    case 10:pitchL=-.14*wave;tilt+=.16*beat;look=.24*beat;break
+    case 11:chin-=.34*beat;twist=.17*beat;look=.22*slow;pitchR=-.12*beat;break
+    case 12:seat-=.046*beat;lean+=.14*beat;tilt+=.12*beat;pitchL=-.1*beat;break
+    case 13:bow+=.19*beat;seat-=.037*beat;shrug=.056*beat*(1+sin(time*8));grip=.21*beat;break
+    case 14:tilt-=.22*beat;look=-.34*beat;pitchR=-.12*beat;twist=-.08*slow;break
+    case 15:seat+=.085*beat;bow-=.17*beat;pitchL=-.31*beat;pitchR=.2*beat;chin+=.22*beat;break
+   }
+   const fresh=occupant23!==p
+   const restYaw=1.22+(q[3]-1.22)*(p.stall18?.38:1)
+   if(fresh){
+    occupant23=p;response=0;side18=1;reacting18=null
+    root.rotation.y=restYaw
+    for(const l of limbs)l.posed=false
+   }
    jacket.morphTargetInfluences[0]=.08+.05*wave
    knot.rotation.z=.033*wave+.019*role-.039
    knot.rotation.x=-.045-.018*wave
    const damp=1-Math.exp(-dt*5)
-   response+=((profile.person.spoken?1:0)-response)*damp
-   const tapAge18=tap17?.person===profile.person?tap17.age:-1
+   response+=((p.spoken?1:0)-response)*damp
+   const tapAge18=tap17?.person===p?tap17.age:-1
    const ramp18=(a,b)=>T.MathUtils.smoothstep(tapAge18,a,b)
    if(tapAge18>=0 && reacting18!==tap17){
     reacting18=tap17;heading18=root.rotation.y
@@ -3615,59 +3781,56 @@ function buildStudent(profile,index){
     side18=Math.sin(behind)<0?-1:1
     response=0
    }
-   const glance18=profile.person.spoken?.94:ramp18(.21,.44)-.29*ramp18(.52,.73)+.23*ramp18(1.08,1.33)
-   const target=profile.person.spoken?Math.atan2(dx,dz):tapAge18<0?1.22+.036*wave+(profile.person.stall18?.26:1)*lean22*1.37:heading18+side18*.27*ramp18(.94,1.38)
+   const delay=.037*((id*7)%5)
+   const glance18=p.spoken?.94:ramp18(.13+delay,.35+delay)-.29*ramp18(.52,.73)+.23*ramp18(1.08,1.33)
+   const target=p.spoken?Math.atan2(dx,dz):tapAge18<0?restYaw+.036*wave:heading18+side18*.27*ramp18(.94,1.38)
    const delta=Math.atan2(sin(target-root.rotation.y),cos(target-root.rotation.y))
-   root.rotation.y+=damp*delta*(profile.person.spoken?.82:.43)
-   const dir=aim10.set(profile.x,1.26,profile.z).sub(cam.position)
-   const incidence15=Math.max(0,(-forward.value.x*dx-forward.value.z*dz)/Math.max(.1,Math.hypot(dx,dz)))
-   actorLight.value=.004+.03*(levels[circuit(profile.x,profile.z)]??0)+beam.value*.026*incidence15**18+.19*response
-   // Fold the legs toward the chest. Solve both legs to keep the shoes on the floor.
-   // Gather one foot, stay low through the weight transfer, then straighten.
-   const rise=profile.person.spoken?1:.17*ramp18(.32,.69)+.68*ramp18(.65,1.18)+.15*ramp18(1.15,1.4)
+   root.rotation.y+=damp*delta*(p.spoken?.82:.43)
+   const incidence15=Math.max(0,(-forward.value.x*dx-forward.value.z*dz)/Math.max(.1,Math.sqrt(d2)))
+   actorLight.value=.006+.038*(levels[circuit(profile.x,profile.z)]??0)+beam.value*.081*incidence15**14+.19*response
+   const rise=p.spoken?1:.17*ramp18(.32,.69)+.68*ramp18(.65,1.18)+.15*ramp18(1.15,1.4)
    const fold=1-rise
    const twitch=(ramp18(0,.06)-ramp18(.06,.18))+.72*(ramp18(.19,.24)-ramp18(.24,.37))
-   const brace18=ramp18(.32,.62)-ramp18(.75,1.18)
-   const hold18=profile.person.spoken?1-response:1
+   const brace18=(ramp18(.32,.62)-ramp18(.75,1.18))*(1-.93*q[0])
+   const hold18=p.spoken?1-response:1
    const turn18=glance18*hold18*side18
    const sway18=side18*(.046*brace18-.023*(ramp18(.78,1.04)-ramp18(1.04,1.4)))
-   const wait22=fold*(1-ramp18(.05,.54))
-   const seat=.178+.004*wave+[.014,.069,.025,.1,.037][pose22]*wait22
-   hips.position.set(sway18,seat+(.934-seat)*rise,.104*brace18)
+   const wait=1-ramp18(.08+delay,.69+delay)
+   // Rise directly from the current height. Taller silhouettes never drop to a seated pose.
+   hips.position.set(sway18+lean*.076*wait,(seat+.005*wave)*fold+.934*rise,.104*brace18)
    hips.rotation.y=.078*turn18*rise
-   body.rotation.set(.105+.365*fold+.255*brace18+wave*.014-.085*twitch,.041*wave+.26*turn18,.024*wave+side18*(.073*twitch-.088*brace18))
+   body.rotation.set(.105+(bow-.105)*fold+.255*brace18+wave*.014-.085*twitch,
+      .041*wave+.26*turn18+twist*wait,.024*wave+side18*(.073*twitch-.088*brace18)+lean*wait)
    const lag18=.45*(ramp18(.68,.98)-ramp18(1.08,1.37))
-   neck.rotation.set(.13+.59*fold+lag18-.19*glance18*hold18-.15*twitch+wave*.028,
-     .73*turn18+response*T.MathUtils.clamp(delta,-.65,.65),.034*wave-.12*side18*twitch+.115*turn18)
-   body.rotation.z+=lean22*.72*wait22
-   body.rotation.x+=tilt22*.4*wait22
-   neck.rotation.z+=tilt22*wait22
-   neck.rotation.y+=wait22*(lean22+.08*wave)
+   neck.rotation.set(.13+.59*fold+(chin-.72)*wait+lag18-.19*glance18*hold18-.15*twitch+wave*.028,
+     .73*turn18+response*T.MathUtils.clamp(delta,-.65,.65)+wait*(look+.05*wave),
+     .034*wave-.12*side18*twitch+.115*turn18+tilt*wait)
    knot.rotation.x-=.35*brace18+.18*fold
+   hair16(fresh?0:dt,t,0,0,0)
    for(const l of limbs){
-    const {s,hip,knee,foot,arm,elbow,hand}=l
+    const {s,hip,knee,foot}=l
     const first18=s===side18
-    const gather18=profile.person.spoken?1:first18?ramp18(.29,.65):ramp18(.66,1.11)
-    const lift18=Math.sin(pi*gather18)
-    const h=hips.position.y-.086-.049*lift18,d=(.228+s*.026)*(1-gather18)-hips.position.z
-    const len=Math.hypot(h,d)
-    const bend=Math.acos(T.MathUtils.clamp((len*len-.435**2-.425**2)/(2*.435*.425),-1,1))
+    const gather18=p.spoken?1:first18?ramp18(.29,.65):ramp18(.66,1.11)
+    const lift18=sin(pi*gather18)
+    const h=hips.position.y-.086-.049*lift18,d=q[s<0?1:2]*(1-gather18)-hips.position.z
+    const bend=Math.acos(T.MathUtils.clamp((h*h+d*d-.435**2-.425**2)/(2*.435*.425),-1,1))
     hip.rotation.x=-Math.atan2(d,h)-Math.atan2(.425*sin(bend),.435+.425*cos(bend))
     knee.rotation.x=bend
     foot.rotation.x=-hip.rotation.x-bend+.12*lift18
     foot.rotation.y=s*.12*fold-.075*turn18*rise
-    const release18=profile.person.spoken?1:first18?ramp18(.29,.87):ramp18(.53,1.14)
-    const brace22=(s*lean22>0?1:.21)*wait22
-    const reach=-.12-1.38*(1-release18)+.18*twitch+.028*wave+.24*brace18+
-     brace22*[.48,-.14,.16,.79,-.38][pose22]
-    const curl=-.34-.87*(1-release18)-.061*wave-.12*lift18+
-     brace22*[-.43,-.37,.19,-.75,.36][pose22]
-    articulate(l,dt,t,reach,.13-.12*fold,curl,.12+.21*fold,.44,.23,.065+.108*fold+.065*twitch)
+    const hand=q[s<0?8:9]
+    const release=p.spoken?1:first18?ramp18(.26+delay,.9):ramp18(.44+delay,1.13)
+    const keep=1-release
+    l.elbow.rotation.z=-s*keep*(hand[6]||0)
+    const reach=-.12+keep*(hand[0]+.12+(s<0?pitchL:pitchR))+.18*twitch+.021*wave+.22*brace18
+    const curl=-.34+keep*(hand[2]+.34)-.034*wave-.08*lift18
+    articulate(l,dt,t,reach,.13+keep*(hand[1]-.13),curl,.12+keep*(hand[3]-.12),
+       .44+keep*(hand[4]-.44+grip),.23,.065+keep*(hand[5]-.065+shrug)+.065*twitch)
    }
   }
  }
 
- let fromSeat18=null,peek17=null
+ let fromSeat18=null,peek17=null,reveal23=null
  const eyePoint17=new T.Vector3()
  function shut17(){
   if(peek17)pose(peek17.door)
@@ -3821,6 +3984,7 @@ function buildStudent(profile,index){
   if(next==='hidden'||next==='patrol'){guard23=null;commit23=0}
   if(next!=='listen21'&&watch21){still22(watch21.o);watch21=null}
   if(next!=='change')launch22=null
+  if(next!=='turn'&&next!=='change'&&next!=='rush')reveal23=null
   if(next==='hidden'||next==='patrol'){root.scale.setScalar(profile.scale);watch21=null;bridge21.length=0;bank21=0}
   if(!hunt19()&&['turn','change','rush'].includes(next)){
    path19.length=back19.length=0;replan19=0
@@ -3833,9 +3997,9 @@ function buildStudent(profile,index){
   slitShadow17.value=next==='peek'?1:0
   state=next;age=0;root.userData.phase=state
   document.getElementById('dot').style.opacity=next==='rush'||next==='caught'?'0':'1'
-  if(next==='change'){progress();notify('교실 안에서 문을 닫거나 숨으세요')}
-  if(next==='turn'||next==='change'||next==='caught')hauntCue(next,root.position.x,root.position.z)
-  if(next==='rush'||next==='dash')hauntCue('break',root.position.x,root.position.z)
+  if(next==='change'){progress();note.textContent=''}
+  if(next==='turn'||next==='change'&&!reveal23||next==='caught')hauntCue(next,root.position.x,root.position.z)
+  if(next==='rush'&&!reveal23||next==='dash')hauntCue('break',root.position.x,root.position.z)
  }
  function resetGhost(){
   veil20.value=1
@@ -3923,9 +4087,15 @@ function buildStudent(profile,index){
    return
   }
   const sight=!!crossing16&&!track&&!refuge&&z>=-28&&dist<profile.vision&&clear(x,z)
-  const turnTime16=[.51,.37,.64,.45][index]
+  const turnTime16=reveal23?.turn??[.51,.37,.64,.45][index]
+  const span23=reveal23?.span??.57
   if(state==='turn'&&age>turnTime16)switchTo('change')
-  if(state==='change'&&age>.57)switchTo('rush')
+  if(state==='change'&&reveal23&&!reveal23.called&&age>=reveal23.onset){
+   reveal23.called=true
+   scream23(root,reveal23)
+  }
+  if(state==='change'&&age>span23)switchTo('rush')
+  if(state==='rush'&&age>1.75)reveal23=null
   if(crossing16&&sight&&state!=='heelturn'&&elapsed-crossing16.born>.26){
    const headOn=cos(wrap(aim-angle))
    const noise22=running&&moved>dt*2.8
@@ -4141,7 +4311,10 @@ function buildStudent(profile,index){
   const desired=face21?Math.atan2(watch21.o.x-pos.x,watch21.o.z+(event22?.z||0)*(event22?.blend||0)-pos.z):state==='caught'?aim:walkAngle21,err=wrap(desired-angle)
   bank21=ease(bank21,state==='rush'?T.MathUtils.clamp(err,-.94,.94):0,9)
   if(pivoting)angle=crossing16.turnFrom+wrap(aim-crossing16.turnFrom)*snap17
-  else if(state==='turn'&&age>.13)angle+=err*(1-Math.exp(-dt*[4.6,6.7,3.6,5.1][index]*T.MathUtils.smoothstep(age/turnTime16,.27,.86)))
+  else if(state==='turn'&&age>(reveal23?.075:.13)){
+   const pull=reveal23?5.7/turnTime16:[4.6,6.7,3.6,5.1][index]
+   angle+=err*(1-Math.exp(-dt*pull*T.MathUtils.smoothstep(age/turnTime16,.23,.78)))
+  }
   else if(launch22)angle+=wrap(aim-angle)*(1-Math.exp(-dt*7))
   else if(state!=='turn')angle+=err*(1-Math.exp(-dt*(state==='change'?6:state==='rush'||state==='caught'?19:4)))
   if(stroll||dash)twist=ease(twist,T.MathUtils.clamp(wrap(aim-angle),-1.44,1.44),stroll?5:19)
@@ -4179,19 +4352,21 @@ function buildStudent(profile,index){
   if(crossing16)crossing16.stall=speed>0&&distance<.001?crossing16.stall+dt:0
   const run=T.MathUtils.clamp((velocity-.9)/4.1,0,1)
   const before=phase
-  phase+=pi*distance/(.545+.82*run+.32*Math.max(0,velocity-5)*.61)
+  const stepLength23=.545+.82*run+.32*Math.max(0,velocity-5)*.61
+  phase+=pi*distance/stepLength23
   if((!echoes8.visit||state==='retreat19')&&Math.floor(before/pi)!==Math.floor(phase/pi)&&dist<23)
    hauntCue(run>.3?'run':'walk',pos.x,pos.z,Math.floor(phase/pi)%2?1:-1)
   const contact=state==='caught'?Math.sin(Math.min(1,age/.68)*pi):0
-  const tension=state==='change'?sin(age*pi/.57):0
-  morph=ease(morph,pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,.057,.338):dash||(departing&&crossing16.fast)||state==='rush'||state==='listen21'||state==='retreat19'||state==='caught'?1:0,19)
+  const tension=state==='change'?sin(age*pi/span23):0
+  const onset23=reveal23?.onset??.127
+  morph=ease(morph,pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,Math.max(0,onset23-.1),onset23+(reveal23?.133:.211)):dash||(departing&&crossing16.fast)||state==='rush'||state==='listen21'||state==='retreat19'||state==='caught'?1:0,19)
   if(ignoring&&dist<2.64){
    // A short involuntary look as the two shoulders cross.
    const startle20=Math.exp(-(((dist-1.47)/.43)**2))
    morph=Math.max(morph,startle20*(calm?.41:.89))
    eyes16.w=Math.max(eyes16.w,startle20*.9)
   }
-  const snap=state==='change'?Math.exp(-((age-.205)**2)/.004)-.36*Math.exp(-((age-.32)**2)/.006):0
+  const snap=state==='change'?Math.exp(-((age-onset23-.078)**2)/.004)-.36*Math.exp(-((age-onset23-.193)**2)/.006):0
   const lunge=state==='caught'?T.MathUtils.smoothstep(age,0,.136):0
   const lean=[.13,.29,.08,.195][index]*morph
   body.scale.set(1-.105*morph,1+.036*morph,1-.105*morph)
@@ -4307,8 +4482,85 @@ function buildStudent(profile,index){
   neck.position.y+=.016*arrest22
   hips.position.x+=.011*side22*arrest22
   hips.position.y-=.018*drive22*menace22*drive
+  // Drive the ribcage from the supporting leg. While the shoulders recoil,
+  // the skull lags the impact and steadies on the player during a chase.
+  // At arm's length the hands must arrive before the face. Use the final root
+  // position rather than last frame's distance, especially on a slow device.
+  const liveGap23=Math.hypot(x-pos.x,z-pos.z)
+  const close23=(state==='rush'||state==='change'||state==='caught')?
+     (1-T.MathUtils.smoothstep(liveGap23,.81,1.97))*(state==='caught'?1-T.MathUtils.smoothstep(age,.03,.24):1):0
+  const moving23=running22||stroll||ignoring||departing
+  const flat23=moving23&&!flight20&&climb20<.01
+  const step23=stepLength23/root.scale.y
+  const stance23=Math.min(.548-.239*run,.40/step23)
+  const strideWave23=sin(phase-.17)*drive
+  const recoil23=sin(2*phase-.83)*drive
+  const strain23=motion22*drive*(.42+.58*run)
+  if(moving23){
+   const cant23=side22*(.038+.071*run)*arrest22
+   if(flat23){
+    // Transfer weight over the planted ankle. A running stride compresses
+    // after landing and has an aerial phase. A walk rises at mid-stance.
+    const walkY23=.887-.022*cos(2*phase)
+    const runY23=.869-.056*cos(2*phase-1.25)
+    const center23=walkY23+run*(runY23-walkY23)
+    hips.position.y+=drive*(center23-(.932-.055*beat+.011*run-.068*run*beat))
+    hips.position.x+=(.024-.013*run)*strideWave23-.014*swing
+    hips.rotation.z+=.025*strideWave23
+   }
+   const counter23=.084*strideWave23+.065*bank21*drive
+   hips.rotation.y+=.038*strideWave23
+   body.rotation.y+=counter23
+   body.rotation.x+=.036*recoil23+cant23
+   body.rotation.z+=.041*strideWave23-.087*bank21*drive
+   neck.rotation.y-=.83*counter23+.055*swing
+   neck.rotation.x-=.031*recoil23+cant23+.039*strain23*cos(2*phase-.37)
+   neck.rotation.z-=.036*strideWave23
+   neck.position.z+=.009*recoil23
+   neck.position.y-=.006*strain23*sin(2*phase-1.93)
+   knot.rotation.y=.074*strideWave23
+  }else knot.rotation.y=0
+  // The chin leads the turn. The chest draws back, then lunges as the jaw opens.
+  // Match the amplitude of the speaking layer, including its broken second cry.
+  let mouth23=0,coil23=0,lash23=0
+  if(reveal23){
+   const q=reveal23,turning=state==='turn'
+   const u=turning?age/q.turn:1
+   const wind=turning?T.MathUtils.smoothstep(u,.17,.82):state==='change'?1-T.MathUtils.smoothstep(age,q.onset,q.onset+.21):0
+   const hit=state==='change'?age-q.onset:state==='rush'?age+q.span-q.onset:-1
+   const recoil=hit>=0?Math.exp(-(((hit-.114)/.10)**2)):0
+   const drive=state==='rush'?1-T.MathUtils.smoothstep(age,.04,.37):state==='change'?T.MathUtils.smoothstep(age,.16,q.span):0
+   const pull=wind*(.72+.28*cos(8.4*u))
+   coil23=pull;lash23=drive
+   const motion=calm?.56:1
+   body.rotation.x+=motion*(q.fold*pull-.16*recoil+.1*drive)
+   body.rotation.y+=motion*q.side*(.26*wind-.12*drive)
+   body.rotation.z-=motion*(q.roll*.39*pull-.095*q.side*drive)
+   neck.rotation.z+=motion*(q.roll*pull-.44*q.roll*recoil+.14*q.side*drive)
+   neck.rotation.x+=motion*(.23*pull-.32*recoil-.12*drive)
+   neck.rotation.y=T.MathUtils.clamp(neck.rotation.y-.19*q.side*wind,-1.54,1.54)
+   neck.position.z+=motion*(.018*pull+.046*recoil+.03*drive)
+   hips.position.x+=.028*q.side*(pull-drive)
+   hips.position.y-=.042*pull
+   if(q.envelope){
+    const t=(ac.currentTime-q.started)*q.rate*50,i=Math.floor(t)
+    const amp=(q.envelope[i]||0)*(1-(t-i))+(q.envelope[i+1]||0)*(t-i)
+    q.jaw+=(amp-q.jaw)*(1-Math.exp(-dt*(amp>q.jaw?32:16)))
+    mouth23=q.jaw
+   }
+   mouth23=Math.max(mouth23,.85*recoil)
+  }
+  if(close23){
+   // Uncoil out of the low sprint. Lift the eyes before the shoulders reach the lens.
+   const straight=close23*(running22||state==='caught'?.94:.67)
+   body.rotation.x+=(.115-body.rotation.x)*straight
+   neck.rotation.x+=(-.085-neck.rotation.x)*straight
+   neck.rotation.z*=1-.36*close23
+   hips.position.y+=Math.max(0,.895-hips.position.y)*straight
+   neck.position.z-=.023*straight
+  }
   const breath22=(.5+.5*sin(clock*(3.95+.32*index)))*.17
-  const open22=Math.min(.89,menace22*(.062+breath22+.42*near22+.31*drive22)+.24*tension*motion22)
+  const open22=Math.min(.985,Math.max(mouth23,menace22*(.062+breath22+.42*near22+.31*drive22)+.24*tension*motion22))
   hair16(dt,clock,run,swing,morph)
   jacket.morphTargetInfluences[0]=Math.min(1,.08+.53*run+.24*beat+.27*tension)
   const tieLag=1-Math.exp(-dt*12)
@@ -4317,26 +4569,82 @@ function buildStudent(profile,index){
   for(const l of limbs){
    const {s,hip,knee,foot}=l
    const gait18=(phase/(2*pi)+(s<0?.5:0))%1
-   const support18=.49-.193*run+.056*climb20
-   const airborne18=T.MathUtils.clamp((gait18-support18)/(1-support18),0,1)
-   const swing18=sin(airborne18*pi)
-   const toe18=T.MathUtils.smoothstep(gait18,support18*.67,support18)*(1-T.MathUtils.smoothstep(airborne18,.29,.84))
-   const drag22=1-.21*menace22*(s===side22?1:0)*gather22*(1-climb20)
-   const lift=swing18*drive*drag22+.39*Math.max(0,s*planted16)
-   const reach18=(.276+.116*run)*(1-.29*climb20)
-   const plantedZ18=reach18*(.95-2*gait18/support18)
-   const movingZ18=reach18*(-1.05+2*T.MathUtils.smoothstep(airborne18,.128,.94))
-   const stride=(gait18<support18?plantedZ18:movingZ18)*drive+.117*s*planted16
-   const ground20=flight20?(stepY20(pos.z+root.scale.y*(cos(angle)*(stride+.044)-sin(angle)*s*.095))-ramp20)/Math.max(.7,root.scale.y):0
-   const clearance20=lift*(.115+.22*run+.072*climb20)+toe18*drive*(.074+.027*run)
-   const height=Math.max(.174,hips.position.y+s*.09*sin(hips.rotation.z)-.085-clearance20-ground20)
-   const bend=Math.acos(T.MathUtils.clamp((height*height+stride*stride-.435**2-.425**2)/(2*.435*.425),-1,1))
-   hip.rotation.z=s*(.035+.21*lift)*flare16-.48*hips.rotation.z
-   hip.rotation.x=-Math.atan2(stride,height)-Math.atan2(.425*sin(bend),.435+.425*cos(bend))
-   knee.rotation.x=bend
-   foot.rotation.y=s*(.052+.037*lift)-.57*hips.rotation.y
-   foot.rotation.x=-hip.rotation.x-bend+toe18*drive*(.38+.46*run)-lift*(.137+.09*climb20)
+   if(flat23){
+    // One metre travelled retracts a supporting ankle by exactly one metre.
+    // Roll from heel to toe around the sole, then sweep back before recovery.
+    const u=gait18/stance23
+    const f=Math.max(0,(gait18-stance23)/(1-stance23))
+    const lift=sin(pi*f)
+    const land=1-T.MathUtils.smoothstep(u,0,.24)+T.MathUtils.smoothstep(f,.79,.98)
+    const toe=T.MathUtils.smoothstep(u,.66,1)*(1-T.MathUtils.smoothstep(f,.18,.72))
+    const pitch=(toe*(.41+.19*run)+.25*run*lift*(1-f)-land*(.154-.072*run))*drive
+    const sole=pitch<0?-.068:.163
+    const roll=sole*(1-cos(pitch))+.085*sin(pitch)
+    const arc=u<1?u:1-T.MathUtils.smoothstep(f,.035,.96)+.098*sin(2*pi*f)
+    const span=2*step23*stance23
+    const stride=span*(.472-.068*run-arc)*drive+roll
+    const drag=s===side22?1-.34*menace22*gather22:1
+    const rise=lift*drive*drag*(.065+.19*run)*(1+.48*cos(pi*f))
+    const floor=.085*cos(pitch)+sole*sin(pitch)
+    const pelvisYaw=sin(hips.rotation.y)
+    const advance=(stride+s*.09*pelvisYaw)/cos(hips.rotation.y)
+    const height=Math.max(.20,hips.position.y+s*.09*sin(hips.rotation.z)-floor-rise)
+    const bend=Math.acos(T.MathUtils.clamp((height*height+advance*advance-.435**2-.425**2)/(2*.435*.425),-1,1))
+    const sideStep=s*(.004-.013*run+.036*lift*strain23)
+    hip.rotation.z=(sideStep-hips.position.x-advance*pelvisYaw)/height-hips.rotation.z
+    hip.rotation.x=-Math.atan2(advance,height)-Math.atan2(.425*sin(bend),.435+.425*cos(bend))
+    knee.rotation.x=bend
+    foot.rotation.y=s*(.062+.052*lift)-hips.rotation.y
+    foot.rotation.x=-hip.rotation.x-bend+pitch
+   }else{
+    const support18=.49-.193*run+.056*climb20
+    const airborne18=T.MathUtils.clamp((gait18-support18)/(1-support18),0,1)
+    const swing18=sin(airborne18*pi)
+    const toe18=T.MathUtils.smoothstep(gait18,support18*.67,support18)*(1-T.MathUtils.smoothstep(airborne18,.29,.84))
+    const drag22=1-.21*menace22*(s===side22?1:0)*gather22*(1-climb20)
+    const lift=swing18*drive*drag22+.39*Math.max(0,s*planted16)
+    const reach18=(.276+.116*run)*(1-.29*climb20)
+    const plantedZ18=reach18*(.95-2*gait18/support18)
+    const movingZ18=reach18*(-1.05+2*T.MathUtils.smoothstep(airborne18,.128,.94))
+    const stride=(gait18<support18?plantedZ18:movingZ18)*drive+.117*s*planted16
+    const ground20=flight20?(stepY20(pos.z+root.scale.y*(cos(angle)*(stride+.044)-sin(angle)*s*.095))-ramp20)/Math.max(.7,root.scale.y):0
+    const clearance20=lift*(.115+.22*run+.072*climb20)+toe18*drive*(.074+.027*run)
+    const height=Math.max(.174,hips.position.y+s*.09*sin(hips.rotation.z)-.085-clearance20-ground20)
+    const bend=Math.acos(T.MathUtils.clamp((height*height+stride*stride-.435**2-.425**2)/(2*.435*.425),-1,1))
+    hip.rotation.z=s*(.035+.21*lift)*flare16-.48*hips.rotation.z
+    hip.rotation.x=-Math.atan2(stride,height)-Math.atan2(.425*sin(bend),.435+.425*cos(bend))
+    knee.rotation.x=bend
+    foot.rotation.y=s*(.052+.037*lift)-.57*hips.rotation.y
+    foot.rotation.x=-hip.rotation.x-bend+toe18*drive*(.38+.46*run)-lift*(.137+.09*climb20)
+   }
    const favored22=s===side22
+   if(moving23){
+    const back=s*cos(phase+.17-(favored22?.39:-.16)*arrest22)*drive
+    const fore=s*cos(phase-.35)*drive
+    const wrist=s*cos(phase-.9)*drive
+    const rake=(reveal23&&s===reveal23.side?.67*lash23*reveal23.grasp:0)+(favored22?.85:.18)*(focus22+.54*drive22*strain23)
+    const lift=.052+.088*run-.067*back+.13*rake+.047*arrest22*(favored22?1:-1)
+    const roll=.105+.098*run+.033*back+.21*rake+.078*strain23*s*sin(phase+.24)
+    const swingArm=.13-.32*run+(.36+.57*run)*back-.78*rake+.22*arrest22*(favored22?1:-.45)
+    const elbow=-.25-.77*run+.21*fore+.45*rake-.18*run*s*strideWave23
+    const wristLag=-.093*run+.19*wrist+.27*rake-.11*arrest22
+    const clench=.19+.21*run+.12*fore+.33*rake+.061*sin(clock*5.9+s)
+    const seize=close23*(favored22?.96:.68)
+    articulate(l,dt,clock,swingArm+(-1.32-swingArm)*seize,roll+.11*seize,
+     Math.min(-.059,elbow+(-.24-elbow)*seize),wristLag-.22*seize,
+     clench*(1-.74*seize),Math.min(.98,.17+.32*rake+.47*seize),lift+.09*seize)
+    continue
+   }
+   if(reveal23&&(state==='change'||state==='turn')){
+    const favored=s===reveal23.side
+    const extend=reveal23.grasp*(favored?1:.32)
+    const reach=extend*lash23
+    const fold=coil23*(favored?.63:1)
+    articulate(l,dt,clock,-.12-.54*fold-1.36*reach,.13+.38*fold+.19*reach,
+     -.34-1.29*fold+.16*reach-.23*tension,.1-.41*fold+.21*reach,
+     .44+.41*fold-.34*reach,.19+.72*reach,.07+.16*fold+.14*reach)
+    continue
+   }
    const lag=s*cos(phase-.19-(favored22?.33:-.19)*arrest22)*drive,reach=state==='caught'?1:0
    const liftArm=.096+.072*run-.11*lag+.12*tension+.19*flare16
    const claw=.5+.5*sin(clock*7.2+s*1.67+index)
@@ -4371,6 +4679,9 @@ function buildStudent(profile,index){
  }
  profile.dismiss=()=>{root.visible=false;resetGhost();progress()}
  profile.awaken=p=>{
+  resetGhost()
+  reveal23={...reveals23[p.slot23],jaw:0,called:false}
+  root.userData.encounter='shoulder'
   crossing16=null
   styleFace([1,2,3,4,0][p.role])
   phase=0
@@ -4431,7 +4742,9 @@ function selectRoom(){
   const p=current().hidden.find(p=>p.role===i)
   h.root.visible=!unlocked&&!!p&&!p.checked
   if(h.root.visible){
-   h.person=p;h.x=p.x;h.z=p.z;h.root.position.set(h.x,0,h.z);h.root.rotation.y=1.22
+   const changed=h.person!==p
+   h.person=p;h.x=p.x;h.z=p.z;h.root.position.set(h.x,0,h.z)
+   if(changed)h.root.rotation.y=1.22
   }
  }
 }
@@ -5477,11 +5790,17 @@ function aisleVisitor22(){
 }
 // One transform pass for the shadow cameras, mirror and main view.
 scene.matrixWorldAutoUpdate=false
+// The frame updates the entire scene once, before all shadow, mirror and color passes.
 scene.matrixAutoUpdate=false
+scene.matrixWorldAutoUpdate=false
 scene.updateMatrixWorld(true)
 for(const f of [...floors,...helpers]){
  const rig=f.root,update=rig.updateMatrixWorld
- rig.updateMatrixWorld=function(force){if(this.visible)update.call(this,force)}
+ rig.updateMatrixWorld=function(force){
+  if(!this.visible||f.helper&&!force&&!f.dirtyPose23)return
+  update.call(this,force)
+  f.dirtyPose23=false
+ }
 }
 let last=performance.now()
 showSheet()
@@ -5520,13 +5839,20 @@ function frame(now){
  if(pursuer.root.visible)pursuer.tick(dt,distance,running,crouch)
  for(const h of helpers)if(h.root.visible){
   const dx=h.x-x,dz=h.z-z
-  const near=dx*dx+dz*dz<72||tap17?.person===h.person
+  const d2=dx*dx+dz*dz,tapped=tap17?.person===h.person
+  // A corridor can see several open rooms. Only cull across an opaque partition.
+  const wing=h.x>16?16:0
+  const otherBay=!h.person.stall18&&x>wing+2.21&&x<wing+9.7&&z<2.89&&z> -23.87&&
+      Math.floor((3-z)/9)!==Math.floor((3-h.z)/9)
   const pose=h.pose18.hips
-  const activeRoom=near||dx*dx+dz*dz<342
-  pose.visible=activeRoom
+  const activeRoom=tapped||d2<342&&!otherBay
+  const fresh=!pose.visible||h.lastPerson!==h.person
+  pose.visible=h.pose18.shade.visible=activeRoom
   if(!activeRoom)continue
   h.idleTime=(h.idleTime||0)+dt
-  if(near||h.idleTime>=.126||h.lastPerson!==h.person){
+  const interval=tapped||d2<14?0:d2<72?.039:.126
+  if(fresh||h.idleTime>=interval){
+   h.dirtyPose23=true
    h.idle(now*.001,Math.min(.16,h.idleTime));h.idleTime=0;h.lastPerson=h.person
   }
  }
