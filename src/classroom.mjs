@@ -1,9 +1,9 @@
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
-import {inspect} from './discovery.mjs'
+import {inspect} from './discovery.mjs?v=20261227-intro3'
 let propImage
-import {campus} from './campus.mjs'
+import {campus} from './campus.mjs?v=20261227-intro3'
 let navigation,appearances
 import {castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs'
 let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
@@ -11,14 +11,14 @@ function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
-import {hauntRoom,ambient} from './haunt.mjs'
+import {hauntRoom,ambient} from './haunt.mjs?v=20261227-intro3'
 import {start} from './rescue.mjs'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
 const practice=location.search==='?practice'
 let room='2F/201',list=[]
-import {fx,setEnabled,duckIntro,plead,hush} from './sound.mjs'
-import {createStartCinematic} from './intro.mjs'
+import {fx,setEnabled,duckIntro,plead,hush} from './sound.mjs?v=20261227-intro3'
+import {createStartCinematic} from './intro.mjs?v=20261227-intro3'
 import {plate} from './rooms.mjs'
 import {frames} from './frames.mjs'
 const openDoor=$('#open')

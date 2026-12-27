@@ -1,6 +1,6 @@
 import {shining} from './torch.mjs'
 import {figure,contact} from './cast.mjs'
-import {fx} from './sound.mjs'
+import {fx} from './sound.mjs?v=20261227-intro3'
 const props={desk:[27,447,679,771],locker:[839,49,328,1162]}
 export function inspect(t,ctx,cast,image,w,h,dt,resolve){
  const shade=t.spot==='shade',desk=t.spot==='desk'
