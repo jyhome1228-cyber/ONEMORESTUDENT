@@ -1,7 +1,8 @@
-import {escapeSequence} from './escape.mjs?v=12'
+import {studentView} from './student-views.mjs'
+import {escapeSequence} from './escape.mjs?v=students1'
 import {wings,explore} from './wing.mjs?v=11'
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
-import {approach,clearStride} from "./stride.mjs?v=6"
+import {approach,clearStride} from "./stride.mjs?v=students1"
 import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=11'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -47,10 +48,12 @@ function progress(){
 let ambushed=false
 async function feet(token){
  const i=Math.floor(Math.random()*3)
- const img=preload(refreshedPair01.path)
+ const person=deck[i]??roster[rescued]??0
+ const pair=person<5?refreshedPair01:pairedAtlases[Math.floor(person/5)]
+ const img=preload(pair.path)
  try{await img.decode()}catch{return}
  if(token!==stamp||phase!=='choose')return
- const [x,y,w,h]=refreshedPair01.rects[0][(deck[i]??rescued)%5]
+ const [x,y,w,h]=pair.rects[0][person%5]
  const shoes=document.createElement('canvas')
  shoes.width=w;shoes.height=48
  shoes.getContext('2d').drawImage(img,x,y+h-48,w,48,0,0,w,48)
@@ -73,7 +76,7 @@ async function returnAttack(){
  round=[...checked][Math.floor(Math.random()*checked.size)]
  const b=$('row').children[round]
  id=deck[round]??Math.floor(Math.random()*20)
- const img=preload('scares/'+id)
+ const img=studentView(id)
  state('warning',null,'확인한 칸에서 소리가 난다.')
  doorCue('latch',(round-1)*.8)
  try{await Promise.all([img.decode(),wait(550+Math.random()*540)])}
@@ -351,7 +354,7 @@ function prepare(){
  id=deck[round];runner.hidden=true;runner.style.transform='';runner.style.filter=''
  sheet=id<5?refreshedPair01:pairedAtlases[Math.floor(id/5)]
  atlas=disguises.has(round)?preload(sheet.path):null
- foe=preload('scares/'+(id??0))
+ foe=studentView(id??0)
  const bg=preload('backgrounds/'+backdrop())
  document.getElementById('inside').style.backgroundPosition=round===0?'68% center':'center'
  $('inside').style.backgroundImage='url('+bg.src+')'
@@ -450,7 +453,7 @@ function rush(mimic=null,returning=false){
 }
 async function die(){
  runner.hidden=true;fx.hidden=false;clearStride();state('death',null);g.style.backgroundPosition='100% 0';g.style.opacity=1
- const face=[.34,.33,.39,.34,.29,.33,.28,.31,.56,.33,.35,.35,.24,.35,.26,.33,.29,.34,.34,.35][id]
+ const face=.31
  const pose=(z,angle)=>'translateY('+((.5-face)*z*100)+'%) rotate('+angle+'deg) scale('+z+')'
  const z=1.09+(id%4)*.048,angle=(side<0?-1:1)*(4+id%6)
  const end=pose(z,0)

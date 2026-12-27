@@ -1,3 +1,4 @@
+import {studentCast} from './student-views.mjs'
 import {breachSequence,sampleBreach} from './breach.mjs?v=29a'
 import {revealPoint,rhythm,chaseClock} from './tempo.mjs?v=27a'
 import {apparition,apparitionPosture,posture} from './posture.mjs?v=30a'
@@ -10,7 +11,7 @@ import {inspect} from './discovery.mjs?v=30c'
 import {campus} from './campus.mjs?v=30c'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
-import {installNightmares,installOmens,installRefreshedPairs,refreshedPair01,installEyelessPairs,eyelessPair01,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=30b'
+import {figure,contact,stride} from './cast.mjs?v=30b'
 let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
 function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
@@ -29,7 +30,7 @@ import {musicMix,turnSound,breachSound,fx,setEnabled,plead,hush} from './sound.m
 import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=30c'
+import {createStruggle,setHeld,stepStruggle,doorGap,intrusionBody,drawIntrusion} from './grapple.mjs?v=30c'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -484,7 +485,7 @@ function frame(now){
    const outcome=game.reopen(room)
    if(outcome.event==='ambush'){
     ghost=pick(ghostDeck,20)
-    actor={i:targets[0]?.i??0,zone:room.split('/')[0],pattern:'direct',turn:.52,side:1,offset:1,revealed:true,look:ghost,special:cast.omens?.[pick(omenDeck,5)]}
+    actor={i:targets[0]?.i??0,zone:room.split('/')[0],pattern:'direct',turn:.52,side:1,offset:1,revealed:true,look:ghost}
     close.disabled=false;rush()
    }else{
     const student=targets.find(t=>t.id===outcome.id)
@@ -719,26 +720,13 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 try{
- images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b','characters/students-c','characters/ghosts-c','characters/students-d','characters/ghosts-d','characters/hiding']){
+ images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i)]){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
- images.pop()
- const paired=await Promise.all(pairedAtlases.map(async({path})=>{
-  try{const atlas=new Image();atlas.src='./assets/'+path+'.webp';await atlas.decode();return atlas}catch{return null}
- }))
- cast=castSheets(images.splice(7),paired);
+ cast=await studentCast()
  const load=async path=>{const img=new Image();img.src='./assets/'+path+'.webp';try{await img.decode();return img}catch{return null}}
- const sets=await Promise.all([0,1,2,3].map(i=>load('characters/night-'+i)))
- installNightmares(cast,sets)
- const refreshed=await load(refreshedPair01.path)
- main.dataset.pairRefresh=installRefreshedPairs(cast,refreshed)?'01-ready':'fallback'
- if(main.dataset.pairRefresh==='01-ready'){
-  const eyeless=await load(eyelessPair01.path)
-  main.dataset.ghostRefresh=installEyelessPairs(cast,eyeless)?'01-eyeless':'fallback'
- }
- const omens=await load('characters/omens');if(omens)installOmens(cast,omens)
  artRoom=await load('backgrounds/art-room')
- try{intrusionArt=await loadIntrusionArt()}catch{intrusionArt=null}
+ intrusionArt=null
  try{mechanical=new Image();mechanical.src='./assets/backgrounds/mechanical-room.webp';await mechanical.decode()}catch{mechanical=null}
  bathroom=new Image();bathroom.src='./assets/backgrounds/womens-stalls.webp';await bathroom.decode()
  set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)

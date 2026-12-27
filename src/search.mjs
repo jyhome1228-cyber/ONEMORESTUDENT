@@ -1,3 +1,4 @@
+import {studentView} from './student-views.mjs'
 import {impactLead,mix,audio,knock,scare} from './noise.mjs?v=8'
 const $=id=>document.getElementById(id)
 const rooms=[
@@ -34,7 +35,7 @@ const profiles=[
  [['계단'],['안쪽 칸','창가'],295,398,.34],
  [['첫째 칸'],['신발장','출입구'],465,182,.35]
 ]
-const sprites=profiles.map((_,i)=>{let a=new Image();a.src='./assets/scares/'+i+'.webp';return a})
+const sprites=profiles.map((_,i)=>studentView(i))
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 function encounter(label){
  const options=[],other=[]
@@ -65,7 +66,7 @@ rooms.forEach(([name],i)=>{let b=document.createElement('button');b.textContent=
 async function show(i,x){
  await sprites[i].decode()
  const g=$('ghost'),fx=$('fx'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- const [,,a,b,face]=profiles[i]
+ const [,,a,b]=profiles[i],face=.31
  const duration=[a*(.52+Math.random()*.94),b*(.58+Math.random()*1.1),335+Math.random()*125]
  const side=Math.random()<.33?(Math.random()<.5?-1:1):Math.max(-1,Math.min(1,2*x-1+(Math.random()-.5)*.95))
  const pitch=.9+Math.random()*.19,w=innerWidth,h=innerHeight

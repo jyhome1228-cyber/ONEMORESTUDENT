@@ -1,3 +1,4 @@
+import {studentView} from './student-views.mjs'
 import {doorCue,foot,mix,scare} from './noise.mjs?v=11'
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -12,7 +13,7 @@ export async function escapeSequence(count,preload){
  const label=get('h2'),hint=get('p')
  get('small').textContent='구조 '+count+' / 20'
  const room=preload('backgrounds/'+(finish?'main-1f-entrance':'hall'))
- const face=preload('scares/'+(finish?2:0))
+ const face=studentView(finish?2:0)
  const gate=preload('backgrounds/gate')
  await Promise.allSettled([room.decode(),face.decode()])
  path.style.backgroundImage='url('+room.src+')'

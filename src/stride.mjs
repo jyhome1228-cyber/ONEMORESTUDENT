@@ -14,45 +14,11 @@ function progress(id,p){
  const cycles=1+id%3
  return p+pulses[id]*Math.sin(tau*cycles*p)*Math.sin(Math.PI*p)/cycles*.64
 }
-const canvas=document.createElement('canvas')
-canvas.width=300;canvas.height=540
-canvas.id='stride'
-const ctx=canvas.getContext('2d')
 const ghost=document.getElementById('ghost')
-ghost.before(canvas)
 const tau=Math.PI*2
-function legs(beat,crouch){
- const c=ctx
- c.clearRect(0,0,300,540)
- c.save()
- c.translate(150,242)
- c.scale(1,crouch?.58:1)
- const shadow=c.createRadialGradient(0,0,1,0,0,120)
- shadow.addColorStop(0,'#000c');shadow.addColorStop(1,'#0000')
- c.save();c.translate(0,236);c.scale(1,.18);c.fillStyle=shadow;c.fillRect(-120,-120,240,240);c.restore()
- const cloth=c.createLinearGradient(-70,0,70,0)
- ;['#090b0c','#242729','#111315','#060709','#1e2123','#090a0b'].forEach((v,i)=>cloth.addColorStop(i/5,v))
- for(const sign of [-1,1]){
-  const swing=(beat+(sign===1?1:0))%2
-  const lift=Math.sin(Math.PI*Math.max(0,swing-.55)/1.45)
-  const knee=sign*(37+23*lift), ankle=sign*(25+16*Math.sin(swing*Math.PI))
-  const y=227-90*lift, k=117-76*lift**2
-  c.fillStyle=cloth;c.strokeStyle=cloth;c.lineCap='round'
-  c.beginPath();c.moveTo(sign*29,10);c.lineTo(knee,k);c.lineWidth=57;c.stroke()
-  c.beginPath();c.moveTo(knee,k);c.lineTo(ankle,y-15);c.lineWidth=39;c.stroke()
-  c.fillStyle='#090a0b';c.beginPath();c.ellipse(ankle,y,19,14+lift*8,sign*.22,0,tau);c.fill()
-  c.fillStyle='#484847';c.fillRect(ankle-13,y+8,26,2)
- }
- c.fillStyle=cloth;c.beginPath();c.roundRect(-65,-76,130,133,32);c.fill()
- c.restore()
-}
 export function approach(id,x,dir,w,h,reduced,room){
  const [swerve,tilt,reveal,reach,count]=styles[id]
- const crawl=id===0,ceiling=id===2,crouch=[10,12,13,14].includes(id)
  const full=Math.min(w*(id===14?1.47:1.94),h*1.78)
- canvas.hidden=crawl||ceiling||reduced
- canvas.style.width=full+'px';canvas.style.height=full*1.8+'px'
- canvas.style.left=(w-full)/2+'px';canvas.style.top=(h-full)/2+'px'
  ghost.style.width=full+'px';ghost.style.left=(w-full)/2+'px';ghost.style.top=(h-full)/2+'px'
  ghost.style.transformOrigin='50% 50%'
  return (elapsed,lead=0)=>{
@@ -65,8 +31,7 @@ export function approach(id,x,dir,w,h,reduced,room){
   const lateral=reduced?0:(x*(1-p)+dir*swerve*Math.sin(p*Math.PI)*Math.sin(p*4.3))*.71
   const aisle=x*(1-p*p)*.62
   const dx=w*(aisle+lateral*.35)+(reduced?0:d*.032*plant*(1-p))
-  const ground=(crawl?.56:.455)*h
-  const dy=ceiling?Math.min(.04*h,(d-h)/2):ground-h/2+d*(crawl?.045:.13)
+  const dy=-.045*h+d*.13
   const wave=Math.sin(Math.PI*p)
   let shift=0,lift=0,twist=0
   if(!reduced){
@@ -79,15 +44,11 @@ export function approach(id,x,dir,w,h,reduced,room){
    }
   }
   const base='translate3d('+(dx+dir*shift*w)+'px,'+(dy+lift*d)+'px,0) scale('+size+')'
-  if(!canvas.hidden&&dy+d*.24<h*.5){
-   legs(beat,crouch&&p<reveal)
-   canvas.style.transform=base
-  }else if(dy+d*.24>=h*.5)canvas.hidden=true
   const roll=reduced?0:(tilt*plant*(1-p)+dir*tilt*Math.sin(p*Math.PI*2)*.52)
-  ghost.style.transform=base+' translateY('+(reduced||ceiling?0:-3.8*Math.abs(stride))+'%) rotate('+(roll+dir*twist)+'deg)'
+  ghost.style.transform=base+' translateY('+(reduced?0:-3.8*Math.abs(stride))+'%) rotate('+(roll+dir*twist)+'deg)'
   ghost.style.opacity=.73+.27*p
   const q=progress(id,Math.min(1,elapsed+lead))
   return {beat:(.74*q+.26*q*q)*(count+.44),pan:Math.max(-1,Math.min(1,2*(dx/w+dir*shift))),pose:p<reveal?0:p<reach?1:2}
  }
 }
-export function clearStride(){canvas.hidden=true}
+export function clearStride(){}
