@@ -1,4 +1,4 @@
-import {mix,audio,knock,scare} from './noise.mjs?v=4'
+import {mix,audio,knock,scare} from './noise.mjs?v=5'
 const $=id=>document.getElementById(id)
 const rooms=[
  ['교실','main-2f-classroom',['출석부',17,66],['책상 아래',49,69],['창가',89,46]],
@@ -17,7 +17,12 @@ const profiles=[
  [['창문','창가'],['세면대','왼쪽 침대'],185,185,.33],
  [['안쪽 칸','첫째 칸','세면대'],['계단','오른쪽 침대','출입구'],420,260,.39],
  [['신발장','계단'],['책상 아래','창문','교실 문','안쪽 칸'],210,115,.34],
- [['교실 문','복도 끝'],['신발장','창가','출입구','첫째 칸'],325,370,.29]
+ [['교실 문','복도 끝'],['신발장','창가','출입구','첫째 칸'],325,370,.29],
+ [['오른쪽 침대','왼쪽 침대','책상 아래'],['세면대'],475,145,.33],
+ [['신발장','계단'],['복도 끝','첫째 칸'],335,215,.28],
+ [['교실 문','복도 끝'],['책상 아래','창가'],390,310,.31],
+ [['안쪽 칸','첫째 칸'],['교실 문','계단','출입구'],180,355,.56],
+ [['창문','창가','세면대'],['안쪽 칸','왼쪽 침대'],280,195,.33]
 ]
 const sprites=profiles.map((_,i)=>{let a=new Image();a.src='./assets/scares/'+i+'.webp';return a})
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
@@ -78,9 +83,9 @@ async function show(i,x){
    if(!reduced){
     const entry=i===2?-size*.24:i===0?size*.16:i===4?0:size*.09
     const from=pose(j===0?dx*(i===4?1.36:1.05):start*(j===1?1:.66),j===0?entry:0,j===0?.29:offset[j-1])
-    const rush=[152,118,194,105,178][i]
-    const peak=[.68,.57,.74,.6,.69][i]
-    const bend=[.02,-.05,0,.03,.14][i]*w*Math.sign(side)
+    const rush=[152,118,194,105,178,112,215,130,165,188][i]
+    const peak=[.68,.57,.74,.6,.69,.75,.62,.52,.81,.64][i]
+    const bend=[.02,-.05,0,.03,.14,-.04,.17,-.09,.01,-.15][i]*w*Math.sign(side)
     if(j===2){
      const frames=[
       {transform:from,offset:0,easing:'cubic-bezier(.52,.04,.79,.42)'},
@@ -94,7 +99,11 @@ async function show(i,x){
      while((anim.currentTime||0)<rush*peak-16 && performance.now()-startTime<rush+60)
       await new Promise(requestAnimationFrame)
     }else{
-    const frames=[from,end]
+    const middle=[
+      [0,.04],[.02,0],[0,-.04],[0,.025],[.06,0],
+      [0,.075],[-.115,.015],[.034,.02],[0,-.085],[.105,.035]
+    ][i]
+    const frames=[from,pose(dx+middle[0]*w*Math.sign(side||1),dy+middle[1]*size,scale*.94),end]
     g.animate({transform:frames},{duration:duration[j]*.82,easing:'ease-out'})
     }
    }
@@ -105,14 +114,14 @@ async function show(i,x){
 }
 async function inspect(label,px){
  if(busy||!$('intro').hidden)return
- busy=true;document.body.setAttribute("aria-busy","true")
+ busy=true;$('nav').inert=true;document.body.setAttribute("aria-busy","true")
  try{
  knock()
  if(stage===5&&label==='출입구'){
  $('title').textContent='전원 귀가';$('story').textContent='한서윤과 함께 학교를 빠져나왔다. 남은 학생은 없다.';$('start').textContent='다시 수색';mix(.8);$('intro').hidden=false;return}
  if(stage===4&&label===target){stage++;say('“저 여기 있어요.” 서윤의 손을 잡았다. 현관으로 가자.');update();return}
  const key=roomIndex+label,id=encounter(label)
- const chance=seen.size===0&&stage>=2?1:seen.size>=3?.42:.63
+ const chance=seen.size===0&&stage>=2?1:seen.size>=6?.12:seen.size>=3?.42:.63
  if(stage<5&&id!==undefined&&!spots.has(key)&&Math.random()<chance){
   seen.add(id)
   mix(0)
@@ -125,7 +134,7 @@ async function inspect(label,px){
  say(notes[stage]||'열쇠에 묶인 쪽지에 서윤의 위치가 적혀 있다. '+target+'!')
  stage++;update()
  }else say(empty[label]||'아무도 없다.')
- }finally{busy=false;document.body.removeAttribute("aria-busy")}
+ }finally{busy=false;$('nav').inert=false;document.body.removeAttribute("aria-busy")}
 }
 function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}
 $('sound').onclick=()=>{on=!on;enable()}
