@@ -108,7 +108,97 @@ for(let i=0;i<3;i++){
  }
  $('row').append(b)
 }
+// Fixed 16:9 art coordinates. Keep each search target in view on tall screens.
+let lesson='',seat=0
+const view=document.createElement('div')
+view.id='lesson';view.hidden=true;fx.before(view)
+function searchRoom(token){
+ const desk=lesson==='desk',glass=lesson==='glass'
+ const hint=desk?'책상 밑에서 숨소리가 난다. 두 곳을 살펴보세요.':glass?'창문에 낀 김을 문질러 보세요.':'칠판을 오른쪽으로 밀어 보세요.'
+ state('search',null,desk?hint:hint+' 두 번 눌러도 됩니다.')
+ action.hidden=true
+ view.hidden=false;view.replaceChildren();view.dataset.spot=lesson
+ view.style.setProperty('--focus',desk?'29%':glass?'89%':'50%')
+ view.style.backgroundImage=$('inside').style.backgroundImage
+ const add=(tag,name,x,y,w,h)=>{
+  const el=document.createElement(tag)
+  el.className=name
+  Object.assign(el.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'})
+  view.append(el);return el
+ }
+ if(desk){
+  for(const [i,[x,y,w,h]] of [[16,69,10,14],[39,71,12,20]].entries()){
+   const button=add('button','under',x,y,w,h)
+   button.textContent='살피기'
+   button.ariaLabel=(i+1)+'번 책상 밑 살피기'
+   button.onclick=async()=>{
+    if(phase!=='search')return
+    button.disabled=true;button.textContent=''
+    doorCue('step',i?.25:-.55)
+    if(i!==seat){$('msg').textContent='빈 의자다. 옆 책상에서 옷깃이 스친다.';return}
+    state('hiding',null,'“선생님… 이제 나가도 돼요?”')
+    const [sx,sy,sw,sh]=sheet.rects[0][id%5]
+    const face=add('canvas','hiddenStudent',x,y,w,h)
+    face.width=sw;face.height=Math.round(sh*.39)
+    face.getContext('2d').drawImage(atlas,sx,sy,sw,face.height,0,0,sw,face.height)
+    await wait(1050)
+    if(token!==stamp)return
+    view.hidden=true;action.hidden=false
+    runStudent(token)
+   }
+  }
+  return
+ }
+ const target=glass?[82.5,18,14,28]:[35,30,30,16]
+ const shape=glass?add('div','pane',...target):add('div','gap',...target)
+ shape.style.setProperty('--image','url('+foe.src+')')
+ const handle=add('button','handle',...target)
+ handle.textContent=glass?'김 닦기':'밀기 →'
+ let amount=0,last=null
+ function move(p){
+  amount=Math.min(1,p)
+  if(glass)handle.style.opacity=1-amount
+  else handle.style.transform='translateX('+amount*65+'%)'
+  if(amount>=1)reveal()
+ }
+ handle.onpointerdown=e=>{
+  if(phase!=='search')return
+  handle.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY]
+ }
+ handle.onpointermove=e=>{
+  if(!last||phase!=='search')return
+  const dx=e.clientX-last[0],dy=e.clientY-last[1]
+  last=[e.clientX,e.clientY]
+  move(Math.max(0,amount+(glass?Math.hypot(dx,dy):dx)/Math.min(160,handle.offsetWidth*.57)))
+ }
+ handle.onlostpointercapture=()=>{last=null}
+ handle.onclick=()=>{if(phase==='search')move(amount+.5)}
+ async function reveal(){
+  state('reveal',null);handle.disabled=true;handle.textContent=''
+  mix(.08)
+  if(glass){
+   shape.classList.add('pressed');doorCue('pound',.88)
+   await wait(370);doorCue('latch',.8)
+   shape.classList.add('claw')
+   await wait(455)
+  }else{
+   doorCue('slide',-.3)
+   const creep=add('div','creep',36,31,14,25)
+   creep.style.setProperty('--image','url('+foe.src+')')
+   for(let i=0;i<4;i++){
+    creep.style.backgroundPosition=(i%2)*50+'% center'
+    foot(0,.22+i*.15,-.35+i*.08)
+    await wait(355-i*38)
+   }
+  }
+  if(token!==stamp)return
+  view.hidden=true;action.hidden=false
+  rush()
+ }
+}
+
 function stage(){
+ lesson=""
  bath=rescued%3===1
  round=0;checked.clear();ambushed=false
  const others=shuffle(roster.filter(n=>n!==roster[rescued]))
@@ -119,6 +209,12 @@ function stage(){
   const r=Math.random()
   if(r<(bath?.28:.10))deck[i]=null
   else if(r<.76)disguises.add(i)
+ }
+ if(rescued%3===2){
+  lesson=rescued%6===2?'glass':'board'
+  seat=Math.floor(Math.random()*2)
+  final=1;deck=[lesson==='glass'?1:0,roster[rescued]]
+  disguises=new Set([1])
  }
  scene.classList.toggle('bath',bath)
  if(bath)choose()
@@ -178,7 +274,7 @@ function state(next,label,msg=''){
  action.textContent=label||'잠시만요'
  $('msg').textContent=msg
 }
-function backdrop(){return bath?'hd/r31':rooms[quick?round:(rescued+round)%rooms.length]}
+function backdrop(){if(lesson)return lesson==='desk'?rooms[0]:'hd/r00';return bath?'hd/r31':rooms[quick?round:(rescued+round)%rooms.length]}
 function prepare(){
  id=deck[round];runner.hidden=true;runner.style.transform='';runner.style.filter=''
  sheet=id<5?refreshedPair01:pairedAtlases[Math.floor(id/5)]
@@ -188,9 +284,9 @@ function prepare(){
  document.getElementById('inside').style.backgroundPosition=round===0?'68% center':'center'
  $('inside').style.backgroundImage='url('+bg.src+')'
  $('place').textContent='본관 2층 · 20'+(round+1)+'호'
- if(!quick)$('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · '+(bath?'화장실 '+(round+1)+'번 칸':(1+Math.floor(rescued/4))*100+1+(rescued%4)*3+round+'호')
+ if(!quick)$('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · '+(bath?'화장실 '+(round+1)+'번 칸':(1+Math.floor(rescued/4))*100+1+(rescued%4)*3+(lesson?0:round)+'호')
  progress()
- state('closed','문 열기',round?'':'학생이 달려오면 기다리세요. 변하는 순간 문을 닫으세요.')
+ state('closed','문 열기',lesson?'교실 안에서 들리는 소리를 따라가세요.':round?'':'학생이 달려오면 기다리세요. 변하는 순간 문을 닫으세요.')
 }
 function result(win){
  runner.hidden=true;state('end',null);fx.hidden=true;mix(.72)
@@ -206,6 +302,7 @@ async function openDoor(){
  catch{assets.clear();prepare();$('msg').textContent='장소를 불러오지 못했습니다. 다시 열어 주세요.';return}
  g.style.backgroundImage='url('+foe.src+')'
  scene.classList.add('open');doorCue('slide')
+ if(lesson){searchRoom(token);return}
  state('inspect','문 닫기')
  if(bath&&Math.random()<.68)neighbor(token)
  const roll=Math.random()
@@ -229,7 +326,7 @@ function rush(mimic=null,returning=false){
  let lane=Math.floor(Math.random()*5)
  if(lane===lastLane)lane=(lane+1+Math.floor(Math.random()*4))%5
  lastLane=lane
- const x=returning?(round-1)*.22:mimic?mimic.lane:(lane-2)*.144+(Math.random()-.5)*.062+paths[id]*dir*.12
+ const x=lesson==='glass'?.31:lesson==='board'?-.14:returning?(round-1)*.22:mimic?mimic.lane:(lane-2)*.144+(Math.random()-.5)*.062+paths[id]*dir*.12
  side=x*1.9
  const pitch=.93+Math.random()*.14
  attackPitch=pitch
@@ -321,6 +418,11 @@ async function closeDoor(){
   if(saved||next)checked.add(round)
   choose(saved||next);return
  }
+ if(saved&&lesson){
+  round=1;lesson='desk';prepare()
+  $('msg').textContent='귀신을 막았다. 같은 교실의 책상 밑을 확인하자.'
+  return
+ }
  if(saved||next){round++;prepare();if(saved)$('msg').textContent='막았다. 다음 교실을 확인하자.'}
  else state('closed','다시 열기','아직 안쪽을 확인하지 못했다.')
 }
@@ -332,7 +434,7 @@ function act(){
 action.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();act()}}
 action.onclick=e=>{if(!e.detail&&e.pointerType!=='touch')act()}
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'&&$('intro').hidden){e.preventDefault();if(!e.repeat)act()}
+ if(e.code==='Space'&&$('intro').hidden){e.preventDefault();if(!e.repeat){if(phase==='search')view.querySelector('button:enabled')?.click();else act()}}
 })
 function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}
 $('sound').onclick=()=>{on=!on;enable()}

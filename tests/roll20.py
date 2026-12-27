@@ -24,7 +24,7 @@ with sync_playwright() as p:
  assert t.is_disabled('#row button:first-child')
  press('#row button:nth-child(2)');phase('found');press();phase('closed')
  assert t.inner_text('#goal')=='구조 2 / 20'
- press();phase('rush');phase('end')
+ press();phase('search');press('.handle');press('.handle');phase('rush');phase('end')
  t.reload();assert '2/20' in t.inner_text('#start')
  t.evaluate("()=>{const x=JSON.parse(localStorage.getItem('oms.roll20.v1'));x.count=19;localStorage.setItem('oms.roll20.v1',JSON.stringify(x))}")
  t.reload();press('#start');phase('choose')

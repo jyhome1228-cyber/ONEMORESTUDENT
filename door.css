@@ -47,3 +47,30 @@ body[data-phase=choose] footer{pointer-events:none}
 @keyframes swingOut{to{transform:rotateY(-94deg)}}
 @keyframes breakOut{from{transform:scale(.62);filter:brightness(.25)}to{transform:scale(1.75);filter:brightness(.96)}}
 @media(prefers-reduced-motion:reduce){#row button canvas,.burst:before{animation:none}.burst:after{display:none}}
+#lesson{position:absolute;z-index:1;width:max(100vw,177.78dvh);height:max(100dvh,56.25vw);background-size:100% 100%;top:50%;left:var(--focus);transform:translate(calc(-1 * var(--focus)),-50%);filter:brightness(.89)}
+#lesson>*{position:absolute}
+#lesson button{padding:0;touch-action:none;user-select:none;text-shadow:0 2px 4px black;font-size:13px;box-shadow:inset 0 0 18px #0009}
+#lesson .under{background:#08080577;min-height:44px}
+#lesson .under:disabled{visibility:hidden}
+.hiddenStudent{filter:brightness(.64);mask-image:linear-gradient(transparent,#000 12% 72%,transparent);animation:peek .65s ease-out}
+@keyframes peek{from{opacity:0;translate:0 15%}}
+#lesson[data-spot=glass] .handle{background:linear-gradient(125deg,#859296ab,#374147cb);backdrop-filter:blur(6px)}
+#lesson[data-spot=board] .handle{background:#0d2522 url(assets/backgrounds/hd/r00.webp) 50% 35.7%/333.33% 625%;border:3px ridge #544939}
+.gap{background:#040606}
+.pane.pressed,.creep{background:var(--image) 50% 50%/300% auto no-repeat}
+.pane.pressed{filter:brightness(.81) sepia(.35);box-shadow:inset 0 0 18px #000}
+.pane.pressed:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 42%,#170e08 43% 46%,transparent 47%),linear-gradient(transparent 33%,#21160f 34% 38%,transparent 39%)}
+.pane.claw{background-position:100% center}
+.creep{animation:emerge 1.18s ease-in both;transform-origin:bottom center}
+@keyframes emerge{0%{clip-path:inset(0 0 70%);translate:0 -4%;filter:brightness(.25)}40%{clip-path:inset(0);translate:-8% 14%}66%{translate:3% 24%;scale:1.22}100%{translate:30% 62%;scale:1.82}}
+@media(max-aspect-ratio:1/1){
+ #lesson[data-spot=desk]{width:220vw;height:123.75vw}
+ #lesson[data-spot=board]{width:166vw;height:93.375vw}
+ #lesson[data-spot=glass]{width:300vw;height:168.75vw;left:50%;transform:translate(-88%,-50%)}
+ #lesson{box-shadow:0 0 0 100vh #050606e8}
+}
+@media(prefers-reduced-motion:reduce){.creep,.hiddenStudent{animation:none}}
+#lesson .under:enabled{color:white;border-color:#e3dac688;background:radial-gradient(#121311ab,transparent);font-size:14px}
+body[data-phase=search] #shade{opacity:.55}
+@media(min-aspect-ratio:2/1){#lesson[data-spot=desk]{top:37%}}
+@media(max-aspect-ratio:1/1){#lesson[data-spot=desk]{left:50%;transform:translate(-33.5%,-50%)}}

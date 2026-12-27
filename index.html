@@ -9,11 +9,11 @@
 .modes{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}.modes a{display:grid;place-items:center;padding:0 14px;min-height:44px;border:1px solid #ffffff50;background:#090b0baa;color:#e3dacf;text-decoration:none;font:14px sans-serif}.modes a:hover{border-color:#deb8a5}
 @media(max-height:500px){#intro{overflow:auto;justify-content:safe center;padding-block:18px}#intro p{margin-bottom:8px;line-height:1.45}#intro h1{margin:6px 0}}
 #fx:is([data-id="11"],[data-id="12"]) #ghost{mask-image:radial-gradient(ellipse 50% 50% at center,#000 61%,transparent 100%);filter:url(#shadowKey) brightness(.85) contrast(1.12)}
-</style><link rel="stylesheet" href="./door.css?v=9">
+</style><link rel="stylesheet" href="./door.css?v=10">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="shadowKey" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.68 -0.68 -0.68 1.68 0"/></filter></svg>
 <main id="scene"><div id="inside"></div><div id="fx" hidden><div id="ghost"></div></div><div id="left" class="panel"></div><div id="right" class="panel"></div><div id="shade"></div></main>
 <div id="stalls" hidden><div id="row"></div></div><header><b id="place"></b><div id="goal"></div></header>
 <footer><div id="msg" role="status"></div><button id="action">문 열기</button></footer>
 <section id="intro"><small>ONE MORE STUDENT</small><h1 id="title">마지막 출석</h1><p id="story">밤 11시 47분. 학생 20명이 학교에 남아 있다.<br>학생이 달려오면 기다리세요.<br>귀신으로 변하거나 덮쳐 오면 문을 닫으세요.</p><label style="display:block;margin:14px;font:14px sans-serif">배경음악 <input type="range" id="volume" step="5" value="55" style="vertical-align:middle;accent-color:#b78b79"> <output id="pct"></output></label><div class="modes"><button id="start">수색 시작</button><a id="mode" href="?quick">한 명 구조</a><a href="./search.html">자유 수색</a><a href="./classic.html">클래식 · 문 막기</a></div><p style="font:12px sans-serif;color:#bbb;margin-top:18px">갑작스러운 공포 장면과 소리가 나옵니다.</p></section>
 <button id="sound">소리 켜짐</button>
-<script type="module" src="./src/door.mjs?v=9"></script></html>
+<script type="module" src="./src/door.mjs?v=10"></script></html>

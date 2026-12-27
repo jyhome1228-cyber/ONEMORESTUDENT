@@ -15,12 +15,17 @@ with sync_playwright() as p:
  press('#start')
  count=0
  for i in range(175):
-  t.wait_for_function("['choose','closed','rush','empty','found','end'].includes(document.body.dataset.phase)",timeout=30000)
+  t.wait_for_function("['search','choose','closed','rush','empty','found','end'].includes(document.body.dataset.phase)",timeout=30000)
   kind=t.locator('body').get_attribute('data-phase')
   if kind=='end':
    if count==20:break
    print('retry',count,flush=True)
    press('#start')
+   continue
+  if kind=='search':
+   target=t.locator('#lesson button:enabled').first
+   print(t.locator('#lesson').get_attribute('data-spot'),flush=True)
+   (target.tap if m else target.click)()
    continue
   if kind=='choose':
    options=t.locator('#row button:enabled')
