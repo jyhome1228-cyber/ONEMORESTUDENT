@@ -20,7 +20,7 @@ with sync_playwright() as p:
   t.reload();press('#start');phase('event')
   press('.choices button')
   if n==10:
-   phase('choose');assert t.locator('body').evaluate("b=>b.classList.contains('blackout')")
+   phase('map');assert t.locator('body').evaluate("b=>b.classList.contains('blackout')")
    continue
   t.wait_for_timeout(600)
   t.screenshot(path=f'/tmp/ev{m}{n}.jpg')
@@ -29,7 +29,7 @@ with sync_playwright() as p:
   t.reload();press('#start');phase('event');press('.choices button')
   if n==15:
    for k in range(3):press('.lit')
-   phase('closed')
+   phase('map')
   else:
    for k in range(4):
     target=t.locator('.choices button:enabled').first

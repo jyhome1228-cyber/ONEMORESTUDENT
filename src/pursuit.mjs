@@ -45,7 +45,7 @@ export function pursuit(ctx,id,pair,origin,lane,dir,ms,still){
  shade.addColorStop(0,'rgba(6,10,12,0)');shade.addColorStop(.55,'rgba(4,7,8,.22)');shade.addColorStop(1,'rgba(0,0,0,.93)')
  function draw(t,lead=0,elapsed=-1){
   const p=progress(id,t),u=clamp(t*ms/turn),wave=Math.sin(Math.PI*u)
-  const cut=origin?ease((u-.28)/.45):1
+  const cut=origin&&!origin.monster ? ease((u-.28)/.45):1
   const beat=(.74*p+.26*p*p)*(count+.44)
   const beatPhase=beat+(origin?.beat??0)
   const gait=still?0:Math.sin(beatPhase*Math.PI)
@@ -59,8 +59,8 @@ export function pursuit(ctx,id,pair,origin,lane,dir,ms,still){
   const vertical=still?0:[0,.04,-.15,.1,.17][hit]*kick
   const H=(start/(1-(1-start/finish)*p))*(1-.085*gesture)+(zoom-finish)*strike*(1-.075*decay)
   const lock=ease((p-.42)/.58)
-  const X=w*(.5+lane*(1-ease(p))+(still?0:dir*swerve*arc*.55+path*.11))-offset*H*lock
-  const Y=h*.465+H*(.58+lock*(.42-cy))+h*(vertical+.052*gesture)-.012*H*gait*gait*(1-lock)
+  const X=w*(.5+lane*(1-ease(p))+(still?0:dir*swerve*arc*(origin?.monster ? .16 : .55)+path*.11))-offset*H*lock
+  const Y=(origin?.monster?(origin.y-h*.465-start*.58)*(1-lock):0)+h*.465+H*(.58+lock*(.42-cy))+h*(vertical+.052*gesture)-.012*H*gait*gait*(1-lock)
   ctx.clearRect(0,0,w,h)
   ctx.save()
   const pivot=Y-H*(.49+.4*lock)

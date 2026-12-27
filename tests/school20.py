@@ -14,8 +14,8 @@ with sync_playwright() as p:
   t.wait_for_function("n=>document.body.dataset.phase===n",arg=name,timeout=12000)
  press('#start')
  count=0
- for i in range(175):
-  t.wait_for_function("['event','search','choose','closed','rush','empty','found','end'].includes(document.body.dataset.phase)",timeout=30000)
+ for i in range(260):
+  t.wait_for_function("['event','map','choose','closed','rush','empty','found','end'].includes(document.body.dataset.phase)",timeout=30000)
   kind=t.locator('body').get_attribute('data-phase')
   if kind=='event':
    t.wait_for_function("document.body.dataset.phase!=='event'||document.querySelector('.choices button:not(:disabled)')")
@@ -31,10 +31,10 @@ with sync_playwright() as p:
    print('retry',count,flush=True)
    press('#start')
    continue
-  if kind=='search':
-   target=t.locator('#lesson .sunk') if t.locator('#lesson .sunk').count() else t.locator('#lesson button:enabled').first
-   print(t.locator('#lesson').get_attribute('data-spot'),flush=True)
-   (target.tap if m else target.click)()
+  if kind=='map':
+   room=t.locator('#campus [data-room]:enabled').first
+   print('room',room.get_attribute('data-room'),flush=True)
+   (room.tap if m else room.click)()
    continue
   if kind=='choose':
    options=t.locator('#row button:enabled')

@@ -111,3 +111,27 @@ body[data-phase=search] #shade{pointer-events:none}
 .route meter{width:min(70vw,380px);height:9px;margin-top:18px;accent-color:#a33728}
 @media(max-height:500px){.route{padding:6vh 4vw 3vh}.route h2,.route p{margin:5px}#title img{width:40vh}#intro{overflow:auto}}
 @media(prefers-reduced-motion:reduce){#intro:has(#title img) :is(p,#start){animation:none}}
+#campus{position:fixed;inset:0;overflow:auto;z-index:5;display:grid;align-items:center;background:center/cover;padding:5vh 7vw}
+#campus>div{width:min(680px,100%);min-width:0}
+#campus h2{font:normal clamp(22px,3vw,32px) school;margin:14px 0 24px}
+#campus nav{display:flex;border-bottom:1px solid #ffffff40;margin-bottom:14px}
+#campus nav button{background:transparent;border:0;border-bottom:2px solid transparent;color:#aaa;font-size:16px}
+#campus nav [aria-pressed=true]{color:white;border-color:#bb6352}
+#campus>div>div{display:grid;grid-template-columns:44px repeat(4,1fr);align-items:center;gap:6px;margin:7px 0}
+#campus strong{font:normal 15px school}
+#campus button[data-room]{padding:15px 2px;background:#111514ac;min-height:52px}
+#campus button:disabled{color:#a7b4aa;border-color:#ffffff18;cursor:default}
+#backMap{display:none;position:fixed;right:4%;top:calc(4% + 51px);z-index:4;padding:10px 11px}
+body:is([data-phase=choose],[data-phase=closed]):not(:has(#intro:not([hidden]))) #backMap{display:block}
+#row button.ajar{background:linear-gradient(90deg,#070909,#101211 65%,#020303);border:0;perspective:65vw}
+#row button.ajar:after{content:'';position:absolute;inset:0;transform-origin:left;background:url(assets/backgrounds/womens-stalls.webp) 24.4% 56.8%/552.5% 177%;animation:openStall .43s ease-out forwards;box-shadow:6px 0 12px #0009;backface-visibility:hidden}
+#row button:nth-child(2).ajar:after{background-position-x:50.55%}
+#row button:nth-child(3).ajar:after{background-position-x:76.6%;transform-origin:right;animation-name:rightStall}
+@keyframes openStall{to{transform:rotateY(-85deg)}}
+@keyframes rightStall{to{transform:rotateY(85deg)}}
+@media(prefers-reduced-motion:reduce){#row button.ajar:after{display:none}}
+@media(max-width:590px){#campus>div>div{grid-template-columns:32px 1fr 1fr}#campus strong{grid-row:span 2}#campus button[data-room]{min-height:42px;padding:10px 0}#campus small{letter-spacing:.07em}}
+#stalls{pointer-events:none}
+body[data-phase=choose] #row button:enabled{pointer-events:auto}
+body:is([data-phase=inspect],[data-phase=rush],[data-phase=student],[data-phase=found]) footer{z-index:5}
+#campus{z-index:6}

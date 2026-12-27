@@ -1,8 +1,8 @@
 import {studentView} from './student-views.mjs?v=motion20'
 import {escapeSequence} from './escape.mjs?v=students2'
-import {wings,explore} from './wing.mjs?v=11'
+
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
-import {pursuit} from './pursuit.mjs?v=20c'
+import {pursuit} from './pursuit.mjs?v=campus1'
 import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=11'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -47,7 +47,7 @@ function progress(){
 }
 let ambushed=false
 async function feet(token){
- const i=Math.floor(Math.random()*3)
+ const i=shuffle([0,1,2].filter(k=>!checked.has(k)))[0]
  const person=deck[i]??roster[rescued]??0
  const pair=person<5?refreshedPair01:pairedAtlases[Math.floor(person/5)]
  const img=preload(pair.path)
@@ -81,25 +81,21 @@ async function returnAttack(){
  doorCue('latch',(round-1)*.8)
  try{await Promise.all([img.decode(),wait(550+Math.random()*540)])}
  catch{choose();return}
- b.style.setProperty('--foe','url('+img.src+')')
- b.classList.add('burst')
+ b.classList.add('ajar')
  doorCue('pound',(round-1)*.8)
- g.style.backgroundImage='url('+img.src+')'
- scene.classList.add('open')
- await wait(495)
- b.classList.remove('burst')
- stalls.hidden=true;action.hidden=false
+ await wait(370)
+ action.hidden=false
  rush(null,true)
 }
 function choose(allowAttack=false){
  const token=++stamp
  state('choose',null,'문을 눌러 한 칸씩 확인하세요.')
  $('action').hidden=true
- $('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · 화장실'
+ $('place').textContent=roomName()
  progress()
  stalls.hidden=false
  for(const [i,b] of [...$('row').children].entries()){
-  b.disabled=checked.has(i)
+  b.classList.remove('ajar');b.disabled=checked.has(i)
   b.textContent=b.disabled?'확인 완료':(i+1)+'번 칸'
  }
  if(allowAttack&&!ambushed&&Math.random()<.52){returnAttack();return}
@@ -109,152 +105,89 @@ for(let i=0;i<3;i++){
  const b=document.createElement('button')
  b.onclick=()=>{
   if(phase!=='choose'||checked.has(i))return
-  round=i;stalls.hidden=true;action.hidden=false
+  round=i;action.hidden=false
   prepare();openDoor()
  }
  $('row').append(b)
 }
-// Fixed 16:9 art coordinates. Keep each search target in view on tall screens.
-let lesson='',seat=0,wing='',following=false
-const view=document.createElement('div')
-view.id='lesson';view.hidden=true;fx.before(view)
-function searchRoom(token){
- view.classList.toggle('wing',!!wing)
- view.style.backgroundSize=''
- if(wing){
-  view.hidden=false;view.replaceChildren();view.dataset.spot=wing
-  view.style.backgroundImage=$('inside').style.backgroundImage
-  action.hidden=true;state('search',null,wings[wing][2])
-  explore(view,wing,async()=>{
-   if(phase!=='search')return
-   state('reveal',null)
-   for(const b of view.querySelectorAll('button'))b.disabled=true
-   await wait(460)
-   if(stamp!==token)return
-   view.hidden=true;action.hidden=false
-   if(round===final)runStudent(token)
-   else rush()
-  })
-  return
+let restored=Array.from({length:rescued},(_,i)=>i)
+try{
+ const saved=JSON.parse(localStorage.getItem(key))?.rooms
+ if(!quick&&Array.isArray(saved)&&new Set(saved).size===rescued&&saved.every(i=>Number.isInteger(i)&&i>=0&&i<20))restored=saved
+}catch{}
+let following=false,selected=0,building=0,visited=new Set(restored)
+const places=[
+ ['101호','main-2f-classroom'],['보건실','hd/r12'],['교무실','hd/r20'],['화장실','womens-stalls'],
+ ['201호','hd/r00'],['과학실','hd/r02'],['음악실','hd/r21'],['화장실','womens-stalls'],
+ ['301호','hd/r01'],['도서실','hd/h2'],['자습실','hd/r03'],['화장실','womens-stalls'],
+ ['101호','hd/r03'],['미술실','art-room'],['강당','hd/h8'],['화장실','womens-stalls'],
+ ['201호','hd/r01'],['컴퓨터실','hd/h7'],['계단','up'],['화장실','womens-stalls']
+]
+const map=document.createElement('section')
+map.id='campus';map.hidden=true;document.body.append(map)
+const back=document.createElement('button')
+back.id='backMap';back.textContent='교내 지도';document.body.append(back)
+back.onclick=()=>{if(['choose','closed'].includes(phase))stage()}
+function roomName(){
+ return (selected<12?'본관 ':'별관 ')+(1+Math.floor(selected%12/4))+'층 · '+places[selected][0]
+}
+function resetStalls(){
+ stalls.hidden=true
+ fx.before(runner)
+ scene.classList.remove('bath')
+ for(const b of $('row').children)b.classList.remove('ajar')
+}
+function stage(){
+ ++stamp;resetStalls();runner.hidden=true;action.hidden=true
+ document.body.classList.toggle('blackout',rescued>=10)
+ following=false;bath=false
+ state('map',null);progress()
+ if(places.every((_,i)=>visited.has(i)||(i<12)!==(building===0)))building=1-building
+ showMap()
+}
+function showMap(){
+ map.hidden=false;map.replaceChildren()
+ map.style.backgroundImage='linear-gradient(90deg,#040708ee,#04070870),url(assets/backgrounds/'+(building?'hall-annex':'hall')+'.webp)'
+ const panel=document.createElement('div')
+ panel.innerHTML='<small>야간 수색　 /　 구조 '+rescued+'명 · 남은 학생 '+(20-rescued)+'명</small><h2>수색할 곳을 선택하세요</h2><nav></nav>'
+ map.append(panel)
+ for(const [i,name] of ['본관','별관'].entries()){
+  const b=document.createElement('button')
+  const remain=places.filter((_,k)=>!visited.has(k)&&(k<12)===(i===0)).length
+  b.textContent=name+'　'+remain
+  b.setAttribute('aria-pressed',i===building)
+  b.onclick=()=>{building=i;showMap()}
+  panel.querySelector('nav').append(b)
  }
- const desk=lesson==='desk',glass=lesson==='glass'
- const hint=desk?'책상 밑에서 숨소리가 난다. 두 곳을 살펴보세요.':glass?'창문에 낀 김을 문질러 보세요.':'칠판을 오른쪽으로 밀어 보세요.'
- state('search',null,desk?hint:hint+' 두 번 눌러도 됩니다.')
- action.hidden=true
- view.hidden=false;view.replaceChildren();view.dataset.spot=lesson
- view.style.setProperty('--focus',desk?'29%':glass?'89%':'50%')
- view.style.backgroundImage=$('inside').style.backgroundImage
- const add=(tag,name,x,y,w,h)=>{
-  const el=document.createElement(tag)
-  el.className=name
-  Object.assign(el.style,{left:x+'%',top:y+'%',width:w+'%',height:h+'%'})
-  view.append(el);return el
- }
- if(desk){
-  for(const [i,[x,y,w,h]] of [[16,69,10,14],[39,71,12,20]].entries()){
-   const button=add('button','under',x,y,w,h)
-   button.textContent='살피기'
-   button.ariaLabel=(i+1)+'번 책상 밑 살피기'
-   button.onclick=async()=>{
-    if(phase!=='search')return
-    button.disabled=true;button.textContent=''
-    doorCue('step',i?.25:-.55)
-    if(i!==seat){$('msg').textContent='빈 의자다. 옆 책상에서 옷깃이 스친다.';return}
-    state('hiding',null,'“선생님… 이제 나가도 돼요?”')
-    const [sx,sy,sw,sh]=sheet.rects[0][id%5]
-    const face=add('canvas','hiddenStudent',x,y,w,h)
-    face.width=sw;face.height=Math.round(sh*.39)
-    face.getContext('2d').drawImage(atlas,sx,sy,sw,face.height,0,0,sw,face.height)
-    await wait(1050)
-    if(token!==stamp)return
-    view.hidden=true;action.hidden=false
-    runStudent(token)
+ for(let f=0;f<(building?2:3);f++){
+  const row=document.createElement('div')
+  row.innerHTML='<strong>'+(f+1)+'층</strong>'
+  panel.append(row)
+  for(let j=0;j<4;j++){
+   const idx=building*12+f*4+j,b=document.createElement('button')
+   b.dataset.room=idx;b.disabled=visited.has(idx)
+   b.textContent=places[idx][0]+(b.disabled?' ✓':'')
+   b.onclick=()=>{
+    selected=idx;map.hidden=true;action.hidden=false
+    bath=idx%4===3;round=0;checked.clear();ambushed=false
+    const pool=shuffle(roster.filter(n=>n!==roster[rescued]))
+    final=bath?Math.floor(Math.random()*3):Number(Math.random()<.55)
+    deck=pool.slice(0,3);deck[final]=roster[rescued]
+    disguises=new Set([final])
+    if(!bath&&Math.random()<.55)disguises.add(0)
+    if(bath){scene.classList.add('bath');stalls.append(runner);choose()}
+    else prepare()
    }
+   row.append(b)
   }
-  return
- }
- const target=glass?[82.5,18,14,28]:[35,30,30,16]
- const shape=glass?add('div','pane',...target):add('div','gap',...target)
- shape.style.setProperty('--image','url('+foe.src+')')
- const handle=add('button','handle',...target)
- handle.textContent=glass?'김 닦기':'밀기 →'
- let amount=0,last=null
- function move(p){
-  amount=Math.min(1,p)
-  if(glass)handle.style.opacity=1-amount
-  else handle.style.transform='translateX('+amount*65+'%)'
-  if(amount>=1)reveal()
- }
- handle.onpointerdown=e=>{
-  if(phase!=='search')return
-  handle.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY]
- }
- handle.onpointermove=e=>{
-  if(!last||phase!=='search')return
-  const dx=e.clientX-last[0],dy=e.clientY-last[1]
-  last=[e.clientX,e.clientY]
-  move(Math.max(0,amount+(glass?Math.hypot(dx,dy):dx)/Math.min(160,handle.offsetWidth*.57)))
- }
- handle.onlostpointercapture=()=>{last=null}
- handle.onclick=()=>{if(phase==='search')move(amount+.5)}
- async function reveal(){
-  state('reveal',null);handle.disabled=true;handle.textContent=''
-  mix(.08)
-  if(glass){
-   shape.classList.add('pressed');doorCue('pound',.88)
-   await wait(370);doorCue('latch',.8)
-   shape.classList.add('claw')
-   await wait(455)
-  }else{
-   doorCue('slide',-.3)
-   const creep=add('div','creep',36,31,14,25)
-   creep.style.setProperty('--image','url('+foe.src+')')
-   for(let i=0;i<4;i++){
-    creep.style.backgroundPosition=(i%2)*50+'% center'
-    foot(0,.22+i*.15,-.35+i*.08)
-    await wait(355-i*38)
-   }
-  }
-  if(token!==stamp)return
-  view.hidden=true;action.hidden=false
-  rush()
  }
 }
-
-function stage(){
- document.body.classList.toggle('blackout',rescued>=10)
-
- lesson="";following=false
- wing=({3:'curtain',6:'locker',9:'piano',12:'stairs'})[rescued]||''
- bath=rescued%3===1
- round=0;checked.clear();ambushed=false
- const others=shuffle(roster.filter(n=>n!==roster[rescued]))
- final=Math.floor(Math.random()*3)
- deck=others.slice(0,3);deck[final]=roster[rescued]
- disguises=new Set([final])
- for(let i=0;i<3;i++)if(i!==final){
-  const r=Math.random()
-  if(r<(bath?.28:.10))deck[i]=null
-  else if(r<.76)disguises.add(i)
- }
- if(wing){
-  final=Math.random()<.5?0:1
-  deck=[others[0],roster[rescued]];deck[final]=roster[rescued]
-  disguises=new Set([final])
-  if(wing==='stairs')preload('backgrounds/up')
- }
- if(rescued%3===2){
-  lesson=rescued%6===2?'glass':'board'
-  seat=Math.floor(Math.random()*2)
-  final=1;deck=[lesson==='glass'?1:0,roster[rescued]]
-  disguises=new Set([1])
- }
- scene.classList.toggle('bath',bath)
- if(bath)choose()
- else prepare()
+function stallOrigin(){
+ const r=$('row').children[round].getBoundingClientRect()
+ return {lane:(r.left+r.width/2)/innerWidth-.5,H:r.height*.91,y:r.bottom-2}
 }
 function saveRun(){
- try{localStorage.setItem(key,JSON.stringify({order:roster,count:rescued,pending}))}catch{}
+ try{localStorage.setItem(key,JSON.stringify({order:roster,count:rescued,pending,rooms:[...visited]}))}catch{}
 }
 async function milestone(){
  ++stamp;state('event',null);runner.hidden=true;fx.hidden=true;action.hidden=true
@@ -271,13 +204,13 @@ async function milestone(){
  pending=false
  if(rescued===20){
   try{localStorage.removeItem(key)}catch{}
-  roster=[];rescued=0;result(true);return
+  visited.clear();building=0;roster=[];rescued=0;result(true);return
  }
  saveRun();mix(.32);stage()
 }
 function rescue(){
  if(quick)return result(true)
- rescued++;progress()
+ visited.add(selected);resetStalls();rescued++;progress()
  pending=[10,15,18,20].includes(rescued)
  saveRun()
  if(pending){milestone();return}
@@ -289,7 +222,7 @@ function rescue(){
  }else setTimeout(stage,650)
 }
 async function follow(token,turns){
- following=true;wing='';lesson='';bath=false
+ following=true;bath=false
  scene.classList.remove('bath')
  const hall=preload('backgrounds/hall')
  try{await Promise.all([hall.decode(),wait(780)])}catch{stage();return}
@@ -304,7 +237,8 @@ function runStudent(token,turns=false){
  const w=runner.width=innerWidth,h=runner.height=innerHeight
  const start=performance.now(),duration=following?4200:2450+Math.random()*600
  const turn=.46+Math.random()*.34,real=following?!turns:round===final
- const lane=round===0?.16:(Math.random()-.5)*.34
+ const startAt=bath?stallOrigin():null
+ const lane=bath?startAt.lane:round===0?.16:(Math.random()-.5)*.34
  const pace=3.25+Math.random()*.65
  let last=0
  runner.hidden=false
@@ -314,8 +248,8 @@ function runStudent(token,turns=false){
   if(token!==stamp||!['student','following'].includes(phase))return
   const t=Math.max(0,(now-start)/duration),p=Math.min(t,real?1:turn)
   const beat=p*duration*(following?1.92:pace)/1000
-  const H=h*(.22+.65*p**1.6),x=w*(.5+lane*(1-p))+H*.018*Math.sin(beat*Math.PI)
-  const y=h*.465+H*.58
+  const H=bath?startAt.H+(h*.87-startAt.H)*p**1.6:h*(.22+.65*p**1.6),x=w*(.5+lane*(1-p))+H*.018*Math.sin(beat*Math.PI)
+  const y=bath?startAt.y+(h*.97-startAt.y)*p:h*.465+H*.58
   ctx.clearRect(0,0,w,h)
   if(!real&&t>=turn){
    action.hidden=false
@@ -347,7 +281,7 @@ function state(next,label,msg=''){
  action.textContent=label||'잠시만요'
  $('msg').textContent=msg
 }
-function backdrop(){if(wing)return wings[wing][1];if(lesson)return lesson==='desk'?rooms[0]:'hd/r00';return bath?'hd/r31':rooms[quick?round:(rescued+round)%rooms.length]}
+function backdrop(){return quick?rooms[round]:places[selected][1]}
 function prepare(){
  id=deck[round];runner.hidden=true;runner.style.transform='';runner.style.filter=''
  sheet=id<5?refreshedPair01:pairedAtlases[Math.floor(id/5)]
@@ -357,12 +291,12 @@ function prepare(){
  document.getElementById('inside').style.backgroundPosition=round===0?'68% center':'center'
  $('inside').style.backgroundImage='url('+bg.src+')'
  $('place').textContent='본관 2층 · 20'+(round+1)+'호'
- if(!quick)$('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · '+(bath?'화장실 '+(round+1)+'번 칸':(1+Math.floor(rescued/4))*100+1+(rescued%4)*3+(lesson?0:round)+'호')
- if(wing)$('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · '+wings[wing][0]
+ if(!quick)$('place').textContent=roomName()
  progress()
- state('closed','문 열기',wing?'안쪽을 확인하세요.':lesson?'교실 안에서 들리는 소리를 따라가세요.':round?'':'학생이 달려오면 기다리세요. 변하는 순간 문을 닫으세요.')
+ state('closed','문 열기',round?'':'학생은 기다리고 귀신이 보이면 문을 닫으세요.')
 }
 function result(win){
+ resetStalls();map.hidden=true;action.hidden=false
  document.body.classList.remove('blackout')
 
  runner.hidden=true;state('end',null);fx.hidden=true;mix(.72)
@@ -375,14 +309,16 @@ async function openDoor(){
  const token=++stamp
  state('loading',null)
  try{await Promise.all([atlas?.decode(),foe.decode(),preload('backgrounds/'+backdrop()).decode()])}
- catch{assets.clear();prepare();$('msg').textContent='장소를 불러오지 못했습니다. 다시 열어 주세요.';return}
- g.style.backgroundImage='url('+foe.src+')'
- scene.classList.add('open');doorCue('slide')
- if(lesson||wing){searchRoom(token);return}
+ catch{assets.clear();if(bath){choose();return}prepare();$('msg').textContent='장소를 불러오지 못했습니다. 다시 열어 주세요.';return}
+ if(bath){
+  const b=$('row').children[round]
+  b.replaceChildren();b.classList.add('ajar')
+ }else scene.classList.add('open')
+ doorCue('slide')
  state('inspect','문 닫기')
  if(bath&&Math.random()<.68)neighbor(token)
  const roll=Math.random()
- const delay=roll<.24?760+Math.random()*430:roll<.79?1220+Math.random()*1180:2460+Math.random()*1050
+ const delay=bath?520+Math.random()*520:roll<.24?760+Math.random()*430:roll<.79?1220+Math.random()*1180:2460+Math.random()*1050
  const hush=65+Math.random()*515
  await wait(delay-hush)
  if(token!==stamp)return
@@ -403,14 +339,14 @@ function rush(mimic=null,returning=false){
  let lane=Math.floor(Math.random()*5)
  if(lane===lastLane)lane=(lane+1+Math.floor(Math.random()*4))%5
  lastLane=lane
- const x=lesson==='glass'?.31:lesson==='board'?-.14:returning?(round-1)*.22:mimic?mimic.lane:(lane-2)*.144+(Math.random()-.5)*.062+paths[id]*dir*.12
+ const x=bath?stallOrigin().lane:returning?(round-1)*.22:mimic?mimic.lane:(lane-2)*.144+(Math.random()-.5)*.062+paths[id]*dir*.12
  side=x*1.9
  const pitch=.93+Math.random()*.14
  attackPitch=pitch
  if(!mimic){runner.width=innerWidth;runner.height=innerHeight}
  runner.hidden=false;runner.style.filter='';runner.style.transform=''
  g.hidden=true;fx.dataset.id=id;fx.hidden=true
- activeTake=pursuit(ctx,id,foe.pair,mimic,x,dir,time,reduced.matches)
+ activeTake=pursuit(ctx,id,foe.pair,bath?{...stallOrigin(),beat:0,monster:true}:mimic,x,dir,time,reduced.matches)
  const render=activeTake.draw
  mix(0);doorCue('bang',side);scare(id,0,side,pitch)
  const start=performance.now();deadline=start+time
@@ -467,6 +403,7 @@ async function closeDoor(){
  if(phase==='rush'&&performance.now()>=deadline){die();return}
  const remaining=deadline-performance.now()
  const saved=phase==='rush',next=phase==='empty'
+ if(bath)$('row').children[round].classList.remove('ajar')
  ++stamp;state('closing',null);scene.classList.remove('open');doorCue('shut')
  await wait(170);doorCue('latch');fx.hidden=true;runner.hidden=true;runner.style.transform=''
  g.getAnimations().forEach(anim=>anim.cancel());activeTake=null
@@ -491,17 +428,11 @@ async function closeDoor(){
  }
  mix(.32)
  if(following){stage();return}
- if(wing&&saved){round=final;prepare();$('msg').textContent='막았다. 다시 열어 학생을 찾으세요.';return}
  if(bath){
   if(saved||next)checked.add(round)
   choose(saved||next);return
  }
- if(saved&&lesson){
-  round=1;lesson='desk';prepare()
-  $('msg').textContent='귀신을 막았다. 같은 교실의 책상 밑을 확인하자.'
-  return
- }
- if(saved||next){round++;prepare();if(saved)$('msg').textContent='막았다. 다음 교실을 확인하자.'}
+ if(saved||next){round++;prepare();if(saved)$('msg').textContent=quick?'막았다. 다음 교실을 확인하자.':'막았다. 다시 열어 안쪽을 확인하자.'}
  else state('closed','다시 열기','아직 안쪽을 확인하지 못했다.')
 }
 function act(){
@@ -512,7 +443,7 @@ function act(){
 action.onpointerdown=e=>{if(phase!=='found'&&e.isPrimary&&e.button===0){e.preventDefault();act()}}
 action.onclick=e=>{if(phase==='found'||(!e.detail&&e.pointerType!=='touch'))act()}
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'&&$('intro').hidden&&phase!=='event'){e.preventDefault();if(!e.repeat){if(phase==='search')(view.querySelector('.sunk')||view.querySelector('button:enabled'))?.click();else act()}}
+ if(e.code==='Space'&&$('intro').hidden&&!['event','choose','map'].includes(phase)){e.preventDefault();if(!e.repeat){act()}}
 })
 function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}
 $('sound').onclick=()=>{on=!on;enable()}
