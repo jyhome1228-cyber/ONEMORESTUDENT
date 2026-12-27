@@ -17,7 +17,8 @@ const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('
 import {school} from './school.mjs'
 const practice=location.search==='?practice'
 let room='2F/201',list=[]
-import {fx,toggle,plead,hush} from './sound.mjs'
+import {fx,setEnabled,duckIntro,plead,hush} from './sound.mjs'
+import {createStartCinematic} from './intro.mjs'
 import {plate} from './rooms.mjs'
 import {frames} from './frames.mjs'
 const openDoor=$('#open')
@@ -25,13 +26,27 @@ let idlePainted=false,scene,ghost=0,slots
 const original=[[.705,.59,.275],[.611,.79,.49]]
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
 const set=m=>{idlePainted=false;mode=main.dataset.phase=m;time=0;beat=-1}
-$('#sound').onclick=async()=>{
- try{$('#startAudio').textContent=$('#mapAudio').textContent=$('#sound').textContent=await toggle()?'소리 끄기':'소리 켜기'}
- catch{$('#sound').textContent='소리 사용 불가'}
+// Clicking Start is the audio gesture. The title control can opt out before then.
+let soundWanted=!practice
+function updateSoundButtons(){
+ for(const button of [$('#sound'),$('#startAudio'),$('#mapAudio')]){
+  button.textContent=soundWanted?'소리 끄기':'소리 켜기'
+  button.setAttribute('aria-pressed',String(soundWanted))
+ }
 }
+function chooseSound(wanted,activate=true){
+ soundWanted=wanted;updateSoundButtons()
+ if(activate)setEnabled(wanted).catch(()=>{if(wanted&&!cinematic.active)$('#sound').textContent=$('#mapAudio').textContent='소리 사용 불가'})
+}
+const cinematic=createStartCinematic($('#startCinematic'),{
+ onSound:wanted=>chooseSound(wanted),
+ onComplete:()=>{duckIntro(false);begin()}
+})
+$('#sound').onclick=$('#mapAudio').onclick=()=>chooseSound(!soundWanted)
+$('#startAudio').onclick=()=>chooseSound(!soundWanted,soundWanted)
+updateSoundButtons()
 const impacts=[470,750,1030,1720,1960]
 let pounding=false,hits=0
-$('#startAudio').onclick=$('#mapAudio').onclick=$('#sound').onclick
 function ready(){
  set('door');hud();door.className='shut ready';openDoor.hidden=false
  if(Math.random()<.33)door.classList.add('watched')
@@ -134,7 +149,15 @@ nextScene.onclick=()=>{
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)text.animate([{opacity:0},{opacity:1}],{duration:550})
  if(sceneIndex===scenes.length){nextScene.textContent='오늘 밤';$('#skip').hidden=true}
 }
-$('#enter').onclick=begin
+$('#enter').onclick=()=>{
+ if(cinematic.active||mode!=='title')return
+ if(practice||matchMedia('(prefers-reduced-motion: reduce)').matches){
+  chooseSound(soundWanted);begin();return
+ }
+ // Set the phase before playback; do not advance game timers behind the movie.
+ set('intro');cover.hidden=true;duckIntro(true);chooseSound(soundWanted)
+ cinematic.play(soundWanted)
+}
 $('#home').onclick=()=>{cleanup();result.hidden=true;cover.hidden=false;set('title')}
 function reset(){
  board.hidden=true;main.querySelector('header').hidden=false;$('footer').hidden=false
@@ -240,7 +263,7 @@ function frame(now){
  if(now-last<30&&now>=last){requestAnimationFrame(frame);return}
  const dt=Math.max(0,Math.min(100,now-last));last=now
  if(document.hidden)hush()
- if(document.hidden||['title','map','end'].includes(mode)){requestAnimationFrame(frame);return}
+ if(document.hidden||['title','intro','map','end'].includes(mode)){requestAnimationFrame(frame);return}
  time+=dt
  if(mode==='pause'&&intruder){
   if(time>890&&inside.hidden){

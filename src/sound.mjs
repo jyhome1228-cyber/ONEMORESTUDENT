@@ -1,9 +1,21 @@
 // Filtered noise and short impact envelopes, no music or external samples.
-let ac,out,air,noise
-export async function toggle(){
+let ac,out,air,noise,introDucked=false
+// Keep the existing ambient bed and game effects silent during the cinematic.
+export function duckIntro(active){
+ introDucked=active
+ if(out)out.gain.setValueAtTime(active?0:.52,ac.currentTime)
+}
+export async function setEnabled(enabled){
+ if(!enabled){
+  hush()
+  if(ac?.state==='running')await ac.suspend()
+  return false
+ }
  if(!ac){
-  ac=new AudioContext()
-  out=ac.createGain();out.gain.value=.52
+  const Context=window.AudioContext||window.webkitAudioContext
+  if(!Context)throw Error('Web Audio unavailable')
+  ac=new Context()
+  out=ac.createGain();out.gain.value=introDucked?0:.52
   out.connect(ac.createDynamicsCompressor()).connect(ac.destination)
   noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate)
   const d=noise.getChannelData(0)
@@ -12,9 +24,10 @@ export async function toggle(){
   wind.buffer=noise;wind.loop=true;f.frequency.value=340
   air=ac.createGain();air.gain.value=.075
   wind.connect(f).connect(air).connect(out);wind.start()
- }else if(ac.state==='running'){hush();await ac.suspend();return false}
- await ac.resume();return true
+ }
+ if(ac.state!=='running')await ac.resume();return true
 }
+export function toggle(){return setEnabled(ac?.state!=='running')}
 function burst(freq,end,duration,volume,delay=0,pan=0,tone=false){
  if(ac?.state!=='running')return
  const t=ac.currentTime+delay,g=ac.createGain(),s=ac.createStereoPanner()
