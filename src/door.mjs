@@ -1,8 +1,9 @@
+import {runBody} from './run-body.mjs?v=1'
 import {studentView} from './student-views.mjs?v=motion20'
 import {escapeSequence} from './escape.mjs?v=students2'
 
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
-import {pursuit} from './pursuit.mjs?v=campus1'
+import {pursuit} from './pursuit.mjs?v=limbs1'
 import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=11'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -144,7 +145,7 @@ function atDoor(){return !quick&&!bath&&!following&&entry&&!map.hidden}
 function origin(){
  if(bath)return stallOrigin()
  const r=entry.getBoundingClientRect()
- return {lane:(r.left+r.width/2)/innerWidth-.5,H:Math.min(r.height*.70,r.width*2.2),y:r.top+r.height*.88}
+ return {lane:(r.left+r.width/2)/innerWidth-.5,H:Math.min(r.height*.36,r.width*1.28),y:r.top+r.height*.66}
 }
 function findNext(){
  const start=building*12+floor*4+section*2
@@ -288,6 +289,7 @@ function runStudent(token,turns=false){
  const startAt=bath||atDoor()?origin():null
  const lane=startAt?startAt.lane:round===0?.16:(Math.random()-.5)*.34
  const pace=3.25+Math.random()*.65
+ const plants=[]
  let last=0
  runner.hidden=false
  if(following){state('following',null,'방금 구한 학생이 뒤따라온다. 변하면 문을 닫으세요.');action.hidden=true}
@@ -296,12 +298,13 @@ function runStudent(token,turns=false){
   if(token!==stamp||!['student','following'].includes(phase))return
   const t=Math.max(0,(now-start)/duration),p=Math.min(t,real?1:turn)
   const beat=p*duration*(following?1.92:pace)/1000
-  const H=startAt?startAt.H+(h*.87-startAt.H)*p**1.6:h*(.22+.65*p**1.6),x=w*(.5+lane*(1-p))+H*.018*Math.sin(beat*Math.PI)
-  const y=startAt?startAt.y+(h*.97-startAt.y)*p:h*.465+H*.58
+  const distance=bath?p**1.6:p**2.35
+  const H=startAt?startAt.H+(h*.87-startAt.H)*distance:h*(.22+.65*distance),x=w*(.5+lane*(1-(bath?p:distance)))+H*.018*Math.sin(beat*Math.PI)
+  const y=startAt?startAt.y+(h*.97-startAt.y)*distance:h*.465+H*.58
   ctx.clearRect(0,0,w,h)
   if(!real&&t>=turn){
    action.hidden=false
-   rush({lane:x/w-.5,H,beat})
+   rush({lane:x/w-.5,H,beat,y})
    return
   }
   if(Math.floor(beat)>last){
@@ -318,7 +321,8 @@ function runStudent(token,turns=false){
    state('found',quick?'함께 나가기':'학생 구조하기','“선생님… 저 여기 있어요.”')
    return
   }
-  stride(ctx,normal,x,y,H,.64+.29*p,reduced.matches?0:beat,true,true)
+  if(reduced.matches)figure(ctx,normal,x,y,H,.78)
+  else runBody(ctx,normal,id,x,y,H,beat,.038*Math.cos(beat*Math.PI),.66,.69+.18*p,0,0,plants)
   requestAnimationFrame(tick)
  }
  requestAnimationFrame(tick)
@@ -401,7 +405,7 @@ function rush(mimic=null,returning=false){
  const start=performance.now();deadline=start+time
  if(mimic)fx.hidden=true
  state('rush','문 닫기!',returning?(round+1)+'번 칸에서 다시 나왔다!':'')
- let pose=-1,step=0,breath=false
+ let pose=-1,step=Math.floor(mimic?.beat??0),breath=false
  function tick(){
   if(phase==='closing'&&!runner.hidden){
    const q=Math.min(1,(performance.now()-start)/time);render(q)

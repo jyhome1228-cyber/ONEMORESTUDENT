@@ -1,3 +1,4 @@
+import {runBody} from './run-body.mjs?v=1'
 // Lateral feint, shoulder roll, reveal and reach phases, stride count.
 const styles=[
  [-.13,8,.32,.74,7],[.12,5,.24,.76,6],[0,12,.41,.81,5],
@@ -33,19 +34,20 @@ const takes=[
 const clamp=t=>Math.max(0,Math.min(1,t))
 function ease(t){t=clamp(t);return t*t*(3-2*t)}
 export function pursuit(ctx,id,pair,origin,lane,dir,ms,still){
+ const plants=[]
  const [normal,changed]=pair
  const [cx,cy,bend,turn,move,hit,snap,angle]=takes[id]
  const [swerve,tilt,reveal,reach,count]=styles[id]
  const {width:w,height:h}=ctx.canvas
  const start=origin?.H??h*.205
  const finish=Math.max(start,Math.min(h*2.5,w*2.62))
- const zoom=still?finish:Math.min(h*5.1,w*5.6)
+ const zoom=still?finish:Math.min(h*5.8,w*6.15)
  const offset=(cx-.5)*changed.frame.width/changed.frame.height
  const shade=ctx.createRadialGradient(w*.5,h*.42,0,w*.5,h*.42,Math.hypot(w,h)*.56)
  shade.addColorStop(0,'rgba(6,10,12,0)');shade.addColorStop(.55,'rgba(4,7,8,.22)');shade.addColorStop(1,'rgba(0,0,0,.93)')
  function draw(t,lead=0,elapsed=-1){
   const p=progress(id,t),u=clamp(t*ms/turn),wave=Math.sin(Math.PI*u)
-  const cut=origin&&!origin.monster ? ease((u-.28)/.45):1
+  const cut=origin&&!origin.monster ? ease((u-.38)/.23):1
   const beat=(.74*p+.26*p*p)*(count+.44)
   const beatPhase=beat+(origin?.beat??0)
   const gait=still?0:Math.sin(beatPhase*Math.PI)
@@ -56,24 +58,27 @@ export function pursuit(ctx,id,pair,origin,lane,dir,ms,still){
   const gesture=still||!origin?0:[wave,Math.sin(u*tau)*wave,wave**3,-wave,Math.sin(u*3*Math.PI)*wave][move]
   const lean=still?0:(bend*gesture+dir*tilt*arc*Math.sin(beat*Math.PI*.62)+angle*strike*(1-.72*decay))
   const path=still?0:[kick,-kick,0,kick*Math.cos(r*Math.PI),-.6*kick][hit]
+  const recoil=still?0:Math.sin(decay*Math.PI*2)*(1-decay)*.08
   const vertical=still?0:[0,.04,-.15,.1,.17][hit]*kick
-  const H=(start/(1-(1-start/finish)*p))*(1-.085*gesture)+(zoom-finish)*strike*(1-.075*decay)
-  const lock=ease((p-.42)/.58)
+  const H=(start/(1-(1-start/finish)*p))*(1-.085*gesture)+(zoom-finish)*strike*(1-.075*decay-recoil)
+  const lock=ease((p-.54)/.46)
   const X=w*(.5+lane*(1-ease(p))+(still?0:dir*swerve*arc*(origin?.monster ? .16 : .55)+path*.11))-offset*H*lock
-  const Y=(origin?.monster?(origin.y-h*.465-start*.58)*(1-lock):0)+h*.465+H*(.58+lock*(.42-cy))+h*(vertical+.052*gesture)-.012*H*gait*gait*(1-lock)
+  const Y=(origin?.y!=null?(origin.y-h*.465-start*.58)*(1-lock):0)+h*.465+H*(.58+lock*(.42-cy))+h*(vertical+.052*gesture)-.012*H*gait*gait*(1-lock)
   ctx.clearRect(0,0,w,h)
-  ctx.save()
-  const pivot=Y-H*(.49+.4*lock)
-  ctx.translate(X,pivot);ctx.rotate(lean*Math.PI/180)
-  const feet=Y-pivot
-  const light=.69+.23*p-.26*wave+.08*kick
-  // Fade through a shadow at the turn, keeping both poses on one foot plane.
-  if(cut<1){ctx.globalAlpha=1;stride(ctx,normal,0,feet,H,light*(1-cut),still?0:beatPhase,true,true)}
-  if(cut>0){
-   if(cut<1||lock>.8)figure(ctx,changed,0,feet,H,light,cut)
-   else stride(ctx,changed,0,feet,H,light,still?0:beatPhase,true,true)
+  const light=.71+.19*p-.32*wave+.08*kick
+  const drive=still?0:(.66+.34*ease(t*6))*(1-ease((lock-.62)/.32))
+  const current=cut<.5?normal:changed
+  if(!still&&lock<.94){
+   const cant=(lean*.68+tilt*.43*Math.cos(beatPhase*Math.PI)*drive)*Math.PI/180
+   runBody(ctx,current,id,X,Y,H,beatPhase,cant,drive,light,.011*gait*drive,.16*gesture,plants)
+  }else{
+   ctx.save()
+   const pivot=Y-H*(1-cy)
+   ctx.translate(X,pivot)
+   ctx.rotate((lean+(!still?Math.sin(decay*11)*angle*.26*(1-decay):0))*Math.PI/180)
+   figure(ctx,current,0,Y-pivot,H,light)
+   ctx.restore()
   }
-  ctx.restore()
   // The beam catches the face first. Keep the unlit side and uniform in room shadow.
   ctx.save()
   ctx.globalCompositeOperation='source-atop'
@@ -86,7 +91,7 @@ export function pursuit(ctx,id,pair,origin,lane,dir,ms,still){
   ctx.restore()
   ctx.fillStyle=shade;ctx.globalAlpha=.26+.46*p+.28*strike;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1
   const q=progress(id,clamp(t+lead))
-  return {beat:(.74*q+.26*q*q)*(count+.44),pan:clamp(X/w)*2-1,pose:p<reveal?0:p<reach?1:2}
+  return {beat:(.74*q+.26*q*q)*(count+.44)+(origin?.beat??0),pan:clamp(X/w)*2-1,pose:p<reveal?0:p<reach?1:2}
  }
  return {draw,snap}
 }
