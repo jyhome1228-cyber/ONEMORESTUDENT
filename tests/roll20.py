@@ -17,8 +17,10 @@ with sync_playwright() as p:
  phase('closed');press();phase('student');phase('rush');press()
  phase('closed');press();phase('found');press();phase('choose')
  assert t.inner_text('#goal')=='구조 1 / 20'
+ t.wait_for_selector('#row canvas')
  t.screenshot(path=f'/tmp/stalls{m}.jpg')
- press('#row button:nth-child(1)');phase('rush');press();phase('choose')
+ press('#row button:nth-child(1)');t.wait_for_function("document.querySelector('#msg').textContent.includes('오른쪽')");phase('rush');press();phase('warning')
+ t.wait_for_selector('#row .burst');phase('rush');press();phase('choose')
  assert t.is_disabled('#row button:first-child')
  press('#row button:nth-child(2)');phase('found');press();phase('closed')
  assert t.inner_text('#goal')=='구조 2 / 20'
@@ -32,6 +34,8 @@ with sync_playwright() as p:
   found=t.locator('body').get_attribute('data-phase')=='found'
   press()
   if found:break
+  t.wait_for_function("['warning','rush','choose'].includes(document.body.dataset.phase)")
+  if t.locator('body').get_attribute('data-phase')!='choose':phase('rush');press()
   phase('choose')
  phase('end')
  assert '20명' in t.inner_text('#story')

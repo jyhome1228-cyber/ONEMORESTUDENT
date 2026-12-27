@@ -38,3 +38,12 @@ body[data-phase=choose] footer{pointer-events:none}
  #stalls:before{content:"";position:absolute;inset:-12px;background:url(assets/backgrounds/womens-stalls.webp) center/cover;filter:blur(8px) brightness(.36)}
  #row{mask-image:linear-gradient(transparent,#000 18% 86%,transparent)}
 }
+#row button canvas{position:absolute;width:67%;height:13%;bottom:-11%;left:17%;pointer-events:none;filter:brightness(.73) drop-shadow(0 4px 3px #000);animation:shuffleFeet 2.6s ease-in-out infinite alternate}
+@keyframes shuffleFeet{0%,55%{transform:translate(-4%,-7%)}75%,100%{transform:translate(5%,4%)}}
+#row button.burst{background:#030505;color:transparent;text-shadow:none;border-color:#000;perspective:55vw}
+.burst:before,.burst:after{content:"";position:absolute;inset:0}
+.burst:before{background:var(--foe) 50% 50%/300% auto no-repeat;animation:breakOut .49s ease-in both}
+.burst:after{background:url(assets/backgrounds/womens-stalls.webp) center 53%/550% 175%;transform-origin:left;animation:swingOut .28s ease-out both}
+@keyframes swingOut{to{transform:rotateY(-94deg)}}
+@keyframes breakOut{from{transform:scale(.62);filter:brightness(.25)}to{transform:scale(1.75);filter:brightness(.96)}}
+@media(prefers-reduced-motion:reduce){#row button canvas,.burst:before{animation:none}.burst:after{display:none}}
