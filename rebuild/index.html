@@ -46,10 +46,34 @@ function partition(x,z,w,d){
  for(const y of [.09,1.08])box(x,y,z,w+.03,.1,d+.03,trim)
 }
 function lamp(x,z){
+ for(let dz of [-.79,.79])box(x,3.19,z+dz,.45,.14,.074,0x838778)
+ box(x,3.205,z,.38,.04,1.56,0xa2a896)
  box(x,3.26,z,.44,.12,1.65,trim)
  for(const dx of [-.12,.12])box(x+dx,3.18,z,.068,.05,1.54,0xf3ffdf)
 }
+// Dusty glass catches narrow reflections from the fluorescent tubes.
+const paneMat=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,side:T.DoubleSide,
+ vertexShader:`varying vec3 pos;void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
+ fragmentShader:`varying vec3 pos;
+ void main(){
+ vec3 v=pos-cameraPosition;
+ float mist=sin(pos.z*61.+sin(pos.y*1.3))*sin(pos.z*173.);
+ float streak=pow(max(.0,mist),7.);
+ float h=pos.y;
+ float k=(3.18-pos.y)/max(.003,v.y);
+ vec2 ref=vec2(abs(k*v.x)-1.8,mod(pos.z+k*v.z+2.,4.5)-2.25);
+ float lamp=step(.0,v.y)*exp(-60.*ref.x*ref.x-2.*ref.y*ref.y);
+ gl_FragColor=vec4(vec3(.21,.31,.37)+lamp*.55,.09+streak*.16+.12*exp(-6.*abs(h-.91))+.34*lamp);
+ }`})
+const paneGeo=new T.PlaneGeometry(2.68,2.01)
 function windows(x,z){
+ const glass=new T.Mesh(paneGeo,paneMat)
+ glass.position.set(x+shift,1.94,z);glass.rotation.y=Math.PI/2;scene.add(glass)
+ const inward=x<0?1:-1
+ for(let dz of [-1.3,1.3])box(x+inward*.11,1.94,z+dz,.038,2.04,.026,0x87918d)
+ box(x+inward*.125,1.46,z,.07,.22,.045,0x868c83)
+ for(let y of [.965,2.9])box(x+inward*.11,y,z,.03,.026,2.66,trim)
  box(x,.44,z,.17,.88,3,green)
  box(x,.06,z,.21,.12,3,trim)
  box(x,3.19,z,.18,.48,3,wall)
@@ -103,15 +127,37 @@ for(let j=0;j<3;j++){
  box(1.68,1.68,z-1.85,.04,.95,1.37,0x233532)
  box(1.62,1,z-1.17,.06,.25,.06,0xc5c6a1)
  for(let k=0;k<3;k++){if(!shift)windows(-1.81,z+1.5-3*k);if(shift)windows(9.81,z+1.5-3*k)}
+ for(let dx of [-1.52,-1.44])box(dx,3.23,z-1.5,.036,.036,9,0x636864)
+ for(let dz of [-4.7,-.3])box(-1.48,3.28,z+dz,.19,.21,.04,trim)
  lamp(0,z+.25);lamp(0,z-4.25)
  for(let x of [4,7.7])for(let dz of [1,-2,-5])lamp(x,z+dz)
  box(5.9,1.68,z-5.86,5.5,1.56,.14,wood)
  box(5.9,1.68,z-5.77,5.36,1.44,.06,0x153d32)
  box(5.9,.94,z-5.67,5.56,.08,.24,wood)
  sign(5.9,1.74,z-5.72,2,.36,['남은 학생  1명','뒤돌아보지 마','23 : 47','청소 당번','결석  1명','돌아가'][j+(shift?3:0)],0,'#102b25','#a3b8a5')
+ sign(5.9,2.83,z-5.89,1.72,.35,['정 직','배 려','성 실','존 중','협 동','자 율'][j+(shift?3:0)],0,'#473427','#cac4ae')
+ for(let n=0;n<3;n++){
+  box(4.4+.16*n,.998,z-5.61,.139,.021,.024,0xd4d5b7)
+  box(3.52+n*.45,1.03,z-5.63,.21,.09,.104,0x75643d)
+ }
+ box(8.94,1.82,z-5.87,.55,.94,.053,wood)
+ sign(8.94,2.16,z-5.83,.49,.125,'시간표',0,'#ede5c5','#191c19')
+ for(let col=0;col<5;col++)for(let row=0;row<7;row++)box(8.75+col*.095,2.01-row*.092,z-5.836,.09,.085,.024,(col+row+j)%4?0xbbb79c:0x739191)
  box(5.9,.51,z-5.34,1.6,1.02,.58,wood,true)
  for(let x of [3.42,5,6.59,8.14])for(let dz of [-3.18,-1.88,.88,2.08]){
  const q=z+dz
+ const seed=Math.abs(Math.round(100*x+dz*23)+j*9+shift)
+ if(seed%4===0){
+  const cloth=[0x252933,0x4c3733,0x303e47][seed%3]
+  box(x,.68,q+.79,.39,.46,.18,cloth)
+  box(x,.62,q+.898,.32,.2,.05,0x20262c)
+  box(x,.73,q+.923,.3,.011,.014,0x928676)
+  for(let dx of [-.14,.14])box(x+dx,.88,q+.723,.038,.19,.09,cloth)
+ }else if(seed%5===1){
+  box(x-.23,.875,q,.08,.18,.08,0x50717b)
+  box(x-.23,.979,q,.05,.035,.05,trim)
+ }
+ if(seed%3===1)box(x+.05,.807,q+.185,.198,.015,.016,0x995f37)
  if(Math.sin(q*34+x)>0.45){
  box(x,.816,q,.32,.04,.24,0xb7b197)
  box(x,.84,q,.33,.01,.245,j==1?0x665846:0x405764)
@@ -159,16 +205,62 @@ hanging(16,3.55,'2학년   4 · 5 · 6')
 hanging(12,-10.25,'←  2반     5반  →')
 sign(9.74,2.8,-9,1.55,.31,'연결 통로',-Math.PI/2)
 sign(14.26,2.8,-9,1.55,.31,'연결 통로',Math.PI/2)
+// One texture strip per bank, with the class and individual locker numbers.
+function labels(z,dir){
+ const sheet=document.createElement('canvas')
+ sheet.width=2048;sheet.height=512
+ const c=sheet.getContext('2d')
+ c.font='bold 13px monospace';c.textAlign='center'
+ for(let n=0;n<16;n++)for(let r=0;r<4;r++){
+  const x=19+2*Math.floor(n/4)-.72+(n%4)*.48-.062
+  const u=(4+dir*(x-22))*256,v=(2-.412-r*.48)*256
+  c.fillStyle='#a6a48c';c.fillRect(u-23,v-10,46,20)
+  c.fillStyle='#1c2927';c.fillText(String((3-r)*16+(dir>0?n+1:16-n)).padStart(2,'0'),u,v+4)
+ }
+ const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace
+ const plane=new T.Mesh(new T.PlaneGeometry(8,2),new T.MeshBasicMaterial({map,alphaTest:.35}))
+ plane.position.set(22,1,z+dir*.366);plane.rotation.y=dir>0?0:Math.PI;scene.add(plane)
+}
 for(let z of [-25,4]){
+ labels(z,z<0?-1:1)
  for(let x of [19,21,23,25]){
   box(x,1,z,1.94,2,.64,0x455954,true)
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
    const u=x-.72+i*.48,v=.29+j*.48,q=z+(z<0?-.33:.33)
-   box(u,v,q,.45,.45,.04,0x72837b)
+   const dir=z<0?-1:1
+   box(u,v,q,.45,.45,.04,(i+j+x)%5?0x72837b:0x506761)
+   for(let n=0;n<3;n++)box(u,v-.112-n*.029,q+dir*.023,.21,.012,.012,trim)
+
+   box(u+.14,v,q+dir*.05,.018,.06,.024,0xa7a995)
    box(u+.14,v,q+(z<0?-.03:.03),.045,.1,.035,trim)
   }
  }
 }
+// Both mirrors in one room share a cropped off-axis view.
+const reflection=new T.WebGLRenderTarget(384,160)
+const mirrorCam=new T.PerspectiveCamera()
+mirrorCam.rotation.y=Math.PI/2
+const mirrorSurfaces=[]
+function addMirror(x,z){
+ const glass=new T.Mesh(new T.PlaneGeometry(1.12,.92),new T.MeshBasicMaterial({map:reflection.texture,color:0xc5dbd1}))
+ glass.rotation.y=-Math.PI/2
+ glass.position.set(x,1.74,z)
+ const uv=glass.geometry.attributes.uv
+ // The plane faces west, so its local right edge is south.
+ for(let i=0;i<4;i++)uv.setX(i,1-(z-9.19+(i%2)*1.12)/2.57)
+ scene.add(glass);mirrorSurfaces.push(glass)
+}
+function reflectRoom(){
+ const eye=cam.position,plane=eye.x<8?7.81:15.81,d=plane-eye.x
+ if(eye.z<6.6||eye.z>13||d<.08||d>7.85||forward.value.x<-.4)return
+ mirrorCam.position.set(plane+d,eye.y,eye.z)
+ mirrorCam.projectionMatrix.makePerspective(eye.z-11.76,eye.z-9.19,2.2-eye.y,1.28-eye.y,d+.012,d+14)
+ mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert()
+ for(const m of mirrorSurfaces)m.visible=false
+ gl.setRenderTarget(reflection);gl.render(scene,mirrorCam);gl.setRenderTarget(null)
+ for(const m of mirrorSurfaces)m.visible=true
+}
+
 // Restrooms with three walk-in stalls each
 slab(8,10,16,6)
 partition(8,13,16,.16)
@@ -190,10 +282,29 @@ for(let j=0;j<2;j++){
  }
  for(let z of [9.75,11.2]){
   box(x+7.46,.84,z,.8,.19,1.2,wall,true)
-  box(x+7.52,1.07,z,.08,.34,.08,trim)
-  box(x+7.86,1.74,z,.07,1,1.2,0x799299)
+  box(x+7.7,1.1,z,.052,.4,.052,trim)
+  box(x+7.86,1.74,z,.07,1,1.2,0x929992)
+  addMirror(x+7.81,z)
+  // Glazed oval basin with a recessed drain.
+  const profile=[[0,0],[.26,.004],[.61,.03],[.86,.106],[.9,.136],[1,.14],[1,.047],[.82,.001],[0,0]]
+  const bowl=new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),40),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+  const colors=[]
+  for(let i=0;i<bowl.geometry.attributes.position.count;i++){
+   const value=[.032,.046,.073,.126,.173,.2,.112,.063,.04][i%profile.length]
+   colors.push(value*.92,value,value*.94)
+  }
+  bowl.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  bowl.scale.set(.255,1,.41);bowl.position.set(x+7.35,.94,z);scene.add(bowl)
+  box(x+7.35,.948,z,.062,.006,.062,trim)
+  box(x+7.55,1.3,z,.345,.045,.048,0xb1b9b8)
+  box(x+7.4,1.26,z,.04,.076,.05,0x939c9e)
  }
- for(let n=1;n<10;n++)box(x+4,.3*n,12.9,7.8,.014,.015,green)
+ for(let n=0;n<3;n++){
+  const u=x+1.39+n*1.78
+  box(u,2.49,12.88,.3,.18,.03,trim)
+  sign(u,2.49,12.85,.29,.17,'0'+(n+1),Math.PI)
+  box(u-.67,1.07,10.71,.074,.15,.07,0x919897)
+ }
 }
 // Three flights share the upper gallery
 partition(21.94,-28,7.92,.16)
@@ -272,8 +383,8 @@ const pulse={value:1},beam={value:0},forward={value:new T.Vector3()}
 const mat=new T.MeshBasicMaterial()
 mat.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 p,N;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\np=(instanceMatrix*vec4(position,1.)).xyz;N=normal;')
- s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse;s.uniforms.beam=beam;s.uniforms.forward=forward
- s.fragmentShader='uniform sampler2D aoMap2,grainMap;uniform float pulse,beam;uniform vec3 forward;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse;s.uniforms.beam=beam;s.uniforms.forward=forward;s.uniforms.eyeLight={value:cam.position}
+ s.fragmentShader='uniform sampler2D aoMap2,grainMap;uniform float pulse,beam;uniform vec3 forward,eyeLight;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
  vec2 uv=abs(N.y)>.5?p.xz:vec2(p.x+p.z,p.y);
  if(p.x< -2.2 || p.x>26.2){
  vec2 unit=uv*vec2(1.2,.81);
@@ -296,6 +407,11 @@ mat.onBeforeCompile=s=>{
  if(p.z>7.)l=.37+.18*cos((p.z-8.6)*2.);
  if(p.z< -28.)l=.28+.22*cos(p.z*1.6);
  float blink=1.-(1.-pulse)*exp(-.42*(p.z+8.75)*(p.z+8.75))*(1.-smoothstep(1.7,3.,p.x));
+ if(localX<1.9&&p.z<3.&&p.z> -24.){
+  float dim=exp(-.23*pow(abs(p.z+(p.x>14.?4.25:17.75)),2.));
+  l*=1.-.87*dim;
+  blink*=1.-.91*dim;
+ }
  float side=.52+.25*N.y+.09*N.x+.1*N.z;
  vec3 lit=vec3(.038,.061,.091)+vec3(.9,1.,.8)*l*side*blink;
  float f=texture2D(grainMap,uv*.28).r;
@@ -303,11 +419,36 @@ mat.onBeforeCompile=s=>{
  float stain=texture2D(grainMap,uv*.003).r;
  if(abs(N.y)<.5){
  lit*=.55+.45*smoothstep(.0,.46,p.y);
- lit*=.86+.26*f-.36*smoothstep(.54,.83,grime*.4+stain*.45+f*.15);
+ lit*=.86+.26*f-.21*smoothstep(.54,.83,grime*.4+stain*.45+f*.15);
  lit*=1.-.29*exp(-11.*abs(p.y-1.14));
  }
+ // Wall finish and wood veneer are locked to world coordinates.
+ bool wash=p.z>7.07&&p.x>0.&&p.x<16.;
+ float chips=texture2D(grainMap,uv*.124).r;
+ if(abs(N.y)<.5){
+  float seam=abs(fract(uv.x*.83)-.5);
+  float damp=smoothstep(.51,.83,stain*.54+grime*.31+chips*.15);
+  float painted=step(.28,diffuseColor.r);
+  lit*=1.-(.09+.34*painted)*damp-.15*exp(-90.*seam);
+  lit*=1.-.39*exp(-7.*abs(p.y-3.39));
+  if(diffuseColor.r>diffuseColor.g*1.55){
+   lit*=.72+.23*grime+.12*sin(uv.y*174.+stain*23.);
+  }
+ }
+ if(wash && (abs(p.y)<.005 || (abs(N.y)<.5 && (abs(p.z-12.92)<.05||abs(p.z-7.08)<.05||abs(mod(p.x+4.,8.)-4.)<.11)))){
+  vec2 cell=abs(fract(uv/(N.y>.9?.18:.29))-.5);
+  float grout=smoothstep(.466,.494,max(cell.x,cell.y));
+  float stripe=step(1.16,p.y)*step(p.y,1.45);
+  outgoingLight=mix(vec3(.43,.51,.48),vec3(.035,.115,.13),stripe);
+  if(N.y>.9)outgoingLight=vec3(.135,.183,.18);
+  lit*=1.-.69*grout;
+  lit+=.42*pow(max(0.,dot(reflect(normalize(p-cameraPosition),N),normalize(vec3(4.+8.*step(8.,p.x),3.2,10.2)-p))),34.);
+ }
  if(abs(p.y)<.005){
- vec2 tile=fract(p.xz/.6);
+ vec2 tile=fract(p.xz/(wash?.18:.6));
+ float fleck=smoothstep(.68,.82,chips);
+ float scuff=smoothstep(.69,.85,texture2D(grainMap,uv*vec2(.006,.23)).r);
+ lit*=.84+.45*fleck+.19*f-.14*scuff;
  float shadow=texture2D(aoMap2,(p.xz+vec2(2.,28.))/vec2(28.,41.)).r;
  lit*=.64+.24*f+.15*stain;
  vec2 r=p.xz+(p.xz-cameraPosition.xz)*3.18/max(.5,cameraPosition.y);
@@ -323,7 +464,7 @@ mat.onBeforeCompile=s=>{
  }
  if(p.y>3.13 && diffuseColor.r>.83)lit=vec3(1.6)*blink;
  if(beam>.001){
- vec3 ray=p-cameraPosition;
+ vec3 ray=p-eyeLight;
  float range=length(ray);
  float cone=dot(ray/range,forward);
  float core=smoothstep(.948,.991,cone);
@@ -483,7 +624,7 @@ function frame(now){
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
- gl.render(scene,cam);requestAnimationFrame(frame)
+ reflectRoom();gl.render(scene,cam);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 }
