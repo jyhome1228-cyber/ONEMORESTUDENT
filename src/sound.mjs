@@ -57,6 +57,16 @@ export function fx(name,pan=0){
   const d=name==='open'?.78:.32
   burst(950,220,d,.31);burst(360,110,d,.09,.04,0,true)
   burst(150,43,.21,.42,d-.06,0,true);burst(3100,750,.13,.25,d)
+ }else if(name==='grip'){
+  burst(210,42,.19,.38,0,pan,true);burst(2100,510,.14,.28,0,pan)
+ }else if(name==='strain'){
+  burst(390,91,.36,.23,0,pan,true);burst(940,240,.39,.28,0,pan);burst(1650,310,.25,.13,.07,-pan)
+ }else if(name==='claw'){
+  burst(3500,960,.22,.2,0,pan);burst(2200,380,.28,.18,.12,pan)
+ }else if(name==='grappleImpact'){
+  burst(130,36,.24,.38,0,pan,true);burst(680,105,.24,.29,0,pan);burst(2100,350,.15,.19,.025,pan)
+ }else if(name==='grappleBreath'){
+  burst(1700,430,.75,.16,0,.2);burst(340,162,.44,.07,.15,-.2,true)
  }else if(name==='rush'){
   burst(102,35,.42,.45,0,0,true);burst(280,1700,.61,.32,.12);burst(2400,340,.34,.2,.08,-.45)
  }else if(name==='caught'){

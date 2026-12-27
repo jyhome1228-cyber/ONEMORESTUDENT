@@ -1,0 +1,42 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>문 침입 모션 QA</title>
+<style>body{margin:18px;background:#101211;color:#e9e5db;font:14px system-ui}h1{font-size:20px}button{padding:10px 18px;background:#922c26;color:white;border:1px solid #ba6a60}section{display:flex;flex-wrap:wrap;gap:24px;margin-top:16px}article{width:768px}article.phone{width:312px}.frame{height:432px;overflow:hidden;border:1px solid #49443e}.phone .frame{height:675px}iframe{border:0;width:1280px;height:720px;transform-origin:top left;transform:scale(.6)}.phone iframe{width:390px;height:844px;transform:scale(.8)}p{min-height:38px;line-height:1.5}</style>
+<h1>ONE MORE STUDENT · 손·팔·얼굴 침입 / 문 힘겨루기</h1><button id="run">PC / 모바일 검증 시작</button>
+<section><article><p id="pc">1280 × 720 · Space 키 대기</p><div class="frame"><iframe id="desktop" src="../index.html?practice"></iframe></div></article><article class="phone"><p id="mob">390 × 844 · 터치 대기</p><div class="frame"><iframe id="phone" src="../index.html?practice"></iframe></div></article></section>
+<script type="module">
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+async function until(fn,name,ms=40000){const end=performance.now()+ms;while(performance.now()<end){if(fn())return;await sleep(25)}throw Error(name)}
+async function test(frame,status,width,touch){
+ const report=t=>document.querySelector(status).textContent=t
+ try{
+  await until(()=>frame.contentDocument?.querySelector('main')?.dataset.phase==='idle','게임 로딩')
+  const d=frame.contentDocument,w=frame.contentWindow,q=s=>d.querySelector(s),phase=()=>q('main').dataset.phase
+  if(w.innerWidth!==width)throw Error('뷰포트')
+  const button=q('#close'),progress=()=>+q('.track').getAttribute('aria-valuenow')
+  const input=down=>{
+   if(touch)button.dispatchEvent(new w.PointerEvent(down?'pointerdown':'pointerup',{bubbles:true,button:0,pointerId:17,pointerType:'touch',isPrimary:true}))
+   else w.dispatchEvent(new w.KeyboardEvent(down?'keydown':'keyup',{bubbles:true,code:'Space',key:' '}))
+  }
+  async function approach(){
+   for(let tries=0;tries<3;tries++){
+    await until(()=>phase()==='idle'&&q('.target:not([hidden])'),'학생 선택')
+    q('.target:not([hidden])').click()
+    await until(()=>['freeze','blackout','vanish','rush','pause','end'].includes(phase()),'모방자 전환')
+    if(['freeze','blackout','vanish','rush'].includes(phase()))return
+   }
+   throw Error('모방자 없음')
+  }
+  await approach();input(true);await until(()=>phase()==='grapple','힘겨루기 진입')
+  if(q('main').dataset.intrusionAssets!=='ready'||q('#grappleFace').hidden||q('#grappleHands').hidden)throw Error('에셋 표시')
+  const kind=q('main').dataset.intrusion,identity=q('main').dataset.intrusionIdentity
+  const rect=button.getBoundingClientRect();if(rect.right>w.innerWidth||rect.bottom>w.innerHeight||rect.width<44||rect.height<44)throw Error('버튼 터치 범위')
+  await until(()=>progress()>=22,'누르는 중 게이지')
+  report('진행 중 · '+kind+' / 학생 '+(Number(identity)+1)+' · 에셋 정상')
+  const before=progress();input(false)
+  await until(()=>progress()<before-8,'놓으면 진행률 감소')
+  input(true);await until(()=>phase()==='pause','방어 성공')
+  input(false);if(!q('#msg').textContent.includes('막았습니다')&&!q('#door').classList.contains('shut'))throw Error('문 닫힘')
+  report('PASS '+width+'px · '+(touch?'터치':'Space')+' · '+kind+' · 얼굴/팔 표시 · 릴리즈 후 재입력 · 방어 성공')
+ }catch(e){report('FAIL '+width+'px · '+e.message)}
+}
+document.querySelector('#run').onclick=()=>{document.querySelector('#run').disabled=true;test(document.querySelector('#desktop'),'#pc',1280,false);test(document.querySelector('#phone'),'#mob',390,true)}
+</script></html>

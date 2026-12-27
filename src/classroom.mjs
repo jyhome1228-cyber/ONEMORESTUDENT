@@ -1,8 +1,8 @@
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
-import {inspect} from './discovery.mjs?v=20261227-phase23'
-import {campus} from './campus.mjs?v=20261227-phase23'
+import {inspect} from './discovery.mjs?v=20261227-grapple1'
+import {campus} from './campus.mjs?v=20261227-grapple1'
 let navigation,appearances
 import {roomDetail} from "./detail.mjs"
 import {installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=23'
@@ -11,17 +11,18 @@ function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
-import {hauntRoom,ambient} from './haunt.mjs?v=20261227-phase23'
-import {start} from './rescue.mjs?v=20261227-phase23'
+import {hauntRoom,ambient} from './haunt.mjs?v=20261227-grapple1'
+import {start} from './rescue.mjs?v=20261227-grapple1'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
 const practice=location.search==='?practice'
 let room='2F/201',list=[]
-import {fx,setEnabled,duckIntro,plead,hush} from './sound.mjs?v=20261227-phase22'
-import {createStartCinematic} from './intro.mjs?v=20261227-phase23'
+import {fx,setEnabled,duckIntro,plead,hush} from './sound.mjs?v=20261227-grapple1'
+import {createStartCinematic} from './intro.mjs?v=20261227-grapple1'
 import {plate} from './rooms.mjs'
-import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=20261227-phase23'
+import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=20261227-grapple1'
 import {frames} from './frames.mjs'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadLimbs,intrusionFace,drawIntrusion} from './grapple.mjs?v=20261227-grapple1'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -89,6 +90,7 @@ const board=$('#board'),cover=$('#cover'),back=$('#back')
 let intruder=false
 const inside=$('#inside')
 function cleanup(){
+ clearGrapple()
  hush();inside.hidden=true;intruder=false;delete main.dataset.roomWatch
  openDoor.hidden=true
  document.querySelectorAll('.target').forEach(el=>el.remove())
@@ -166,6 +168,7 @@ $('#enter').onclick=()=>{
 }
 $('#home').onclick=()=>{cleanup();result.hidden=true;cover.hidden=false;set('title')}
 function reset(){
+ clearGrapple()
  board.hidden=true;main.querySelector('header').hidden=false;$('footer').hidden=false
 
  result.hidden=true;door.className='';actor=null;close.disabled=true
@@ -227,8 +230,8 @@ function finish(r){
  pounding=!intruder&&r.event==='blocked'&&Math.random()<.62
  hits=0
  if(r.event==='follow'){
-  actor.pattern='follow';actor.turn=.62
-  rush();hud();msg.textContent='구조 완료! 뒤에 하나 더 있어요. 문을 닫으세요!'
+  actor.pattern='follow';actor.turn=.62;actor.revealed=true
+  rush();hud();msg.textContent='구조 완료! 뒤에 하나 더 있어요. 문 닫기를 길게 누르세요!'
   return
  }
  close.disabled=true;actor=null;hud()
@@ -260,8 +263,78 @@ function end(){
  $('#again').focus()
 }
 $('#again').onclick=begin
-close.onclick=()=>{if(['walk','freeze','blackout','vanish','rush'].includes(mode)){fx('shut');finish(game.close())}}
-window.addEventListener('keydown',e=>{if(e.code==='Space'&&!close.disabled){e.preventDefault();if(!e.repeat)close.click()}})
+// Pointer capture keeps a held mobile press active even when the finger drifts.
+const gf=$('#grappleFace'),gh=$('#grappleHands'),gs=$('#grappleStatus'),hint=$('#grappleHint'),bar=gs.querySelector('.track'),fill=bar.firstElementChild,closeText=$('#closeText')
+const gfCtx=gf.getContext('2d'),ghCtx=gh.getContext('2d')
+let struggle=null,limbs=null,face=null,holdSource=null,lastCue=0,lastPercent=-1
+function clearGrapple(){
+ struggle=null;holdSource=null;gf.hidden=gh.hidden=gs.hidden=true
+ door.classList.remove('grapple');door.style.removeProperty('--gap')
+ delete main.dataset.intrusion;delete close.dataset.held
+ closeText.textContent='문 닫기';close.setAttribute('aria-label','문 닫기')
+}
+function pressDoor(source){
+ if(close.disabled||holdSource!==null)return
+ if(mode==='grapple'&&struggle){holdSource=source;setHeld(struggle,true);fx('grip',struggle.profile.side*.6);return}
+ if(!['walk','freeze','blackout','vanish','rush'].includes(mode))return
+ if(!actor?.revealed){fx('shut');finish(game.close());return}
+ hush();holdSource=source;struggle=createStruggle(ghost);face=intrusionFace(cast,ghost)
+ lastCue=0;lastPercent=-1;gf.hidden=gh.hidden=gs.hidden=false
+ main.dataset.intrusion=struggle.profile.kind
+ main.dataset.intrusionIdentity=String(ghost)
+ main.dataset.intrusionAssets=limbs?.length===4?'ready':'face-only'
+ door.className='grapple';door.style.setProperty('--gap','1')
+ closeText.textContent='꾹 눌러 닫기';close.setAttribute('aria-label','길게 눌러 문 닫기')
+ set('grapple');hud();fx('grip',struggle.profile.side*.7);fx('grappleBreath')
+}
+function releaseDoor(source){
+ if(source!==holdSource)return
+ holdSource=null
+ if(struggle){setHeld(struggle,false);fx('claw',struggle.profile.side*.7)}
+}
+function drawGrapple(dt){
+ const s=stepStruggle(struggle,dt),gap=doorGap(s,calm.matches)
+ door.style.setProperty('--gap',gap.toFixed(4))
+ const d=Math.min(1.5,devicePixelRatio)
+ for(const [c,cx] of [[gf,gfCtx],[gh,ghCtx]])if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){
+  c.width=Math.round(w*d);c.height=Math.round(h*d);cx.setTransform(d,0,0,d,0,0)
+ }
+ drawIntrusion(gfCtx,ghCtx,face,limbs,s,w,h,gap,calm.matches)
+ const pct=Math.round(s.progress*100)
+ if(pct!==lastPercent){fill.style.transform='scaleX('+s.progress+')';bar.setAttribute('aria-valuenow',pct);lastPercent=pct}
+ close.dataset.held=String(s.held)
+ const instruction=s.held?'계속 누르세요':'다시 눌러 막으세요!'
+ if(hint.textContent!==instruction)hint.textContent=instruction
+ if(s.cue!==lastCue){
+  lastCue=s.cue
+  fx(s.profile.kind==='impact'?'grappleImpact':s.profile.kind==='claw'?'claw':'strain',s.profile.side*.65)
+ }
+ if(s.result){
+  const blocked=s.result==='blocked'
+  clearGrapple()
+  if(blocked){fx('shut');finish(game.close())}
+  else {door.className='';fx('grappleImpact');finish(game.advance(1))}
+ }
+}
+close.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary)return
+ e.preventDefault();pressDoor(e.pointerId)
+ try{close.setPointerCapture(e.pointerId)}catch{}
+})
+for(const event of ['pointerup','pointercancel','lostpointercapture'])close.addEventListener(event,e=>releaseDoor(e.pointerId))
+window.addEventListener('pointerup',e=>releaseDoor(e.pointerId))
+window.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&!close.disabled){e.preventDefault();if(!e.repeat)pressDoor('space')}
+})
+window.addEventListener('keyup',e=>{if(e.code==='Space'&&holdSource==='space'){e.preventDefault();releaseDoor('space')}})
+close.addEventListener('click',e=>{
+ // Keyboard assistive activation and programmatic clicks can toggle the hold.
+ if(e.detail!==0)return
+ if(holdSource==='accessible')releaseDoor('accessible');else pressDoor('accessible')
+})
+window.addEventListener('blur',()=>{if(holdSource!==null)releaseDoor(holdSource)})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&holdSource!==null)releaseDoor(holdSource)})
+
 function crawlPose(col,x,y,H){
  const [u,v,a,b]=frames[3][col],W=H*a/b
  contact(ctx,x,y,H)
@@ -275,7 +348,7 @@ function rush(){
  actor.duration=practice?1360:930+Math.random()*510
  actor.burst=Math.random()<.5
  set('rush');main.dataset.attack=actor.pattern;fx('rush')
- msg.textContent='문을 닫으세요!'
+ msg.textContent='문 닫기 버튼을 길게 누르세요!'
 }
 // The moving door leaf is sampled from the same photograph, preserving the paint and latch.
 function paintStall(i,progress){
@@ -300,6 +373,7 @@ function frame(now){
  if(document.hidden)hush()
  if(document.hidden||['title','intro','map','end'].includes(mode)){requestAnimationFrame(frame);return}
  time+=dt
+ if(mode==='grapple'&&struggle){drawGrapple(dt);requestAnimationFrame(frame);return}
  if(mode==='pause'&&intruder){
   if(time>890&&inside.hidden){
    inside.hidden=false;fx('breath')
@@ -444,7 +518,7 @@ function frame(now){
     ghost=apparition(actor.look);actor.revealed=true
     p=r.active.progress;actor.turn=p=approachDepth(p)
     if(!practice){
-     msg.textContent='모방자! 문을 닫으세요'
+     msg.textContent='모방자! 문 닫기를 길게 누르세요'
      fx(({B1:'scrape','1F':'pound','2F':'off','3F':'breath','4F':'radio','5F':'breath',ROOF:'wind',A1F:'knock',A2F:'radio',A3F:'pound'})[actor.zone],actor.side*.6)
     }
     if(['direct','crawl'].includes(actor.pattern))rush()
@@ -542,6 +616,7 @@ try{
  const omens=await load('characters/omens')
  if(omens)installOmens(cast,omens)
  artRoom=await load('backgrounds/art-room')
+ try{limbs=await loadLimbs()}catch{limbs=null}
  try{mechanical=new Image();mechanical.src='./assets/backgrounds/mechanical-room.webp';await mechanical.decode()}catch{mechanical=null}
  bathroom=new Image();bathroom.src='./assets/backgrounds/womens-stalls.webp';await bathroom.decode()
  set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)

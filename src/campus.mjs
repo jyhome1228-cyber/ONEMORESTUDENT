@@ -1,6 +1,6 @@
 import {rules} from './floor-rules.mjs'
-import {passage} from "./passage.mjs?v=20261227-phase23"
-import {fx} from './sound.mjs?v=20261227-phase22'
+import {passage} from "./passage.mjs?v=20261227-grapple1"
+import {fx} from './sound.mjs?v=20261227-grapple1'
 const zones=[['B1','1F','2F','3F','4F','5F','ROOF'],['A1F','A2F','A3F']]
 const $=id=>document.getElementById(id)
 export const floorName=z=>z==='ROOF'?'옥상':z==='B1'?'지하 1층':z.replace('A','').replace('F','층')

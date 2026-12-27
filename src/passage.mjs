@@ -1,4 +1,4 @@
-import {fx} from './sound.mjs?v=20261227-phase22'
+import {fx} from './sound.mjs?v=20261227-grapple1'
 import {figure,contact} from './cast.mjs?v=23'
 import {resetAim,shining} from './torch.mjs'
 

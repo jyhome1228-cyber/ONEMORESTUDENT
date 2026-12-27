@@ -1,0 +1,15 @@
+#grappleFace,#grappleHands{z-index:2;pointer-events:none}
+#door.grapple .panel{transition:none;transform:translateX(calc(var(--gap,1) * -100%))}
+#door.grapple .panel:last-child{transform:translateX(calc(var(--gap,1) * 100%)) scaleX(-1)}
+main[data-phase=grapple]:after{background:radial-gradient(ellipse at center,transparent 22%,#4506069c 100%)}
+#close{touch-action:none;-webkit-touch-callout:none}
+#closeText{white-space:nowrap}
+#grappleStatus{width:min(260px,48vw);color:#f5d5c5;font-size:12px;line-height:1.3}
+#grappleStatus strong{font-size:12px;display:block;margin-bottom:6px}
+#grappleStatus .track{height:5px;background:#1b0b09;border:1px solid #e4b8a477;overflow:hidden}
+#grappleStatus .fill{display:block;height:100%;width:100%;background:#be3a2d;transform-origin:left;transform:scaleX(0);transition:none}
+main[data-phase=grapple] #msg{display:none}
+main[data-phase=grapple] #close{background:#8e231e;box-shadow:0 0 24px #a8191959;color:#fff}
+main[data-phase=grapple] #close[data-held=true]{background:#b12722;border-color:#f6aaa0;transform:translateY(2px)}
+@media(max-width:650px){#grappleStatus{width:48vw}main[data-phase=grapple] #close{min-width:126px;font-size:13px;padding:12px 9px}}
+@media(max-width:340px){#grappleStatus{width:43vw}#close svg{width:21px}}
