@@ -2428,7 +2428,9 @@ function updateUse(dt){
   const old=o.open
   o.open=T.MathUtils.clamp(old+Math.sign(o.goal-old)*dt*2.6,0,1);pose(o)
   if(blocked(x,z)){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
-  if(o.open===o.goal){hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
+  if(o.open===o.goal){
+   if(!o.stall&&!o.open&&circuit(x,z)===o.id-1&&circuit(current().root.position.x,current().root.position.z)!==o.id-1)current().safe19()
+   hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
  }
  const o=target()
  $('veil').classList.toggle('inside',!!refuge)
@@ -2579,6 +2581,21 @@ const apparition15={value:studentAtlas},revealed15={value:0}
 if(window.ghost15)new T.TextureLoader().load(window.ghost15,tex=>{
  tex.colorSpace=T.SRGBColorSpace;apparition15.value=tex;revealed15.value=1
 })
+const pace19=4.9
+let impact19=0
+function lose19(wall){
+ if(won)return
+ won=true;reset();tap17=null;hint.hidden=action.hidden=latch.hidden=true
+ if(document.pointerLockElement)document.exitPointerLock()
+ document.body.classList.remove('caught15','pursuit16')
+ document.body.classList.add('reviewing')
+ $('finish').querySelector('small').textContent='본관 '+level+'층'
+ $('clearTitle').textContent='수색 실패'
+ $('finish').querySelector('p').textContent=wall?'앞이 막혔다. 바로 뒤에서 숨소리가 들렸다.':'뒤에서 차가운 손이 어깨를 움켜쥐었다.'
+ $('recordTime').textContent='수색 시간　'+duration5()
+ $('recordCaught').textContent='교실 안에서 문을 닫거나 몸을 숨기세요.'
+ $('count').textContent='수색 실패';$('finish').showModal()
+}
 function buildStudent(profile,index){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos
  function joint(parent,x=0,y=0,z=0){
@@ -2596,7 +2613,7 @@ function buildStudent(profile,index){
  const hair=new T.MeshStandardMaterial({color:0x171619,roughness:.49})
  const tie=new T.MeshStandardMaterial({color:0x502631})
  const metal=new T.MeshStandardMaterial({color:0xb09970,metalness:.28})
- const ball=new T.SphereGeometry(1,16,12)
+ const ball=new T.SphereGeometry(1,24,18)
  function part(parent,geo,mat,x=0,y=0,z=0){
   const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m
  }
@@ -2605,6 +2622,23 @@ function buildStudent(profile,index){
  }
  // Tailored cross sections, with offset rings for folds over elbows and knees.
  function section(parent,mat,rings,n=18){
+  // Monotone interpolation keeps thin cuffs and narrow collar seams intact.
+  n=Math.max(n,28)
+  const src=rings;rings=[]
+  for(let j=0;j<src.length-1;j++){
+   const A=src[j],B=src[j+1],L=src[j-1]||A,R=src[j+2]||B
+   rings.push(A)
+   if(B[0]-A[0]<.012)continue
+   const slope=(a,b)=>a*b>0?2*a*b/(a+b):0
+   for(let k=1;k<=2;k++){
+    const t=k/3
+    rings.push([0,1,2,3].map(i=>{
+     const a=A[i]||0,b=B[i]||0,d=b-a
+     return a+t*d+(i?t*(1-t)*((1-t)*(slope(a-(L[i]||0),d)-d)-t*(slope(d,(R[i]||0)-b)-d)):0)
+    }))
+   }
+  }
+  rings.push(src[src.length-1])
   const pos=[],idx=[]
   rings.forEach(([y,w,d,z=0],i)=>{
    for(let j=0;j<n;j++){
@@ -2684,21 +2718,21 @@ function buildStudent(profile,index){
   fiberPoint16(a,y,1+.009*sin(7*a+t*4),0,0,.57,0)
   if(k&&j<64)join16(q,65)
  }
- const clusters16=profile.helper?55:76
+ const clusters16=profile.helper?68:82
  for(let j=0;j<clusters16;j++){
   const az=(j+.31*noise16(j))*2*pi/clusters16-pi
   const seed=noise16(j*13+4),s=az<0?-1:1
   const rear=T.MathUtils.smoothstep(Math.abs(az),.63,1.21)
   const hem=.027+.047*seed-rear*(.097+.076*noise16(j*3+1))
   // Clumps, separated tapered tips and finer lifted strands share a root path.
-  for(let f=0;f<(profile.helper?2:4);f++){
-   const n=f===0?3:2,rand=noise16(j*9+17*f),fly=f===3
+  for(let f=0;f<4;f++){
+   const n=f===0?4:2,rand=noise16(j*9+17*f),fly=f===3
    if(fly&&rand<.4)continue
    const w=(f===0?.088:f===1?.024:.006)*(.76+.41*rand)
    const end=hem-(f===0?0:(.016+.096*rand)*(.22+.78*rear))-(j%17===3?.062:0)
    const tail=rear*(.76+.28*rand)
-   for(let k=0;k<=11;k++){
-    const t=k/11,y=.156-(.156-end)*t**1.66
+   for(let k=0;k<=15;k++){
+    const t=k/15,y=.156-(.156-end)*t**1.66
     const sway=(seed-.5)*.27*t+.081*sin(t*5+seed*7)*t
     const parting=s*(1-rear)*.102*sin(pi*t*.65)
     const a=az+sway+parting+(rand-.5)*(.07+.13*t)*Math.min(f,1)
@@ -2749,7 +2783,7 @@ function buildStudent(profile,index){
   h.z=.00075+.006*run+.002*morph;h.w=now
   hairLen16.value=baseLen16+(([.086,.175,.021,.263][index]??baseLen16)-baseLen16)*morph
  }
- const faceGeo=new T.SphereGeometry(1,80,64)
+ const faceGeo=new T.SphereGeometry(1,96,80)
  const coords=faceGeo.attributes.position
  const normalUV=[],changedUV=[]
  const portrait={value:index}
@@ -2774,7 +2808,12 @@ function buildStudent(profile,index){
   const nose=.018*ridge(0,-.16,.14,.15)+.012*ridge(0,.01,.12,.34)+.006*ridge(.12,-.205,.071,.062)
   const bones=.008*ridge(.39,.23,.36,.088)-.009*ridge(.38,.117,.215,.085)+.01*ridge(.49,-.085,.25,.16)
   const lips=.006*ridge(0,-.45,.29,.088)-.003*ridge(0,-.48,.27,.025)+.011*ridge(0,-.72,.31,.19)
-  coords.setXYZ(i,a*.094*(1+Math.min(0,b)*.26),b*.133,c*.104+Math.max(0,c)*(nose+bones+lips+.008))
+  const plane19=(u,v,w,h)=>Math.exp(-(((Math.abs(a)-u)/w)**2+((b-v)/h)**2))
+  const detail19=.0028*plane19(.38,.14,.185,.049)-.0016*plane19(.38,.19,.193,.024)
+   -.0027*plane19(.095,-.225,.044,.029)-.002*plane19(.25,-.39,.06,.13)
+   +.0027*plane19(.087,-.432,.105,.033)-.0019*plane19(.12,-.485,.17,.015)
+   +.003*plane19(.015,-.532,.19,.048)-.003*plane19(.59,-.44,.17,.23)
+  coords.setXYZ(i,a*.094*(1+Math.min(0,b)*.26),b*.133,c*.104+Math.max(0,c)*(detail19+nose+bones+lips+.008))
   const fx=.5+T.MathUtils.clamp(a*.632,-.487,.487)
   const fy=T.MathUtils.clamp(.46-b*.522,.012,.985)
   normalUV.push(fx/5,1-fy*.5)
@@ -2887,7 +2926,7 @@ function buildStudent(profile,index){
   }
   palm.geometry.setAttribute('color',new T.Float32BufferAttribute(tone,3))
   palm.geometry.computeVertexNormals()
-  const g=new T.BufferGeometry(),sides=12,idx=[],rgb=[],u=[],v=[]
+  const g=new T.BufferGeometry(),sides=16,idx=[],rgb=[],u=[],v=[]
   const at=[0,.11,.24,.34,.4,.44,.49,.58,.655,.7,.74,.78,.83,.9,.949,.98,1]
   const width=[1,1.04,.93,.88,.995,1.01,.87,.78,.74,.85,.86,.737,.758,.716,.63,.415,.015]
   const size=[.0097,.0099,.0091,.008,.0115],len=[.082,.09,.084,.067,.068]
@@ -2897,9 +2936,9 @@ function buildStudent(profile,index){
   for(let i=0;i<5;i++)for(let k=0;k<rings;k++)for(let j=0;j<sides;j++){
    const o=(i*rings+k)*sides,a=o+j,b=o+(j+1)%sides
    if(k)idx.push(a-sides,b,a,b,a-sides,b-sides)
-   const nail=s*u[j]>.57&&k>=(s*u[j]>.8?11:12)&&k<16
+   const nail=s*u[j]>.61&&k>=(s*u[j]>.87?11:12)&&k<16
    const fold=k===5||k===10,bruise=k===4||k===9
-   const c=(fold?.48:bruise?.74:1)*(.97+.08*cos(31*j+k*2.5+i)-.24*at[k])
+   const c=(fold?.62:bruise?.82:1)*(.97+.08*cos(31*j+k*2.5+i)-.24*at[k])
    if(nail){const n=k===15?.095:k===11?.034:.064+.02*sin(j*3+i);rgb.push(n,n*.85,n*.86)}
    else rgb.push(.173*c,.121*c,.114*c+(bruise?.013:0))
   }
@@ -3168,14 +3207,38 @@ function buildStudent(profile,index){
   return true
  }
  const wrap=a=>Math.atan2(sin(a),cos(a))
+ const hunt19=()=>['rush','turn','change'].includes(state)
+ let lag19=0,replan19=0
+ const path19=[],back19=[]
+ profile.gap19=()=>hunt19()?lag19+Math.hypot(x-root.position.x,z-root.position.z):-1
+ profile.cross19=gap=>{
+  root.visible=true;root.position.set(x,stairHeight(x,z)-floorY(),z)
+  angle=Math.PI;velocity=pace19;morph=1
+  switchTo('rush');lag19=gap;root.scale.setScalar(profile.scale)
+ }
+ profile.safe19=()=>{
+  if(!hunt19()||!root.visible)return
+  if(lag19>0){
+   lag19=0;root.scale.setScalar(profile.scale)
+   profile.dismiss()
+   notify('발소리가 멀어진다');return
+  }
+  root.scale.setScalar(profile.scale)
+  switchTo('retreat19');progress();notify('발소리가 멀어진다')
+ }
  function switchTo(next){
+  if(next==='hidden'||next==='patrol'){root.scale.setScalar(profile.scale);lag19=0}
+  if(!hunt19()&&['turn','change','rush'].includes(next)){
+   path19.length=back19.length=0;lag19=replan19=0
+   back19.push(root.position.clone());impact19=0
+  }
   document.body.classList.toggle('caught15',next==='caught')
   document.body.classList.toggle('pursuit16',next==='change'||next==='rush')
   if(next==='caught')caughtCount++
   slitShadow17.value=next==='peek'?1:0
   state=next;age=0;root.userData.phase=state
   document.getElementById('dot').style.opacity=next==='rush'||next==='caught'?'0':'1'
-  if(next==='change'){progress();notify('달려서 시야를 벗어나세요')}
+  if(next==='change'){progress();notify('교실 안에서 문을 닫거나 숨으세요')}
   if(next==='turn'||next==='change'||next==='caught')hauntCue(next,root.position.x,root.position.z)
   if(next==='rush'||next==='dash')hauntCue('break',root.position.x,root.position.z)
  }
@@ -3201,6 +3264,15 @@ function buildStudent(profile,index){
   const pos=root.position,dist=Math.hypot(x-pos.x,z-pos.z),aim=Math.atan2(x-pos.x,z-pos.z)
   const ease=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k))
   age+=dt;clock+=dt
+  if(hunt19()&&refuge){profile.safe19();return}
+  if(state==='rush'&&impact19>.055){hit(92,.27,.4);lose19(true);return}
+  if(hunt19()||state==='retreat19'){
+   pos.y=stairHeight(pos.x,pos.z)-floorY()
+   if(state==='retreat19'){
+    root.scale.setScalar(profile.scale*(1-T.MathUtils.smoothstep(age,1.25,1.84)))
+    if(age>1.84){root.scale.setScalar(profile.scale);profile.dismiss();return}
+   }
+  }
   const eyes16=gaze16.value,fix16=state==='caught'
   const err16=wrap(aim-angle-twist)
   const flick16=sin(clock*4.2+index)>.88?-.014:sin(clock*5.8+index)>.94?.011:0
@@ -3283,14 +3355,48 @@ function buildStudent(profile,index){
   }
   const hunting=['turn','change','rush'].includes(state)
   if(hunting){
-   if(sight){goalX=x;goalZ=z;seen=0}else seen+=dt
-   if(state==='rush'&&age>.15&&sight&&dist<.84)switchTo('caught')
-   else if(seen>1.65||age>10){profile.dismiss();if(!refuge)notify('발소리가 멎었습니다');return}
+   const last=path19[path19.length-1]
+   if(!last||Math.hypot(last.x-x,last.z-z)>.095)path19.push({x,z})
+   if(lag19>0){
+    lag19=Math.max(0,lag19-pace19*dt)
+    root.scale.setScalar(lag19?.0001:profile.scale)
+    return
+   }
+   const line=clear(x,z)
+   if(line){path19.length=0;goalX=x;goalZ=z}
+   else{
+    // Follow the last reachable bend. If a door moved, route around the obstruction.
+    for(let k=Math.min(48,path19.length-1);k>0;k--)if(clear(path19[k].x,path19[k].z)){path19.splice(0,k);break}
+    const h=path19[0]
+    replan19-=dt
+    if(h&&!clear(h.x,h.z)&&replan19<=0){
+     replan19=.48
+     const nodes=[{x:pos.x,z:pos.z,i:0,j:0}],visited=new Set([0])
+     for(let k=0;k<nodes.length&&k<9000;k++){
+      const q=nodes[k]
+      if(Math.hypot(q.x-x,q.z-z)<.31){
+       path19.length=0
+       for(let p=q;p.prev;p=p.prev)path19.unshift({x:p.x,z:p.z})
+       break
+      }
+      for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){
+       const i=q.i+d[0],j=q.j+d[1],key=i*512+j
+       if(visited.has(key))continue
+       visited.add(key)
+       const a=pos.x+i*.27,b=pos.z+j*.27
+       if(free(a,b)&&free((a+q.x)/2,(b+q.z)/2))nodes.push({x:a,z:b,i,j,prev:q})
+      }
+     }
+    }
+    if(path19.length>450)path19.splice(1,path19.length-450)
+    goalX=path19[0]?.x??x;goalZ=path19[0]?.z??z
+   }
+   if(state==='rush'){
+    if(pos.distanceTo(back19[back19.length-1])>.39){back19.push(pos.clone());if(back19.length>40)back19.shift()}
+    if(age>.15&&line&&dist<.84)switchTo('caught')
+   }
   }
-  if(state==='caught'&&age>.82){
-   refuge=null
-   x=0;z=2.25;yaw=0;pitch=-.06;profile.dismiss();notify('붙잡혔습니다 · 확인한 교실은 유지됩니다');return
-  }
+  if(state==='caught'&&age>.82){lose19(false);return}
   let tx=goalX,tz=goalZ,speed=0
   const stroll=state==='patrol',dash=state==='dash'
   const ignoring=state==='ignore',pivoting=state==='heelturn'
@@ -3303,9 +3409,14 @@ function buildStudent(profile,index){
    speed=[6.14,7.21,6.85,7.58][index]
    tz=pos.z-crossing16.dir*Math.min(1.95,Math.abs(goalZ-pos.z))
   }
-  if(state==='rush')speed=[4.35,5.05,age%1.7<.42?1.65:5.9,5.3][index]
+  if(state==='rush')speed=pace19
+  if(state==='retreat19'){
+   while(back19.length&&pos.distanceTo(back19[back19.length-1])<.34)back19.pop()
+   const p=back19[back19.length-1]
+   tx=p?p.x:pos.x+sin(angle)*.07;tz=p?p.z:pos.z+cos(angle)*.07;speed=p?2.16:0
+  }
   const visit8=echoes8.visit
-  if(visit8&&!visit8.away&&state!=='caught'&&Math.hypot(pos.x-visit8.spot.x,pos.z-5.6)<5.3&&clear(visit8.spot.x,5.6)){
+  if(state!=='retreat19'&&visit8&&!visit8.away&&state!=='caught'&&Math.hypot(pos.x-visit8.spot.x,pos.z-5.6)<5.3&&clear(visit8.spot.x,5.6)){
    tx=visit8.spot.x;tz=5.6
    if(visit8.stop){
     speed=velocity=0
@@ -3327,9 +3438,10 @@ function buildStudent(profile,index){
   if(state==='rush')speed*=.68+.32*T.MathUtils.smoothstep(age,0,.19)
   velocity=ease(velocity,speed,state==='rush'||dash?10:14)
   const ox=pos.x,oz=pos.z
-  const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-.12))
-  const nx=ox+sin(angle)*travel,nz=oz+cos(angle)*travel
-  if(nz>=-27.6&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
+  const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-(hunting?0:.12)))
+  const heading19=hunting?desired:angle
+  const nx=ox+sin(heading19)*travel,nz=oz+cos(heading19)*travel
+  if((hunting||state==='retreat19'||nz>=-27.6)&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
   const distance=Math.hypot(pos.x-ox,pos.z-oz)
   if(crossing16)crossing16.stall=speed>0&&distance<.001?crossing16.stall+dt:0
   const run=T.MathUtils.clamp((velocity-.9)/4.1,0,1)
@@ -3339,8 +3451,8 @@ function buildStudent(profile,index){
    hauntCue(run>.3?'run':'walk',pos.x,pos.z,Math.floor(phase/pi)%2?1:-1)
   const contact=state==='caught'?Math.sin(Math.min(1,age/.68)*pi):0
   const tension=state==='change'?sin(age*pi/.57):0
-  morph=ease(morph,pivoting?snap17:dash||state==='change'||state==='rush'||state==='caught'?1:0,13)
-  const snap=state==='change'?Math.exp(-((age-.175)**2)/.003):0
+  morph=ease(morph,pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,.057,.338):dash||state==='rush'||state==='caught'?1:0,19)
+  const snap=state==='change'?Math.exp(-((age-.205)**2)/.004)-.36*Math.exp(-((age-.32)**2)/.006):0
   const lunge=state==='caught'?T.MathUtils.smoothstep(age,0,.136):0
   const lean=[.13,.29,.08,.195][index]*morph
   body.scale.set(1-.105*morph,1+.036*morph,1-.105*morph)
@@ -3364,7 +3476,11 @@ function buildStudent(profile,index){
   neck.rotation.set(.19*(1-morph)-lean-.31*run-.18*tension-.22*snap+.09*lunge,
    twist*.79+.04*morph*sin(clock*3.2),morph*(tilt*(1-.61*run-.56*lunge)+twitch)+snap*.21)
   face.scale.y=1+.021*morph;face.position.y=-.002*morph;change.value=morph
-  body.rotation.x+=.077*pivot16+.135*push16+.19*wind16
+  const load19=state==='change'?T.MathUtils.smoothstep(age,.25,.54):state==='rush'?1-T.MathUtils.smoothstep(age,0,.26):0
+  hips.position.y-=.057*load19;hips.position.x+=.036*load19
+  body.rotation.y-=.18*load19;neck.rotation.y+=.13*load19
+  neck.rotation.x-=.093*load19
+  body.rotation.x+=.15*load19+.077*pivot16+.135*push16+.19*wind16
   body.rotation.z+=.175*flare16*sin(phase+.7)
   neck.rotation.x-=.19*wind16
   neck.rotation.z+=wind16*[.49,-.38,.68,-.52][index]-.145*flare16*sin(phase+.22)
@@ -3488,11 +3604,11 @@ floors.forEach((f,i)=>{
 function progress(){
  if(unlocked){$('count').textContent='탈출   ·   '+guide();return}
  const n=current().hidden.filter(p=>p.checked).length
- $('count').textContent=current().root.visible?'도망치세요':n===2?'이 층 수색 완료':'학생 1명 찾기 · 이 층 '+n+'/2 확인'
+ $('count').textContent=current().root.visible&&current().root.userData.phase!=='retreat19'?'교실 문을 닫거나 숨으세요':n===2?'이 층 수색 완료':'학생 1명 찾기 · 이 층 '+n+'/2 확인'
 }
 function syncStorey(direction){
  if(level+direction<1||level+direction>4)return
- const prev=current()
+ const prev=current(),gap19=prev.gap19()
  prev.doors=doors.map(({open,goal,locked})=>({open,goal,locked}))
  if(prev.root.visible)prev.dismiss()
  prev.root.visible=false
@@ -3505,6 +3621,7 @@ function syncStorey(direction){
 
  boards.forEach(paint=>paint());selectRoom()
  next.root.visible=false
+ if(gap19>=0)next.cross19(gap19)
  stairsWorld.position.y=-floorY()
  storey.value=level;levels.fill(0);flickerZone=-1;progress();hit(235,.13,.34);notify(unlocked?guide():level+'층 · 동쪽과 서쪽 일반 교실을 살펴보세요')
 }
@@ -3592,7 +3709,7 @@ function exitTick(dt){
   gate=Math.min(1,gate+dt*1.28)
   for(const {leaf,s} of leaves)leaf.rotation.y=s*gate*gate*(3-2*gate)*1.53
  }
- if(unlocked&&gate>=.94&&z>=11.3&&Math.abs(x-21)<2.12)finishRun()
+ if(current().root.userData.phase!=='caught'&&unlocked&&gate>=.94&&z>=11.3&&Math.abs(x-21)<2.12)finishRun()
 }
 // Inspection plates break into independent pieces. Damage persists per floor.
 const breakSites=[2.4,13.6].map((u,side)=>{
@@ -4224,7 +4341,7 @@ function frame(now){
  beam.value=ease(beam.value,active(torch)?1:0,22)
  pitch=T.MathUtils.clamp(pitch+dt*(held('ArrowUp')-held('ArrowDown')),-1.35,1.35)
  const a=ax+held('KeyD')-held('KeyA'),b=az+held('KeyS')-held('KeyW')
- const v=refuge||(tap17&&tap17.age<.29)||current().root.userData.phase==='caught'?0:dt*(crouch?1.32:running?4.9:2.65)/Math.max(1,Math.hypot(a,b))
+ const v=refuge||(tap17&&tap17.age<.29)||current().root.userData.phase==='caught'?0:dt*(crouch?1.32:running?pace19:2.65)/Math.max(1,Math.hypot(a,b))
  const dx=v*(a*Math.cos(yaw)+b*Math.sin(yaw)),dz=v*(b*Math.cos(yaw)-a*Math.sin(yaw))
  const ox=x,oz=z
  for(let i=0;i<5;i++){
@@ -4234,6 +4351,7 @@ function frame(now){
   if(free(x,z+dz/5))z+=dz/5
  }
  const distance=Math.hypot(x-ox,z-oz)
+ impact19=current().root.userData.phase==='rush'&&!refuge&&dt>0&&Math.hypot(dx,dz)>dt*.95&&distance<.19*Math.hypot(dx,dz)?impact19+dt:0
  washTick(dt)
  if(current().root.visible)current().tick(dt,distance,running,crouch)
  for(const h of helpers)if(h.root.visible)h.idle(now*.001,dt)
