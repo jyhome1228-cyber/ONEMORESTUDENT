@@ -1969,7 +1969,7 @@ function target(){
  return best
 }
 function use(lock=false){
- if(won)return
+ if(won||current().root.userData.phase==='caught')return
  const o=target()
  if(!o)return
  if(refuge){
@@ -2026,7 +2026,9 @@ function updateUse(dt){
   const old=o.open
   o.open=T.MathUtils.clamp(old+Math.sign(o.goal-old)*dt*2.6,0,1);pose(o)
   if(blocked(x,z)){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
-  if(o.open===o.goal){hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
+  if(o.open===o.goal){
+   if(!o.stall&&!o.open&&circuit(x,z)===o.id-1&&circuit(current().root.position.x,current().root.position.z)!==o.id-1)current().safe19()
+   hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
  }
  for(const o of clues){
   const ray=o.g.position.clone().sub(cam.position)
@@ -2150,6 +2152,21 @@ const apparition15={value:studentAtlas}
 if(window.ghost15)new T.TextureLoader().load(window.ghost15,tex=>{
  tex.colorSpace=T.SRGBColorSpace;apparition15.value=tex
 })
+const pace19=4.9
+let impact19=0
+function lose19(wall){
+ if(won)return
+ won=true;reset();tap17=null;hint.hidden=action.hidden=latch.hidden=true
+ if(document.pointerLockElement)document.exitPointerLock()
+ document.body.classList.remove('caught15','pursuit16')
+ document.body.classList.add('reviewing')
+ $('finish').querySelector('small').textContent='본관 '+level+'층'
+ $('clearTitle').textContent='수색 실패'
+ $('finish').querySelector('p').textContent=wall?'앞이 막혔다. 바로 뒤에서 숨소리가 들렸다.':'뒤에서 차가운 손이 어깨를 움켜쥐었다.'
+ $('recordTime').textContent='수색 시간　'+duration5()
+ $('recordCaught').textContent='교실 안에서 문을 닫거나 몸을 숨기세요.'
+ $('count').textContent='수색 실패';$('finish').showModal()
+}
 function buildStudent(profile,index){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos
  function joint(parent,x=0,y=0,z=0){
@@ -2167,7 +2184,7 @@ function buildStudent(profile,index){
  const hair=new T.MeshStandardMaterial({color:0x171619})
  const tie=new T.MeshStandardMaterial({color:0x502631})
  const metal=new T.MeshStandardMaterial({color:0xb09970,metalness:.28})
- const ball=new T.SphereGeometry(1,16,12)
+ const ball=new T.SphereGeometry(1,24,18)
  function part(parent,geo,mat,x=0,y=0,z=0){
   const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m
  }
@@ -2176,6 +2193,23 @@ function buildStudent(profile,index){
  }
  // Tailored cross sections, with offset rings for folds over elbows and knees.
  function section(parent,mat,rings,n=18){
+  // Monotone interpolation keeps thin cuffs and narrow collar seams intact.
+  n=Math.max(n,28)
+  const src=rings;rings=[]
+  for(let j=0;j<src.length-1;j++){
+   const A=src[j],B=src[j+1],L=src[j-1]||A,R=src[j+2]||B
+   rings.push(A)
+   if(B[0]-A[0]<.012)continue
+   const slope=(a,b)=>a*b>0?2*a*b/(a+b):0
+   for(let k=1;k<=2;k++){
+    const t=k/3
+    rings.push([0,1,2,3].map(i=>{
+     const a=A[i]||0,b=B[i]||0,d=b-a
+     return a+t*d+(i?t*(1-t)*((1-t)*(slope(a-(L[i]||0),d)-d)-t*(slope(d,(R[i]||0)-b)-d)):0)
+    }))
+   }
+  }
+  rings.push(src[src.length-1])
   const pos=[],idx=[]
   rings.forEach(([y,w,d,z=0],i)=>{
    for(let j=0;j<n;j++){
@@ -2219,11 +2253,11 @@ function buildStudent(profile,index){
  oval(head,hair,0,.049,-.025,.109,.111,.112)
  // Irregular, tapered locks over the forehead and the temples.
  const hairGeo=new T.BufferGeometry(),hp=[],hi=[]
- for(let i=0;i<72;i++){
-  const a=i*2.4,side=sin(a),front=cos(a),w=.009+.009*(1+sin(i*23))*.5
+ for(let i=0;i<124;i++){
+  const a=i*2.4,side=sin(a),front=cos(a),w=i%3?.009+.004*sin(i*23):.002
   const end=.025+.011*sin(i*11)-.092*(1-Math.max(0,front))**2
-  for(let k=0;k<=6;k++){
-   const q=k/6,r=.101*Math.sin(.32+q*1.33)+.003*sin(i*36)
+  for(let k=0;k<=13;k++){
+   const q=k/13,r=.101*Math.sin(.32+q*1.33)+.003*sin(i*36)
    const t=a+.14*sin(q*pi)+.082*sin(i*2)*q
    for(let j=0;j<5;j++){
     const b=j*2*pi/5,u=hp.length/3,v=j===4?u-4:u+1
@@ -2236,7 +2270,7 @@ function buildStudent(profile,index){
  hairGeo.setAttribute('position',new T.Float32BufferAttribute(hp,3));hairGeo.setIndex(hi);hairGeo.computeVertexNormals()
  hair.side=T.DoubleSide
  part(head,hairGeo,hair)
- const faceGeo=new T.SphereGeometry(1,48,36)
+ const faceGeo=new T.SphereGeometry(1,96,80)
  const coords=faceGeo.attributes.position
  const normalUV=[],changedUV=[]
  const [u,v,w,h,U,V,A]=[[200,45,25,34,174,552,1.08],[489,69,22,29,486,615,.03],[779,44,23,32,770,581,.64],[1073,68,22,30,1053,554,1.05],[1346,43,24,31,1346,43,0]][index]
@@ -2251,7 +2285,12 @@ function buildStudent(profile,index){
   const nose=.024*Math.exp(-50*a*a-20*(b+.1)**2)
   const orbit=Math.exp(-72*(Math.abs(a)-.39)**2-103*(b-.14)**2)
   const cheek=Math.exp(-42*(Math.abs(a)-.56)**2-49*(b+.12)**2)
-  coords.setXYZ(i,a*.098*(1+Math.min(0,b)*.245),b*.139,c*.105+Math.max(0,c)*(nose-.016*orbit+.011*cheek))
+  const plane19=(u,v,w,h)=>Math.exp(-(((Math.abs(a)-u)/w)**2+((b-v)/h)**2))
+  const detail19=.0028*plane19(.38,.14,.185,.049)-.0016*plane19(.38,.19,.193,.024)
+   -.0027*plane19(.095,-.225,.044,.029)-.002*plane19(.25,-.39,.06,.13)
+   +.0027*plane19(.087,-.432,.105,.033)-.0019*plane19(.12,-.485,.17,.015)
+   +.003*plane19(.015,-.532,.19,.048)-.003*plane19(.59,-.44,.17,.23)
+  coords.setXYZ(i,a*.098*(1+Math.min(0,b)*.245),b*.139,c*.105+Math.max(0,c)*(detail19+nose-.016*orbit+.011*cheek))
   normalUV.push((u+a*w)/1536,1-(v-b*h)/1024)
   changedUV.push((U+cos(A)*a*w-sin(A)*b*h)/1536,1-(V-sin(A)*a*w-cos(A)*b*h)/1024)
  }
@@ -2308,7 +2347,12 @@ function buildStudent(profile,index){
   section(elbow,cloth,[[-.26,.051,.055],[-.223,.054,.06],[-.128,.056,.064],[-.04,.065,.066],[.027,.057,.057]])
   oval(hand,white,0,.009,0,.048,.023,.05)
   oval(hand,skin,0,-.048,.008,.034,.063,.045)
-  for(let i=0;i<4;i++)oval(hand,skin,0,-.108,.033-.019*i,.011,.05-.004*Math.abs(i-1),.011).rotation.x=.17
+  for(let i=0;i<4;i++){
+   const f=joint(hand,0,-.077,.034-.019*i),length=[.08,.09,.083,.067][i]
+   f.rotation.x=.095-.063*i;f.rotation.z=-s*(.12+.052*i)
+   section(f,skin,[[-length,.001,.001],[-length+.005,.007,.006],[-length*.71,.008,.007],[-length*.49,.009,.008],[-length*.4,.008,.008],[0,.01,.009]].map(([y,a,b])=>[y,a,b,-s*.002*(y/length)**2]))
+   oval(f,skin,-s*.008,-length*.86,0,.0016,.008,.005)
+  }
   oval(hand,skin,-s*.022,-.061,.044,.015,.042,.016).rotation.x=-.35
   limbs.push({s,hip,knee,foot,arm,elbow,hand})
  }
@@ -2406,7 +2450,31 @@ function buildStudent(profile,index){
  let waypoint=0,state='patrol',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0
  let goalX=0,goalZ=0,homeX=0,homeZ=0,grace=0
  const wrap=a=>Math.atan2(sin(a),cos(a))
+ const hunt19=()=>['rush','turn','change'].includes(state)
+ let lag19=0,replan19=0
+ const path19=[],back19=[]
+ profile.gap19=()=>hunt19()?lag19+Math.hypot(x-root.position.x,z-root.position.z):-1
+ profile.cross19=gap=>{
+  root.visible=true;root.position.set(x,stairHeight(x,z)-floorY(),z)
+  angle=Math.PI;velocity=pace19;morph=1
+  switchTo('rush');lag19=gap;root.scale.setScalar(profile.scale)
+ }
+ profile.safe19=()=>{
+  if(!hunt19()||!root.visible)return
+  if(lag19>0){
+   lag19=0;root.scale.setScalar(profile.scale)
+   grace=4;resetGhost()
+   notify('발소리가 멀어진다');return
+  }
+  root.scale.setScalar(profile.scale)
+  switchTo('retreat19');notify('발소리가 멀어진다')
+ }
  function switchTo(next){
+  if(next==='hidden'||next==='patrol'){root.scale.setScalar(profile.scale);lag19=0}
+  if(!hunt19()&&['turn','change','rush'].includes(next)){
+   path19.length=back19.length=0;lag19=replan19=0
+   back19.push(root.position.clone());impact19=0
+  }
   if(next==='caught')caughtCount++
   state=next;age=0;root.userData.phase=state
   document.getElementById('dot').style.opacity=next==='rush'||next==='caught'?'0':'1'
@@ -2434,7 +2502,16 @@ function buildStudent(profile,index){
   shade.scale.set(.46,.61+.64*beam6,1)
   const pos=root.position,dist=Math.hypot(x-pos.x,z-pos.z),aim=Math.atan2(x-pos.x,z-pos.z)
   const ease=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k))
-  age+=dt;clock+=dt;grace-=dt
+  age+=dt;clock+=dt
+  if(hunt19()&&refuge){profile.safe19();return}
+  if(state==='rush'&&impact19>.055){hit(92,.27,.4);lose19(true);return}
+  if(hunt19()||state==='retreat19'){
+   pos.y=stairHeight(pos.x,pos.z)-floorY()
+   if(state==='retreat19'){
+    root.scale.setScalar(profile.scale*(1-T.MathUtils.smoothstep(age,1.25,1.84)))
+    if(age>1.84){root.scale.setScalar(profile.scale);grace=4;resetGhost();return}
+   }
+  };grace-=dt
   if(state==='drop'){
    // Free fall followed by a knee absorb and a delayed head lift.
    const fall=Math.max(0,age-.06),compression=Math.max(0,Math.min(1,(age-.89)/.51))
@@ -2466,21 +2543,54 @@ function buildStudent(profile,index){
   if(state==='change'&&age>.81)switchTo('rush')
   const hunting=['turn','change','rush'].includes(state)
   if(hunting){
-   if(state==='rush'&&(!trail.length||pos.distanceTo(trail[trail.length-1])>.56))trail.push(pos.clone())
-   if(sight){goalX=x;goalZ=z;seen=0}else seen+=dt
-   if(state==='rush'&&age>.14&&sight&&dist<.84&&!(index===3&&watched))switchTo('caught')
-   else if(seen>1.45||age>9)switchTo('return')
+   const last=path19[path19.length-1]
+   if(!last||Math.hypot(last.x-x,last.z-z)>.095)path19.push({x,z})
+   if(lag19>0){
+    lag19=Math.max(0,lag19-pace19*dt)
+    root.scale.setScalar(lag19?.0001:profile.scale)
+    return
+   }
+   const line=clear(x,z)
+   if(line){path19.length=0;goalX=x;goalZ=z}
+   else{
+    // Follow the last reachable bend. If a door moved, route around the obstruction.
+    for(let k=Math.min(48,path19.length-1);k>0;k--)if(clear(path19[k].x,path19[k].z)){path19.splice(0,k);break}
+    const h=path19[0]
+    replan19-=dt
+    if(h&&!clear(h.x,h.z)&&replan19<=0){
+     replan19=.48
+     const nodes=[{x:pos.x,z:pos.z,i:0,j:0}],visited=new Set([0])
+     for(let k=0;k<nodes.length&&k<9000;k++){
+      const q=nodes[k]
+      if(Math.hypot(q.x-x,q.z-z)<.31){
+       path19.length=0
+       for(let p=q;p.prev;p=p.prev)path19.unshift({x:p.x,z:p.z})
+       break
+      }
+      for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){
+       const i=q.i+d[0],j=q.j+d[1],key=i*512+j
+       if(visited.has(key))continue
+       visited.add(key)
+       const a=pos.x+i*.27,b=pos.z+j*.27
+       if(free(a,b)&&free((a+q.x)/2,(b+q.z)/2))nodes.push({x:a,z:b,i,j,prev:q})
+      }
+     }
+    }
+    if(path19.length>450)path19.splice(1,path19.length-450)
+    goalX=path19[0]?.x??x;goalZ=path19[0]?.z??z
+   }
+   if(state==='rush'){
+    if(pos.distanceTo(back19[back19.length-1])>.39){back19.push(pos.clone());if(back19.length>40)back19.shift()}
+    if(age>.15&&line&&dist<.84)switchTo('caught')
+   }
   }
-  if(state==='caught'&&age>.72){
-   trail.length=0;refuge=null
-   x=0;z=2.25;yaw=0;pitch=-.06;grace=5;resetGhost();notify('붙잡혔습니다 · 단서는 유지됩니다')
-  }
+  if(state==='caught'&&age>.82){lose19(false);return}
   let tx=goalX,tz=goalZ,speed=0
   if(state==='patrol'){
    ;[tx,tz]=route[waypoint]
    if(Math.hypot(tx-pos.x,tz-pos.z)<.25)waypoint=(waypoint+1)%route.length
    speed=profile.pace+.08*sin(clock*1.8)
-  }else if(state==='rush')speed=[5.25,6.55,age%1.7<.42?1.1:7.7,7.25][index]
+  }else if(state==='rush')speed=pace19
   else if(state==='return'){
    if(clear(homeX,homeZ))trail.length=0
    while(trail.length&&pos.distanceTo(trail[trail.length-1])<.37)trail.pop()
@@ -2489,10 +2599,15 @@ function buildStudent(profile,index){
    if(Math.hypot(tx-pos.x,tz-pos.z)<.25)switchTo('patrol')
    else if(age>15&&dist>5)resetGhost()
   }
-  if(index===3&&watched&&state!=='caught'){speed=0;velocity=0}
+  if(index===3&&watched&&state==='patrol'){speed=0;velocity=0}
   if(index===0&&state==='patrol'&&clock%6<1.35)speed=0
+  if(state==='retreat19'){
+   while(back19.length&&pos.distanceTo(back19[back19.length-1])<.34)back19.pop()
+   const p=back19[back19.length-1]
+   tx=p?p.x:pos.x+sin(angle)*.07;tz=p?p.z:pos.z+cos(angle)*.07;speed=p?2.16:0
+  }
   const visit8=echoes8.visit
-  if(visit8&&!visit8.away&&state!=='caught'&&Math.hypot(pos.x-visit8.spot.x,pos.z-5.6)<5.3&&clear(visit8.spot.x,5.6)){
+  if(state!=='retreat19'&&visit8&&!visit8.away&&state!=='caught'&&Math.hypot(pos.x-visit8.spot.x,pos.z-5.6)<5.3&&clear(visit8.spot.x,5.6)){
    tx=visit8.spot.x;tz=5.6
    if(visit8.stop){
     speed=velocity=0
@@ -2510,9 +2625,10 @@ function buildStudent(profile,index){
   if(state==='rush')speed*=.68+.32*T.MathUtils.smoothstep(age,0,.19)
   velocity=ease(velocity,speed,state==='rush'?8:14)
   const ox=pos.x,oz=pos.z
-  const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-.12))
-  const nx=ox+sin(angle)*travel,nz=oz+cos(angle)*travel
-  if(nz>=-27.6&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
+  const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-(hunting?0:.12)))
+  const heading19=hunting?desired:angle
+  const nx=ox+sin(heading19)*travel,nz=oz+cos(heading19)*travel
+  if((hunting||state==='retreat19'||nz>=-27.6)&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
   const distance=Math.hypot(pos.x-ox,pos.z-oz)
   const run=T.MathUtils.clamp(velocity/5,0,1)
   const before=phase
@@ -2532,7 +2648,11 @@ function buildStudent(profile,index){
   hips.rotation.y=-.1*swing-.15*planted16
   body.rotation.set(.055+.44*run+.32*tension+.18*contact+.016*sin(clock*3),.24*swing+.26*twist,-.046*swing+.14*tension)
   neck.rotation.set(-.38*run-.35*tension-.18*contact+.18*(1-drive),twist*.78,morph*(.94-.48*run+.062*sin(phase*2))+.26*tension)
-  body.rotation.x+=.077*pivot16+.135*push16
+  const load19=state==='change'?T.MathUtils.smoothstep(age,.25,.54):state==='rush'?1-T.MathUtils.smoothstep(age,0,.26):0
+  hips.position.y-=.057*load19;hips.position.x+=.036*load19
+  body.rotation.y-=.18*load19;neck.rotation.y+=.13*load19
+  neck.rotation.x-=.093*load19
+  body.rotation.x+=.15*load19+.077*pivot16+.135*push16
   body.rotation.z-=.074*planted16
   neck.rotation.x+=.13*pivot16-.17*push16
   neck.rotation.z+=.19*planted16
@@ -2613,7 +2733,7 @@ function progress(){
 }
 function syncStorey(direction){
  if(level+direction<1||level+direction>4)return
- const prev=current()
+ const prev=current(),gap19=prev.gap19()
  prev.doors=doors.map(({open,goal,locked})=>({open,goal,locked}))
  prev.items=new Set(clues.flatMap((o,i)=>o.taken?[i]:[]))
  prev.root.visible=false
@@ -2628,6 +2748,7 @@ function syncStorey(direction){
  })
  boards.forEach(paint=>paint());selectRoom()
  next.root.visible=true;next.resume()
+ if(gap19>=0)next.cross19(gap19)
  stairsWorld.position.y=-floorY()
  storey.value=level;levels.set(next.power);progress();hit(235,.13,.34);notify(unlocked?guide():level+'층 · '+rooms.filter(r=>r.floor===level).map(r=>r.title).join(' · '))
 }
@@ -2694,7 +2815,7 @@ function exitTick(dt){
   gate=Math.min(1,gate+dt*1.28)
   for(const {leaf,s} of leaves)leaf.rotation.y=s*gate*gate*(3-2*gate)*1.53
  }
- if(unlocked&&z>=11.3&&x>17)finishRun()
+ if(current().root.userData.phase!=='caught'&&unlocked&&z>=11.3&&x>17)finishRun()
 }
 // Inspection plates break into independent pieces. Damage persists per floor.
 const breakSites=[2.4,13.6].map((u,side)=>{
@@ -3315,7 +3436,7 @@ function frame(now){
  beam.value=ease(beam.value,active(torch)?1:0,22)
  pitch=T.MathUtils.clamp(pitch+dt*(held('ArrowUp')-held('ArrowDown')),-1.35,1.35)
  const a=ax+held('KeyD')-held('KeyA'),b=az+held('KeyS')-held('KeyW')
- const v=refuge||(tap17&&tap17.age<.29)?0:dt*(crouch?1.32:running?4.9:2.65)/Math.max(1,Math.hypot(a,b))
+ const v=refuge||current().root.userData.phase==='caught'||(tap17&&tap17.age<.29)?0:dt*(crouch?1.32:running?pace19:2.65)/Math.max(1,Math.hypot(a,b))
  const dx=v*(a*Math.cos(yaw)+b*Math.sin(yaw)),dz=v*(b*Math.cos(yaw)-a*Math.sin(yaw))
  const ox=x,oz=z
  for(let i=0;i<5;i++){
@@ -3325,6 +3446,7 @@ function frame(now){
   if(free(x,z+dz/5))z+=dz/5
  }
  const distance=Math.hypot(x-ox,z-oz)
+ impact19=current().root.userData.phase==='rush'&&!refuge&&dt>0&&Math.hypot(dx,dz)>dt*.95&&distance<.19*Math.hypot(dx,dz)?impact19+dt:0
  washTick(dt)
  current().tick(dt,distance,running,crouch)
  for(const h of helpers)if(h.root.visible)h.idle(now*.001,dt)
