@@ -1,3 +1,4 @@
+import {apparition} from './posture.mjs?v=27b'
 import {fx} from './sound.mjs?v=20261227-phase24'
 import {figure,contact} from './cast.mjs?v=20261227-phase24'
 import {resetAim,shining} from './torch.mjs'
@@ -35,7 +36,9 @@ export function passage(board,cast){
   lastKind=kind
   // A stairwell uses footsteps, not a free-floating miniature cutout.
   if(stair){timers.push(setTimeout(()=>{if(!board.hidden&&!document.hidden)fx('step',.42)},780));return true}
-  const ghost=annex&&cast.omens?.length?cast.omens[Math.floor(Math.random()*cast.omens.length)]:cast[1][Math.floor(Math.random()*20)]
+  const special=annex&&cast.omens?.length
+  const identity=Math.floor(Math.random()*(special?cast.omens.length:20))
+  const ghost=special?cast.omens[identity]:cast[1][identity]
   const side=Math.random()<.5?-1:1
   let cue=-1,start=performance.now(),last=start,exposure=0,dispelled=0
   const duration=stair?1540:7900+Math.random()*2300
@@ -76,7 +79,7 @@ export function passage(board,cast){
     const line=visibility>.25?'그림자가 하나 더 보인다.':'복도 끝에서 무언가 움직인다.'
     if(omen.textContent!==line)omen.textContent=line
    }
-   figure(ctx,ghost,x,y,H,annex?.8:.48,visibility)
+   apparition(ctx,ghost,x,y,H,annex?.8:.48,identity,(now-start)*.00055,0,{still:true,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,opacity:visibility})
    raf=requestAnimationFrame(frame)
   }
   raf=requestAnimationFrame(frame)

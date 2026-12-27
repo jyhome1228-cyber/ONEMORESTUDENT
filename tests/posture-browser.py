@@ -29,7 +29,7 @@ def run(task):
             for fail in ([False,True] if id<5 else [False]):
                 r=t.goto(URL+f'?practice&identity={id}&pattern={pattern}',wait_until='domcontentloaded')
                 assert r.status==200
-                assert t.locator('script[src*="classroom.mjs?v=27b"]').count()==1
+                assert t.locator('script[src*="classroom.mjs?v=27c"]').count()==1
                 phase('idle')
                 action=t.tap if mobile else t.click
                 action('.target[aria-label="실루엣 1"]')

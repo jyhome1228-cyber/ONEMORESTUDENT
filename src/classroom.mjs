@@ -6,7 +6,7 @@ import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
 import {inspect} from './discovery.mjs?v=27b'
-import {campus} from './campus.mjs?v=20261227-phase24'
+import {campus} from './campus.mjs?v=27c'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
 import {installNightmares,installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=25b'

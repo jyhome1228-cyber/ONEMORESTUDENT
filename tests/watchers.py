@@ -23,8 +23,13 @@ for mobile in (False,True):
         initial=t.locator('#presence').is_visible()
         assert initial
         if os.getenv("QA_CAPTURE"):t.screenshot(path=f"/tmp/watcher-{mobile}.png")
-        if mobile:t.touchscreen.tap(int(w*.465),int(h*.5055))
-        else:t.mouse.move(w*.465,h*.5055)
+        # The ghost height is clamped by the smaller viewport dimension.
+        box=t.locator('#board').bounding_box()
+        H=min(box['height']*.24,box['width']*.35)
+        x=box['x']+box['width']*.465
+        y=box['y']+box['height']*.67-H*.55
+        if mobile:t.touchscreen.tap(round(x),round(y))
+        else:t.mouse.move(x,y)
         t.wait_for_selector('#board[data-watch="dispelled"]')
         t.wait_for_selector('#presence',state='hidden')
         t.wait_for_function("Number(document.querySelector('#board').dataset.followSteps)>=2")
