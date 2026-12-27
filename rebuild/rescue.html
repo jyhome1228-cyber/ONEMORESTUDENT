@@ -327,8 +327,27 @@ function updateLighting(dt){
  }
 }
 // Formed plywood and bent tubular steel. Geometry is shared by all rows.
+function milled(w,h,d,r,segments=5){
+ const geo=new T.BoxGeometry(1,1,1,segments,segments,segments)
+ const {position:p,normal:n}=geo.attributes
+ const size=new T.Vector3(w,h,d)
+ for(let i=0;i<p.count;i++){
+  const v=new T.Vector3().fromBufferAttribute(p,i),q=new T.Vector3(),dir=new T.Vector3()
+  for(const k of ['x','y','z']){
+   const f=(Math.abs(v[k])*segments-.5)/((segments-1)*.5)
+   q[k]=Math.sign(v[k])*(size[k]*.5-r)
+   dir[k]=Math.sign(v[k])*Math.max(0,f)
+  }
+  dir.normalize();q.addScaledVector(dir,r).divide(size)
+  p.setXYZ(i,q.x,q.y,q.z)
+  dir.multiply(size).normalize();n.setXYZ(i,dir.x,dir.y,dir.z)
+ }
+ return geo
+}
+const doorTrim=milled(.096,2.36,.148,.009),doorInlay=milled(.054,.96,.731,.009)
+const writingTop=milled(.82,.075,.54,.023),lockerFace=milled(.45,.45,.04,.012)
 function shell(back){
- const geom=new T.BoxGeometry(1,1,1,10,back?5:1,back?1:8)
+ const geom=back?milled(.49,.198,.032,.013,7):milled(.49,.042,.46,.018,7)
  const p=geom.attributes.position
  for(let i=0;i<p.count;i++){
   let x=p.getX(i),y=p.getY(i),z=p.getZ(i)
@@ -350,6 +369,15 @@ function frameTube(points,width){
  return tube
 }
 const seatGeo=shell(false),backGeo=shell(true)
+const backRail=frameTube([[.36,.641],[.416,.681],[.58,.694],[.75,.691],[.835,.701]],.013)
+const strapLoop=frameTube([[.82,.786],[.925,.756],[.928,.679],[.85,.639],[.65,.642],[.56,.718]],.013)
+// Shared profiles for laminated panels, folded steel and molded rubber.
+const podiumCap=milled(1.6,.058,.58,.016),podiumSide=milled(.045,.88,.5,.009,3)
+const fascia=milled(1.4,.61,.026,.009,3),drawer=milled(.68,.153,.034,.009,3)
+const shelfLip=milled(.746,.022,.417,.009,3),edgeBand=milled(.813,.015,.533,.007,3)
+const barrel=new T.CylinderGeometry(.5,.5,1,8)
+const ferrule=new T.CylinderGeometry(.43,.5,1,10)
+const bagHook=frameTube([[.684,-.02],[.648,.005],[.609,.033],[.605,.068],[.633,.077]],.006)
 const chairFrame=frameTube([[.025,-.196],[.346,-.16],[.39,-.135],[.402,-.09],[.402,.11],[.38,.162],[.34,.18],[.025,.221]],.014)
 const deskFrame=frameTube([[.025,-.20],[.61,-.17],[.684,-.14],[.69,0],[.684,.14],[.61,.17],[.025,.20]],.017)
 const handleTube=new T.CylinderGeometry(.5,.5,1,10)
@@ -461,7 +489,9 @@ function lamp(x,z){
  }
  for(let dz of [-.79,.79])box(x,3.19,z+dz,.45,.14,.074,0x838778)
  box(x,3.205,z,.38,.04,1.56,0xa2a896)
- box(x,3.26,z,.44,.12,1.65,trim)
+ box(x,3.335,z,.31,.13,1.58,trim)
+ box(x,3.241,z,.405,.065,1.61,0x878c80)
+ for(const side of [-1,1])formed(x+side*.194,3.184,z,.014,.014,1.56,0xb7b6a7,barGeo)
  for(const dx of [-.12,.12]){
   formed(x+dx,3.155,z,.046,.046,1.49,0xf3ffdf,barGeo)
   for(const end of [-1,1]){
@@ -529,8 +559,6 @@ for(const a of [-2.36,26.36]){
 for(shift of [0,16]){
 box(4,-.1,-10.5,12,.2,27,0x8b9088)
 box(4,3.51,-10.5,12,.22,27,0x999b90)
-for(let z=3;z>=-24;z-=.9)box(4,3.39,z,12,.022,.016,green)
-for(let x=-1.8;x<10;x+=.9)box(x,3.39,-10.5,.012,.021,27,green)
 for(let z=3;z>=-24;z-=9)partition(5.9,z,8,.15)
 for(let j=0;j<3;j++){
  const z=-9*j,number=j+1+(shift?3:0),id=()=>roomId(number)
@@ -619,7 +647,34 @@ for(let j=0;j<3;j++){
  box(8.94,1.82,z-5.87,.55,.94,.053,wood)
  sign(8.94,2.16,z-5.83,.49,.125,'시간표',0,'#ede5c5','#191c19')
  for(let col=0;col<5;col++)for(let row=0;row<7;row++)box(8.75+col*.095,2.01-row*.092,z-5.836,.09,.085,.024,(col+row+j)%4?0xbbb79c:0x739191)
- box(5.9,.51,z-5.34,1.6,1.02,.58,wood,true)
+ // Keep the original footprint for navigation and hiding.
+ {
+  const u=5.9,q=z-5.34
+  box(u,.991,q,1.6,.058,.58,0xa66c40,true)
+  detailTypes.set(blocks.at(-1),podiumCap)
+  box(u,.051,q,1.414,.102,.438,0x30221b)
+  box(u,.94,q,1.52,.044,.518,0x503120)
+  formed(u,.49,q+.234,1.4,.61,.026,0x845337,fascia)
+  box(u,.433,q+.213,1.405,.72,.025,0x593821)
+  box(u,.163,q,1.43,.035,.47,wood)
+  box(u,.818,q,1.43,.027,.47,wood)
+  for(const side of [-1,1]){
+   formed(u+side*.725,.516,q,.045,.88,.50,0x774627,podiumSide)
+   const a=u+side*.354
+   formed(a,.871,q+.239,.68,.153,.034,0x99633d,drawer)
+   formed(a,.881,q+.28,.154,.012,.012,0x99907c,crossGeo)
+   for(const k of [-1,1])formed(a+k*.064,.881,q+.266,.012,.012,.031,0x686354,barGeo)
+   formed(u+side*.663,.218,q+.249,.012,.012,.005,0x9b8c74,barGeo)
+  }
+  box(u,.75,q,1.41,.15,.436,0x482d1c)
+  box(u,.448,q,1.42,.029,.458,wood)
+  box(u,.102,q+.222,1.41,.014,.013,0x766657)
+  // Attendance register and chalk on the teacher's side.
+  box(u-.31,1.034,q+.035,.352,.027,.258,0xc7b89a)
+  box(u-.31,1.049,q+.035,.36,.005,.266,0x253934)
+  formed(u-.488,1.035,q+.035,.022,.035,.266,0x23332f,barGeo)
+  formed(u+.42,1.027,q+.1,.089,.014,.014,0xe0d9c2,crossGeo)
+ }
  const variants=rooms.filter(r=>r.id===number)
  for(const r of variants){mask=1<<(r.floor-1);furnish(r,z)}
  mask=variants.reduce((m,r)=>m&~(1<<(r.floor-1)),15)
@@ -631,7 +686,7 @@ for(let j=0;j<3;j++){
   box(x,.68,q+.79,.39,.46,.18,cloth)
   box(x,.62,q+.898,.32,.2,.05,0x20262c)
   box(x,.73,q+.923,.3,.011,.014,0x928676)
-  for(let dx of [-.14,.14])box(x+dx,.88,q+.723,.038,.19,.09,cloth)
+  for(let dx of [-.14,.14])formed(x+dx,0,q,1,1,1,cloth,strapLoop)
  }else if(seed%5===1){
   box(x-.23,.875,q,.08,.18,.08,0x50717b)
   box(x-.23,.979,q,.05,.035,.05,trim)
@@ -642,15 +697,22 @@ for(let j=0;j<3;j++){
  box(x,.84,q,.33,.01,.245,j==1?0x665846:0x405764)
  }
  box(x,.76,q,.82,.075,.54,0xb6804b,true)
+ detailTypes.set(blocks.at(-1),writingTop)
  if(seed%7===0){
   box(x-.16,.802,q+.06,.248,.008,.18,0xbaa97f)
   for(let l=0;l<5;l++)box(x-.16,.808,q+l*.021,.19,.003,.002,0x6c6252)
  }
  for(let side of [-1,1])box(x+side*.36,.722,q,.025,.017,.449,0x252622)
  box(x,.638,q-.14,.74,.159,.056,trim)
- box(x,.568,q,.75,.024,.432,trim)
+ formed(x,.568,q,.746,.022,.417,0x555b58,shelfLip)
+ formed(x,.582,q+.205,.735,.013,.013,0x87897e,crossGeo)
+ formed(x+.366,.0,q,1,1,1,0x777a71,bagHook)
+ if(seed%3===0){
+  box(x-.073,.595,q+.03,.324,.032,.24,0xb9ac92)
+  box(x-.073,.613,q+.03,.329,.004,.245,0x39473f)
+ }
  for(let dx of [-.36,.36])box(x+dx,.645,q,.025,.16,.43,trim)
- box(x,.729,q,.803,.018,.529,0x382719)
+ formed(x,.726,q,.813,.015,.533,0x59371e,edgeBand)
  box(x,.44,q+.48,.49,.042,.46,wood,true)
  detailTypes.set(blocks.at(-1),seatGeo)
  box(x,.81,q+.7,.49,.198,.032,wood)
@@ -662,11 +724,14 @@ for(let j=0;j<3;j++){
   formed(post,0,q+.48,1,1,1,0x384342,chairFrame)
   formed(leg,.228,q,.024,.024,.37,0x343b39,barGeo)
   for(let v of [-1,1]){
-   box(leg,.027,q+v*.20,.046,.054,.046,0x191d1c)
-   box(post,.026,q+.49+v*.208,.04,.052,.04,0x151715)
+   formed(leg,.027,q+v*.20,.048,.054,.048,0x191d1c,ferrule)
+   formed(post,.026,q+.4925+v*.2085,.041,.052,.041,0x151715,ferrule)
   }
-  box(post,.602,q+.692,.027,.469,.027,trim)
-  box(post,.805,q+.658,.018,.018,.013,0x998974)
+  formed(post,0,q,1,1,1,trim,backRail)
+  formed(post,.805,q+.661,.018,.018,.014,0x998974,barGeo)
+  formed(post,.804,q+.71,.017,.017,.012,0x8b8675,barGeo)
+  formed(post,.462,q+.575,.014,.006,.014,0x827c68,barrel)
+  formed(leg,.15,q+.184,.039,.031,.039,0x757773,barrel)
  }
  if(seed%6===2){
   box(x+.16,.804,q-.12,.19,.009,.16,0xb4aa89)
@@ -682,8 +747,6 @@ shift=0
 function slab(x,z,w,d){
  box(x,-.1,z,w,.2,d,0x8b9088)
  box(x,3.51,z,w,.22,d,0x999b90)
- for(let a=x-w/2+.6;a<x+w/2;a+=1.2)box(a,3.39,z,.013,.02,d,green)
- for(let b=z-d/2+.6;b<z+d/2;b+=1.2)box(x,3.39,b,w,.02,.013,green)
 }
 slab(12,-10.5,4,27)
 for(let z=1;z>=-23;z-=4)lamp(12,z)
@@ -732,12 +795,25 @@ for(let z of [-25,4]){
    const u=x-.72+i*.48,v=.29+j*.48,q=z+(z<0?-.33:.33)
    const dir=z<0?-1:1
    box(u,v,q,.45,.45,.04,(i+j+x)%5?0x72837b:0x506761)
-   for(let n=0;n<3;n++)box(u,v-.112-n*.029,q+dir*.023,.21,.012,.012,trim)
+   detailTypes.set(blocks.at(-1),lockerFace)
+   // Recess line and rolled edge of the pressed metal door.
+   box(u,v+.212,q+dir*.021,.406,.005,.004,0x939989)
+   box(u,v-.212,q+dir*.021,.406,.006,.004,0x39453d)
+   formed(u+.14,v-.087,q+dir*.022,.049,.049,.009,0x414740,barGeo)
+   for(let n=0;n<3;n++){
+    box(u,v-.112-n*.029,q+dir*.023,.21,.012,.012,0x141916)
+    formed(u,v-.105-n*.029,q+dir*.03,.219,.013,.018,0x626e65,crossGeo)
+   }
+   formed(u+.14,v-.087,q+dir*.028,.033,.033,.025,0xada785,barGeo)
+   box(u+.14,v-.087,q+dir*.042,.004,.019,.003,0x151515)
+
+
 
    formed(u+.14,v,q+dir*.068,.019,.092,.019,0xb6b697,handleTube)
    for(const t of [-1,1]){
     formed(u+.14,v+t*.046,q+dir*.049,.018,.018,.048,0x838b7e,barGeo)
-    box(u-.209,v+t*.134,q+dir*.028,.02,.078,.019,0xa5a898)
+    formed(u-.209,v+t*.134,q+dir*.028,.022,.078,.022,0x969988,barrel)
+    formed(u-.209,v+t*.134,q+dir*.028,.024,.009,.024,0x464e47,barrel)
    }
    if((i*3+j+x)%11===0){
     box(u-.09,v+.018,q+dir*.027,.095,.062,.008,0xc4b079)
@@ -1251,6 +1327,16 @@ mat.onBeforeCompile=s=>{
  float spill=smoothstep(.81,.98,cone);
  float incidence=max(.08,dot(-ray/range,N));
  lit+=vec3(1.,.94,.78)*beam*(1.-.93*blocked10(torchDepth,torchVP,p,N,.94))*(core*2.5+spill*.36)*incidence/(1.+range*range*.055);
+ }
+ // Recessed acoustic tile joints, filtered at grazing angles.
+ if(abs(p.y-3.4)<.002 && N.y<-.95 && !wash){
+  vec2 panel=p.xz/vec2(.6,1.2);
+  vec2 edge=abs(fract(panel+.5)-.5)*vec2(.6,1.2);
+  vec2 footprint=max(fwidth(panel)*vec2(.6,1.2),vec2(.001));
+  vec2 joint=(1.-smoothstep(vec2(0.),footprint+.003,edge))*min(vec2(1.),.006/footprint);
+  float tone=fract(sin(dot(floor(panel),vec2(42.1,17.7)))*417.2);
+  float speck=texture2D(plaster,p.xz*2.8).r;
+  lit*=vec3(1.,.993,.96)*(.86+.08*tone+.19*speck)*(1.-.56*max(joint.x,joint.y));
  }
  outgoingLight*=lit;
  }
