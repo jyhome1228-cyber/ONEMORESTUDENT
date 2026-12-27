@@ -256,6 +256,8 @@ function frameTube(points,width){
  return tube
 }
 const seatGeo=shell(false),backGeo=shell(true)
+const backRail=frameTube([[.36,.641],[.416,.681],[.58,.694],[.75,.691],[.835,.701]],.013)
+const strapLoop=frameTube([[.82,.786],[.925,.756],[.928,.679],[.85,.639],[.65,.642],[.56,.718]],.013)
 const chairFrame=frameTube([[.025,-.196],[.346,-.16],[.39,-.135],[.402,-.09],[.402,.11],[.38,.162],[.34,.18],[.025,.221]],.014)
 const deskFrame=frameTube([[.025,-.20],[.61,-.17],[.684,-.14],[.69,0],[.684,.14],[.61,.17],[.025,.20]],.017)
 const handleTube=new T.CylinderGeometry(.5,.5,1,10)
@@ -367,7 +369,9 @@ function lamp(x,z){
  }
  for(let dz of [-.79,.79])box(x,3.19,z+dz,.45,.14,.074,0x838778)
  box(x,3.205,z,.38,.04,1.56,0xa2a896)
- box(x,3.26,z,.44,.12,1.65,trim)
+ box(x,3.335,z,.31,.13,1.58,trim)
+ box(x,3.241,z,.405,.065,1.61,0x878c80)
+ for(const side of [-1,1])formed(x+side*.194,3.184,z,.014,.014,1.56,0xb7b6a7,barGeo)
  for(const dx of [-.12,.12]){
   formed(x+dx,3.155,z,.046,.046,1.49,0xf3ffdf,barGeo)
   for(const end of [-1,1]){
@@ -435,8 +439,6 @@ for(const a of [-2.36,26.36]){
 for(shift of [0,16]){
 box(4,-.1,-10.5,12,.2,27,0x8b9088)
 box(4,3.51,-10.5,12,.22,27,0x999b90)
-for(let z=3;z>=-24;z-=.9)box(4,3.39,z,12,.022,.016,green)
-for(let x=-1.8;x<10;x+=.9)box(x,3.39,-10.5,.012,.021,27,green)
 for(let z=3;z>=-24;z-=9)partition(5.9,z,8,.15)
 for(let j=0;j<3;j++){
  const z=-9*j,number=j+1+(shift?3:0),id=()=>roomId(number)
@@ -537,7 +539,7 @@ for(let j=0;j<3;j++){
   box(x,.68,q+.79,.39,.46,.18,cloth)
   box(x,.62,q+.898,.32,.2,.05,0x20262c)
   box(x,.73,q+.923,.3,.011,.014,0x928676)
-  for(let dx of [-.14,.14])box(x+dx,.88,q+.723,.038,.19,.09,cloth)
+  for(let dx of [-.14,.14])formed(x+dx,0,q,1,1,1,cloth,strapLoop)
  }else if(seed%5===1){
   box(x-.23,.875,q,.08,.18,.08,0x50717b)
   box(x-.23,.979,q,.05,.035,.05,trim)
@@ -571,8 +573,8 @@ for(let j=0;j<3;j++){
    box(leg,.027,q+v*.20,.046,.054,.046,0x191d1c)
    box(post,.026,q+.49+v*.208,.04,.052,.04,0x151715)
   }
-  box(post,.602,q+.692,.027,.469,.027,trim)
-  box(post,.805,q+.658,.018,.018,.013,0x998974)
+  formed(post,0,q,1,1,1,trim,backRail)
+  formed(post,.805,q+.658,.018,.018,.013,0x998974,barGeo)
  }
  if(seed%6===2){
   box(x+.16,.804,q-.12,.19,.009,.16,0xb4aa89)
@@ -588,8 +590,6 @@ shift=0
 function slab(x,z,w,d){
  box(x,-.1,z,w,.2,d,0x8b9088)
  box(x,3.51,z,w,.22,d,0x999b90)
- for(let a=x-w/2+.6;a<x+w/2;a+=1.2)box(a,3.39,z,.013,.02,d,green)
- for(let b=z-d/2+.6;b<z+d/2;b+=1.2)box(x,3.39,b,w,.02,.013,green)
 }
 slab(12,-10.5,4,27)
 for(let z=1;z>=-23;z-=4)lamp(12,z)
@@ -1156,6 +1156,16 @@ mat.onBeforeCompile=s=>{
  float spill=smoothstep(.78,.98,cone);
  float incidence=max(.08,dot(-ray/range,N));
  lit+=vec3(1.,.94,.78)*beam*(1.-.93*blocked10(torchDepth,torchVP,p,N,.94))*(core*2.5+spill*.36)*incidence/(1.+range*range*.055);
+ }
+ // Recessed acoustic tile joints, filtered at grazing angles.
+ if(abs(p.y-3.4)<.002 && N.y<-.95 && !wash){
+  vec2 panel=p.xz/vec2(.6,1.2);
+  vec2 edge=abs(fract(panel+.5)-.5)*vec2(.6,1.2);
+  vec2 footprint=max(fwidth(panel)*vec2(.6,1.2),vec2(.001));
+  vec2 joint=(1.-smoothstep(vec2(0.),footprint+.003,edge))*min(vec2(1.),.006/footprint);
+  float tone=fract(sin(dot(floor(panel),vec2(42.1,17.7)))*417.2);
+  float speck=texture2D(plaster,p.xz*2.8).r;
+  lit*=vec3(1.,.993,.96)*(.86+.08*tone+.19*speck)*(1.-.56*max(joint.x,joint.y));
  }
  outgoingLight*=lit;
  }
