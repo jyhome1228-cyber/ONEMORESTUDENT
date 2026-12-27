@@ -42,7 +42,12 @@ export function doorGap(s,reduced=false){
  const entry=1-(1-clamp(s.elapsed/415))**2
  const base=.86-.30*s.progress-s.pressure*(.10+.42*s.progress)
  const recoil=reduced?0:shove(s)*(s.lastStand?.19:s.profile.kind==='impact'?.127:.079)*(1-s.progress**4)
- return clamp(1-entry+entry*(base+recoil),.035,1)
+ // The sliding panels catch on their stops before the final shove.
+ // A late successful hold can still close the remaining slit.
+ const u=clamp((s.elapsed-s.profile.limit+480)/430)
+ const catchUp=u*u*(3-2*u)
+ const gap=1-entry+entry*(base+recoil)
+ return clamp(gap+(Math.min(gap,.18-.14*s.progress)-gap)*catchUp,.035,1)
 }
 // The center-parted mimic has dedicated close-range, connected-body artwork.
 // All other identities use their original continuous full-body silhouette.

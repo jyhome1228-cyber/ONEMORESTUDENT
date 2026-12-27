@@ -25,3 +25,23 @@ for(let id=0;id<20;id++){
 }
 for(const set of [names,doors,jumps])assert.equal(set.size,20)
 console.log('20 door tracks, 20 head paths, synchronized cues and reduced motion OK')
+
+// Test the hand-off from the real released handle to the first breach frame.
+import {createStruggle,stepStruggle,setHeld,doorGap} from '../src/grapple.mjs'
+for(let id=0;id<20;id++){
+ for(const dt of [16,33,100]){
+  const s=createStruggle(id)
+  while(!s.result){
+   if(s.elapsed>=420)setHeld(s,false)
+   stepStruggle(s,dt)
+  }
+  assert.equal(s.result,'caught')
+  const gap=doorGap(s),seq=breachSequence(id,gap)
+  assert(gap<=.18+1e-6)
+  assert.equal(sampleBreach(seq,0).gap,gap)
+  const pose=sampleBreach(seq,seq.contact)
+  assert(pose.alpha>.88&&pose.gap>.83&&pose.zoom>1.5,seq.name)
+  assert(seq.cues.every((cue,i)=>!i||cue.at-seq.cues[i-1].at>100))
+  assert(seq.keys.find(k=>k[8]==='strike')[0]-seq.contact<=55)
+ }
+}

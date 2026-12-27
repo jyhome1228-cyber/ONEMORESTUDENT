@@ -27,20 +27,38 @@ export function breachSequence(id,initial){
  const [name,...rows]=tracks[id]
  const keys=[[0,initial,initial,0,0,1,0,1],...rows]
  const end=keys.at(-1)[0]
- const cues=rows.filter(k=>k[8]).map(k=>({at:k[0]-(k[8]==='strike'?95:65),sound:k[8],pan:Math.max(-.8,Math.min(.8,k[3]*3))}))
- return {name,keys,end,cues,next:0}
+ // Trigger sliding sounds during travel and hard transients near contact.
+ const cues=[]
+ for(let i=1;i<keys.length;i++){
+  const prev=keys[i-1],key=keys[i],sound=key[8]
+  if(!sound)continue
+  const duration=key[0]-prev[0]
+  const fraction=sound==='strike'?(prev[7]<.5?.84:.76):
+   sound==='snap'?.81:sound==='knock'?.69:.32
+  const at=prev[0]+Math.round(duration*fraction)
+  const travel=(key[2]-prev[2])-(key[1]-prev[1])
+  const direction=sound==='strike'?prev[3]*2.1+key[3]:travel*.75+key[3]
+  cues.push({at,sound,pan:Math.max(-.8,Math.min(.8,direction))})
+ }
+ const contact=cues.find(c=>c.sound==='strike').at
+ return {name,keys,end,cues,next:0,contact}
 }
 export function sampleBreach(seq,ms,calm=false){
  const {keys,end}=seq
  let i=1
  while(i<keys.length-1&&ms>keys[i][0])i++
  const a=keys[i-1],b=keys[i]
- const u=smooth(Math.min(1,Math.max(0,(ms-a[0])/(b[0]-a[0]))))
- const mix=k=>(a[k]??1)*(1-u)+(b[k]??1)*u
+ const t=Math.min(1,Math.max(0,(ms-a[0])/(b[0]-a[0])))
+ // Let the head lag the moving panels, then carry through the impact.
+ const door=smooth(t)
+ const u=b[8]==='strike'?smooth(t*t):door
+ const after=Math.max(0,Math.min(1,(ms-seq.contact)/190))
+ const recoil=Math.sin(Math.PI*after)**2
+ const mix=(k,f=u)=>(a[k]??1)*(1-f)+(b[k]??1)*f
  const advance=smooth(Math.min(1,ms/end))
- const left=calm?keys[0][1]+(1-keys[0][1])*advance:mix(1)
- const right=calm?left:mix(2)
+ const left=calm?keys[0][1]+(1-keys[0][1])*advance:mix(1,door)
+ const right=calm?left:mix(2,door)
  const dark=smooth(Math.min(1,Math.max(0,(ms-end-125)/220)))
- return {left,right,gap:(left+right)/2,advance,zoom:calm?1:mix(5),roll:calm?0:mix(6)*Math.PI/180,
-  x:calm?0:mix(3),y:calm?0:mix(4),alpha:calm?1:mix(7),dark,done:ms>=end+360,ms}
+ return {left,right,gap:(left+right)/2,advance,zoom:calm?1:mix(5)*(1+.055*recoil),roll:calm?0:mix(6)*Math.PI/180,
+  x:calm?0:mix(3),y:calm?0:mix(4)-.012*recoil,alpha:calm?1:mix(7,door),dark,done:ms>=end+360,ms}
 }

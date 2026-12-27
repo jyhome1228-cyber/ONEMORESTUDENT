@@ -26,10 +26,10 @@ def run(task):
             else:t.keyboard.up('Space')
         for id in ids:
             pattern=PATTERNS[id%5]
-            for fail in ([False,True] if id<5 else [False]):
+            for fail in [False,True]:
                 r=t.goto(URL+f'?practice&identity={id}&pattern={pattern}',wait_until='domcontentloaded')
                 assert r.status==200
-                assert t.locator('script[src*="classroom.mjs?v=28a"]').count()==1
+                assert t.locator('script[src*="classroom.mjs?v=29a"]').count()==1
                 phase('idle')
                 action=t.tap if mobile else t.click
                 action('.target[aria-label="실루엣 1"]')
@@ -51,6 +51,7 @@ def run(task):
                     t.screenshot(path=f'/tmp/phase26-{mobile}-{id}-grapple.png')
                 if fail:
                     hold(False);phase('breach')
+                    assert main.get_attribute('data-breach')
                     assert t.locator('#grappleFace').is_visible()
                     assert t.locator('#close').is_disabled()
                     phase('end')

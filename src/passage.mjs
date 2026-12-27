@@ -1,5 +1,5 @@
 import {apparition} from './posture.mjs?v=27b'
-import {fx} from './sound.mjs?v=28a'
+import {fx} from './sound.mjs?v=29a'
 import {figure,contact} from './cast.mjs?v=20261227-phase24'
 import {resetAim,shining} from './torch.mjs'
 

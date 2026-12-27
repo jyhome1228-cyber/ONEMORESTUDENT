@@ -1,4 +1,4 @@
-import {breachSequence,sampleBreach} from './breach.mjs?v=28a'
+import {breachSequence,sampleBreach} from './breach.mjs?v=29a'
 import {revealPoint,rhythm,chaseClock} from './tempo.mjs?v=27a'
 import {apparition,posture} from './posture.mjs?v=27b'
 import {signature,huntPath,reveal} from './hunt.mjs?v=26a'
@@ -6,8 +6,8 @@ import {charge,chooseCharge} from './charge.mjs?v=25b'
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
-import {inspect} from './discovery.mjs?v=28a'
-import {campus} from './campus.mjs?v=28a'
+import {inspect} from './discovery.mjs?v=29a'
+import {campus} from './campus.mjs?v=29a'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
 import {installNightmares,installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=25b'
@@ -16,7 +16,7 @@ function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
-import {hauntRoom,ambient} from './haunt.mjs?v=28a'
+import {hauntRoom,ambient} from './haunt.mjs?v=29a'
 import {start} from './rescue.mjs?v=27b'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
@@ -25,11 +25,11 @@ const params=new URLSearchParams(location.search),practice=params.has('practice'
 const practiceId=practice&&params.has('identity')?Math.max(0,Math.min(19,Math.trunc(Number(params.get('identity')))||0)):null
 const practicePattern=practice&&['direct','freeze','blackout','crawl','vanish'].includes(params.get('pattern'))?params.get('pattern'):null
 let room='2F/201',list=[]
-import {breachSound,fx,setEnabled,plead,hush} from './sound.mjs?v=28a'
+import {breachSound,fx,setEnabled,plead,hush} from './sound.mjs?v=29a'
 import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=28a'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=29a'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -334,7 +334,7 @@ function drawGrapple(dt){
  close.dataset.held=String(s.held)
  const instruction=!s.held?'다시 눌러 막으세요!':s.lastStand?'끝까지 누르세요!':'계속 누르세요'
  if(hint.textContent!==instruction)hint.textContent=instruction
- if(s.cue!==lastCue){
+ if(s.cue!==lastCue&&s.profile.limit-s.elapsed>310){
   lastCue=s.cue
   fx(s.lastStand||s.profile.kind==='impact'?'grappleImpact':s.profile.kind==='claw'?'claw':'strain',s.profile.side*.65)
  }
@@ -349,14 +349,16 @@ function drawGrapple(dt){
 }
 function drawBreach(){
  const pose=sampleBreach(breach,time,calm.matches)
- while(breach.next<breach.cues.length&&time>=breach.cues[breach.next].at){
-  const cue=breach.cues[breach.next++]
-  breachSound(cue.sound,struggle.profile.id,cue.pan)
- }
  door.style.setProperty('--left',pose.left.toFixed(4))
  door.style.setProperty('--right',pose.right.toFixed(4))
  sizeIntrusion()
  drawIntrusion(gfCtx,body,struggle,w,h,pose.gap,calm.matches,{canvas:plateCanvas,x:x0,y:y0,width:bw,height:bh},pose)
+ // Play on the rendered frame. On a slow frame only the latest cue belongs
+ // to the visible pose, so never stack old door hits on the face impact.
+ let cue
+ while(breach.next<breach.cues.length&&time>=breach.cues[breach.next].at)
+  cue=breach.cues[breach.next++]
+ if(cue)breachSound(cue.sound,struggle.profile.id,cue.pan)
  if(pose.done){
   game.advance(1)
   clearGrapple();door.className='';end()
