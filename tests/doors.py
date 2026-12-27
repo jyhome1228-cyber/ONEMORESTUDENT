@@ -7,7 +7,7 @@ with sync_playwright() as p:
  errors=[]
  t.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' and 'Failed to load resource' not in msg.text else None)
  t.on('pageerror',lambda e:errors.append(str(e)))
- t.goto(os.getenv('LIVE','http://127.0.0.1:8766/'),timeout=60000)
+ url=os.getenv('LIVE','http://127.0.0.1:8766/');t.goto(url+('&' if '?' in url else '?')+'quick',timeout=60000)
  def press(el='#action'):
   (t.tap if m else t.click)(el)
  def phase(name):

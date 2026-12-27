@@ -22,3 +22,19 @@ body:has(#intro:not([hidden])) footer,body:has(#intro:not([hidden])) header{disp
 #scene #fx[data-id="0"] #ghost,#scene #fx[data-id="2"] #ghost{mask-image:none}
 body[data-phase=rush] #shade{box-shadow:inset 0 0 18vmin #49070099;transition:box-shadow 1.15s ease-in}
 body[data-phase=death] #scene #ghost{mask-image:none}
+#stalls{position:fixed;inset:0;display:grid;place-items:center;background:#050807;z-index:3}
+#row{position:relative;width:min(150vw,177.78dvh);aspect-ratio:16/9;background:url(assets/backgrounds/womens-stalls.webp) center/100% 100%}
+#stalls{overflow:hidden;grid-template-columns:100%}
+#row button{position:absolute;top:24.7%;height:56.5%;width:18.1%;left:20%;padding:0 0 8px;display:flex;align-items:end;justify-content:center;text-shadow:0 1px 4px #000;background:linear-gradient(transparent 68%,#0008);touch-action:manipulation}
+#row button:nth-child(2){left:41.3%}
+#row button:nth-child(3){left:62.7%}
+#row button:disabled{background:#000a;color:#aaa;cursor:default}
+.bath .panel{background-image:url(assets/backgrounds/womens-stalls.webp);background-size:550% 175%;background-position:50% 53%}
+.bath #left{width:100%;transform-origin:left;transition-property:transform}
+.bath #right{display:none}
+.bath.open #left{transform:perspective(100vw) rotateY(88deg)}
+body[data-phase=choose] footer{pointer-events:none}
+@media(max-aspect-ratio:1/1){
+ #stalls:before{content:"";position:absolute;inset:-12px;background:url(assets/backgrounds/womens-stalls.webp) center/cover;filter:blur(8px) brightness(.36)}
+ #row{mask-image:linear-gradient(transparent,#000 18% 86%,transparent)}
+}

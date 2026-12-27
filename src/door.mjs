@@ -18,6 +18,77 @@ fx.before(runner)
 runner.style.zIndex=1
 const ctx=runner.getContext('2d')
 let disguises,atlas,sheet
+const quick=new URLSearchParams(location.search).has('quick')
+const stalls=$('stalls'),key='oms.roll20.v1'
+let roster=[],rescued=0,bath=false,checked=new Set()
+if(quick){
+ $('mode').href='./';$('mode').textContent='20명 구조'
+ $('story').textContent='마지막 학생 한 명을 찾으세요. 귀신이 덮쳐 오면 문을 닫으세요.'
+}else{
+ try{
+  const data=JSON.parse(localStorage.getItem(key))
+  if(data?.order?.length===20&&new Set(data.order).size===20&&data.order.every(n=>Number.isInteger(n)&&n>=0&&n<20)&&Number.isInteger(data.count)&&data.count>0&&data.count<20){
+   rescued=data.count;roster=data.order;$('start').textContent='이어서 수색 · '+rescued+'/20'
+  }
+ }catch{}
+}
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]
+ }
+ return a
+}
+function progress(){
+ $('goal').textContent=quick?'마지막 학생 수색 중':'구조 '+rescued+' / 20'
+}
+function choose(){
+ state('choose',null,'문을 눌러 한 칸씩 확인하세요.')
+ $('action').hidden=true
+ $('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · 화장실'
+ progress()
+ stalls.hidden=false
+ for(const [i,b] of [...$('row').children].entries()){
+  b.disabled=checked.has(i)
+  b.textContent=b.disabled?'확인 완료':(i+1)+'번 칸'
+ }
+}
+for(let i=0;i<3;i++){
+ const b=document.createElement('button')
+ b.onclick=()=>{
+  if(phase!=='choose'||checked.has(i))return
+  round=i;stalls.hidden=true;action.hidden=false
+  prepare();openDoor()
+ }
+ $('row').append(b)
+}
+function stage(){
+ bath=rescued%3===1
+ round=0;checked.clear()
+ const others=shuffle(roster.filter(n=>n!==roster[rescued]))
+ final=Math.floor(Math.random()*3)
+ deck=others.slice(0,3);deck[final]=roster[rescued]
+ disguises=new Set([final])
+ for(let i=0;i<3;i++)if(i!==final){
+  const r=Math.random()
+  if(r<(bath?.28:.10))deck[i]=null
+  else if(r<.76)disguises.add(i)
+ }
+ scene.classList.toggle('bath',bath)
+ if(bath)choose()
+ else prepare()
+}
+function rescue(){
+ if(quick)return result(true)
+ rescued++;progress()
+ try{
+  if(rescued===20)localStorage.removeItem(key)
+  else localStorage.setItem(key,JSON.stringify({order:roster,count:rescued}))
+ }catch{}
+ if(rescued===20){roster=[];rescued=0;result(true);return}
+ scene.classList.remove('open');runner.hidden=true;doorCue('slide')
+ state('moving',null,rescued+'명 구조 완료')
+ setTimeout(stage,650)
+}
 function runStudent(token){
  const [normal,changed]=sheet.rects.map(row=>frameFrom(atlas,row[id%5]))
  const w=runner.width=innerWidth,h=runner.height=innerHeight
@@ -46,7 +117,7 @@ function runStudent(token){
   }
   if(t>=1){
    figure(ctx,normal,w/2,h*.97,H,.94)
-   state('found','함께 나가기','“선생님… 저 여기 있어요.”')
+   state('found',quick?'함께 나가기':'학생 구조하기','“선생님… 저 여기 있어요.”')
    return
   }
   stride(ctx,normal,x,y,H,.64+.29*p,reduced.matches?0:beat,true,true)
@@ -60,30 +131,32 @@ function state(next,label,msg=''){
  action.textContent=label||'잠시만요'
  $('msg').textContent=msg
 }
+function backdrop(){return bath?'hd/r31':rooms[quick?round:(rescued+round)%rooms.length]}
 function prepare(){
  id=deck[round];runner.hidden=true;runner.style.transform='';runner.style.filter=''
  sheet=id<5?refreshedPair01:pairedAtlases[Math.floor(id/5)]
  atlas=disguises.has(round)?preload(sheet.path):null
  foe=preload('scares/'+(id??0))
- const bg=preload('backgrounds/'+rooms[round])
+ const bg=preload('backgrounds/'+backdrop())
  document.getElementById('inside').style.backgroundPosition=round===0?'68% center':'center'
  $('inside').style.backgroundImage='url('+bg.src+')'
  $('place').textContent='본관 2층 · 20'+(round+1)+'호'
- $('goal').textContent='마지막 학생 수색 중'
+ if(!quick)$('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · '+(bath?'화장실 '+(round+1)+'번 칸':(1+Math.floor(rescued/4))*100+1+(rescued%4)*3+round+'호')
+ progress()
  state('closed','문 열기',round?'':'학생이 달려오면 기다리세요. 변하는 순간 문을 닫으세요.')
 }
 function result(win){
  runner.hidden=true;state('end',null);fx.hidden=true;mix(.72)
  scene.classList.remove('open')
  $('title').textContent=win?'전원 귀가':'문이 늦게 닫혔다'
- $('story').textContent=win?'마지막 학생과 함께 학교를 빠져나왔다.':(round+1)+'번째 교실에서 붙잡혔다. 쾅 소리가 나면 바로 문을 닫으세요.'
- $('start').textContent='다시 수색';$('intro').hidden=false
+ $('story').textContent=win?(quick?'마지막 학생과 함께 학교를 빠져나왔다.':'학생 20명 모두 학교를 빠져나왔다.'):(quick?(round+1)+'번째 교실':rescued+'명 구조 · '+$('place').textContent)+'에서 붙잡혔다. 쾅 소리가 나면 바로 문을 닫으세요.'
+ $('start').textContent=!quick&&!win&&rescued?'이어서 수색':'다시 수색';$('intro').hidden=false
 }
 async function openDoor(){
  const token=++stamp
  state('loading',null)
- try{await Promise.all([atlas?.decode(),foe.decode(),preload('backgrounds/'+rooms[round]).decode()])}
- catch{assets.clear();prepare();$('msg').textContent='교실을 불러오지 못했습니다. 다시 열어 주세요.';return}
+ try{await Promise.all([atlas?.decode(),foe.decode(),preload('backgrounds/'+backdrop()).decode()])}
+ catch{assets.clear();prepare();$('msg').textContent='장소를 불러오지 못했습니다. 다시 열어 주세요.';return}
  g.style.backgroundImage='url('+foe.src+')'
  scene.classList.add('open');doorCue('slide')
  state('inspect','문 닫기')
@@ -98,7 +171,7 @@ async function openDoor(){
  if(token===stamp&&(atlas||id===null))mix(.32)
  if(token!==stamp)return
  if(atlas){runStudent(token);return}
- if(id===null){state('empty','다음 교실','아무도 없다.');return}
+ if(id===null){state('empty',bath?'다른 칸 확인':'다음 교실','아무도 없다.');return}
  rush()
 }
 const paths=[-.21,.24,0,.02,.37,-.14,.32,-.22,.09,.23,-.31,.27,0,-.12,.17,-.24,.09,.29,-.28,.12]
@@ -196,12 +269,16 @@ async function closeDoor(){
   await wait(360)
  }
  mix(.32)
+ if(bath){
+  if(saved||next)checked.add(round)
+  choose();return
+ }
  if(saved||next){round++;prepare();if(saved)$('msg').textContent='막았다. 다음 교실을 확인하자.'}
  else state('closed','다시 열기','아직 안쪽을 확인하지 못했다.')
 }
 function act(){
  if(phase==='closed')openDoor()
- else if(phase==='found')result(true)
+ else if(phase==='found')rescue()
  else if(['inspect','student','rush','empty'].includes(phase))closeDoor()
 }
 action.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();act()}}
@@ -212,7 +289,12 @@ document.addEventListener('keydown',e=>{
 function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}
 $('sound').onclick=()=>{on=!on;enable()}
 $('start').onclick=()=>{
- enable();mix(.32);$('intro').hidden=true;round=0;final=2+Math.floor(Math.random()*3)
+ enable();mix(.32);$('intro').hidden=true;round=0
+ if(!quick){
+  if(!roster.length)roster=shuffle(Array.from({length:20},(_,i)=>i))
+  stage();return
+ }
+ final=2+Math.floor(Math.random()*3)
  deck=Array.from({length:20},(_,i)=>i)
  for(let k=19;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}
  disguises=new Set([final,1+Math.floor(Math.random()*(final-1))])
