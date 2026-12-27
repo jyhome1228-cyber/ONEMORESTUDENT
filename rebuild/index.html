@@ -16,11 +16,15 @@ button{width:58px;height:58px;right:5%;font:12px system-ui;padding:0;backdrop-fi
 .touch #actions{bottom:31%}.touch #hint{top:20%}
 @media(max-height:500px){.touch #actions{bottom:6%}}
 @media(max-width:500px){.touch #actions{bottom:auto;top:56%}#actions button{padding:0 9px}#note{top:32%}}
+#power{display:block;right:6%;bottom:auto;top:57px;height:35px;width:118px;border-radius:3px;font-size:12px;border:1px solid #9c9472;color:#ffdfa4;background:#18170ee6}
+#power.lit{border-color:#a1aaa2;color:#e6f6ed;background:#18201dd9}
+#power[hidden]{display:none}.touch #power{width:97px;height:42px}
+@media(max-height:460px){.touch #power{top:46px;height:34px}}
 </style>
 <div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
 <div id=count>단서 0 / 24</div><div id=note></div><div id=actions><button id=action hidden></button><button id=latch hidden></button></div>
-<script src="./finishes.js"></script>
+<button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint')
 function load(n=0){
@@ -47,6 +51,99 @@ const floors=[
 const current=()=>floors[level-1],boards=[]
 const roomId=i=>level+'0'+i+'호'
 
+const power=document.getElementById('power')
+const levels=new Float32Array(13).fill(1), indicators=[], blooms=[], printed=[]
+for(const f of floors)f.power=Array(13).fill(true)
+function circuit(a,b){
+ if(b< -28)return -1
+ if(b>7)return a<8?11:12
+ if(b>3)return 10
+ if(b< -24)return 9
+ if(a<1.9)return 6
+ if(a>9.86&&a<14.14)return 8
+ if(a>=14.14&&a<17.9)return 7
+ return Math.min(2,Math.max(0,Math.floor((3-b)/9)))+(a>=17.9?3:0)
+}
+function powerName(i){
+ return i<6?roomId(i+1):['서쪽 복도','동쪽 복도','중앙 통로','북쪽 복도','남쪽 복도','남자 화장실','여자 화장실'][i-6]
+}
+function lightControl(){
+ const id=circuit(x,z)
+ if(id<0||refuge)return
+ const on=current().power[id]=!current().power[id]
+ hit(1830,.12,.065);hit(530,.14,.088,.038)
+ if(on)hit(118,.02,.21,.1,0,true)
+ notify(powerName(id)+(on?' · 점등':' · 소등'))
+}
+power.onpointerdown=e=>{e.preventDefault();lightControl()}
+power.onclick=e=>{if(!e.detail)lightControl()}
+document.addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)lightControl()})
+function updateLighting(dt){
+ const id=circuit(x,z)
+ power.hidden=id<0||!!refuge
+ if(!power.hidden){
+  const on=current().power[id],title=(touch?'':'G   ')+(on?'형광등 끄기':'형광등 켜기')
+  if(power.textContent!==title){power.textContent=title;power.classList.toggle('lit',on);power.setAttribute('aria-pressed',String(on))}
+ }
+ for(let i=0;i<levels.length;i++){
+  const wanted=current().power[i]?1:0
+  levels[i]+= (wanted-levels[i])*(1-Math.exp(-dt*27))
+ }
+ for(const [mesh,n] of blooms)mesh.visible=levels[n]>.4
+ for(const [mesh,n] of printed)mesh.material.color.setScalar(.13+.87*levels[n])
+ for(const [cap,dot,n] of indicators){
+  cap.rotation.z=current().power[n]?-.21:.21
+  dot.material.color.setHex(current().power[n]?0x88c69f:0xe67d49)
+ }
+}
+// Formed plywood and bent tubular steel. Geometry is shared by all rows.
+function shell(back){
+ const geom=new T.BoxGeometry(1,1,1,10,back?5:1,back?1:8)
+ const p=geom.attributes.position
+ for(let i=0;i<p.count;i++){
+  let x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  if(back){
+   z+=y*.98-x*x*4.75
+   y+=.047-.23*x*x
+   x*=1-.09*Math.pow(2*y,6)
+  }else{
+   y+=x*x*1.17-.28*Math.pow(Math.max(0,-2*z),4)
+   x*=1-.10*Math.pow(2*z,6)
+  }
+  p.setXYZ(i,x,y,z)
+ }
+ geom.computeVertexNormals()
+ return geom
+}
+function frameTube(points,width){
+ const tube=new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([y,z])=>new T.Vector3(0,y,z))),20,width,7,false)
+ return tube
+}
+const seatGeo=shell(false),backGeo=shell(true)
+const chairFrame=frameTube([[.025,-.196],[.346,-.16],[.39,-.135],[.402,-.09],[.402,.11],[.38,.162],[.34,.18],[.025,.221]],.014)
+const deskFrame=frameTube([[.025,-.20],[.61,-.17],[.684,-.14],[.69,0],[.684,.14],[.61,.17],[.025,.20]],.017)
+const handleTube=new T.CylinderGeometry(.5,.5,1,10)
+const barGeo=new T.CylinderGeometry(.5,.5,1,10).rotateX(Math.PI/2)
+const crossGeo=new T.CylinderGeometry(.5,.5,1,10).rotateZ(Math.PI/2)
+const detailTypes=new Map()
+function formed(x,y,z,w,h,d,color,shape){
+ box(x,y,z,w,h,d,color)
+ detailTypes.set(blocks.at(-1),shape)
+}
+
+const powerGLSL=`uniform float zonePower[13];
+float powerAt(vec3 world){
+ if(world.z< -28.)return 1.;
+ if(world.z>7.)return world.x<8.?zonePower[11]:zonePower[12];
+ if(world.z>3.)return zonePower[10];
+ if(world.z< -24.)return zonePower[9];
+ if(world.x<1.9)return zonePower[6];
+ if(world.x>9.86&&world.x<14.14)return zonePower[8];
+ if(world.x>=14.14&&world.x<17.9)return zonePower[7];
+ int room=int(clamp(floor((3.-world.z)/9.),0.,2.));
+ return zonePower[room+(world.x>17.9?3:0)];
+}
+`
 function box(x,y,z,w,h,d,c,solid=false){
  x+=shift
  blocks.push([x,y,z,w,h,d,c])
@@ -58,6 +155,7 @@ function printSurface(x,y,z,w,h,angle,width,draw,alpha=false){
  const map=new T.CanvasTexture(a);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(4,gl.capabilities.getMaxAnisotropy())
  const obj=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:alpha,depthWrite:!alpha}))
  obj.position.set(x+shift,y,z);obj.rotation.y=angle;scene.add(obj)
+ const ci=circuit(x+shift,z);if(ci>=0)printed.push([obj,ci])
  return obj
 }
 function sign(x,y,z,w,h,str,angle=0,bg='#153f37',ink='#e6f5d9'){
@@ -128,19 +226,25 @@ hg.addColorStop(0,'rgba(209,234,221,.23)');hg.addColorStop(.26,'rgba(186,223,220
 hc.fillStyle=hg;hc.fillRect(0,0,128,128)
 const haze=new T.SpriteMaterial({map:new T.CanvasTexture(halo),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 function lamp(x,z){
- if(x===0||z===5||z===-26){
-  const bloom=new T.Sprite(haze);bloom.scale.set(2.45,1.23,1);bloom.position.set(x+shift,3.14,z);scene.add(bloom)
+ {
+  const bloom=new T.Sprite(haze);bloom.scale.set(2.45,1.23,1);bloom.position.set(x+shift,3.14,z);scene.add(bloom);blooms.push([bloom,circuit(x+shift,z)])
  }
  for(let dz of [-.79,.79])box(x,3.19,z+dz,.45,.14,.074,0x838778)
  box(x,3.205,z,.38,.04,1.56,0xa2a896)
  box(x,3.26,z,.44,.12,1.65,trim)
- for(const dx of [-.12,.12])box(x+dx,3.18,z,.068,.05,1.54,0xf3ffdf)
+ for(const dx of [-.12,.12]){
+  formed(x+dx,3.155,z,.046,.046,1.49,0xf3ffdf,barGeo)
+  for(const end of [-1,1]){
+   formed(x+dx,3.155,z+end*.75,.055,.055,.06,0x575850,barGeo)
+   box(x+dx,3.185,z+end*.761,.08,.123,.055,0xcac6ae)
+  }
+ }
 }
 // Dusty glass catches narrow reflections from the fluorescent tubes.
-const paneMat=new T.ShaderMaterial({
+const paneMat=new T.ShaderMaterial({uniforms:{zonePower:{value:levels}},
  transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec3 pos;void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
- fragmentShader:`varying vec3 pos;
+ fragmentShader:powerGLSL+`varying vec3 pos;
  void main(){
  vec3 v=pos-cameraPosition;
  float mist=sin(pos.z*61.+sin(pos.y*1.3))*sin(pos.z*173.);
@@ -148,7 +252,7 @@ const paneMat=new T.ShaderMaterial({
  float h=pos.y;
  float k=(3.18-pos.y)/max(.003,v.y);
  vec2 ref=vec2(abs(k*v.x)-1.8,mod(pos.z+k*v.z+2.,4.5)-2.25);
- float lamp=step(.0,v.y)*exp(-60.*ref.x*ref.x-2.*ref.y*ref.y);
+ float lamp=powerAt(pos)*step(.0,v.y)*exp(-60.*ref.x*ref.x-2.*ref.y*ref.y);
  gl_FragColor=vec4(vec3(.21,.31,.37)+lamp*.55,.09+streak*.16+.12*exp(-6.*abs(h-.91))+.34*lamp);
  }`})
 const paneGeo=new T.PlaneGeometry(2.68,2.01)
@@ -168,14 +272,27 @@ function windows(x,z){
  box(x,.87,z,.39,.09,2.9,wall)
 }
 
-// Apartment blocks beyond the schoolyard
-for(let dir of [-1,1])for(let i=0;i<10;i++){
- const h=11+7*Math.sin(i*13.4+dir)
- const x=(dir>0?20:4)+dir*(20+i%3*4)
- box(x,h/2-8,10-i*6,5,h,5.6,0x172437)
- box(x,h-7.9,10-i*6,1.6,.55,2,trim)
+// Panoramic projection shared across panes; height and lateral parallax follow the viewer.
+const outside=new T.TextureLoader().load(window.schoolyard)
+outside.colorSpace=T.SRGBColorSpace
+const storey={value:2}
+const yard=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{outside:{value:outside},storey},
+ vertexShader:'varying vec3 positionW; void main(){positionW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(positionW,1.);}',
+ fragmentShader:`varying vec3 positionW;uniform sampler2D outside;uniform float storey;
+ void main(){
+ vec3 d=normalize(positionW-cameraPosition);
+ float a=atan(d.z,abs(d.x));
+ float u=.5+sign(d.x)*(a*.287+(cameraPosition.z+10.5)*.005);
+ float v=.52+.56*asin(d.y)+.029*(storey-2.)+.015*(cameraPosition.y-1.55);
+ vec3 col=texture2D(outside,vec2(clamp(u,.002,.998),clamp(v,.005,.995))).rgb;
+ col=mix(col,vec3(.005,.009,.014),smoothstep(.42,.56,abs(v-.5)));
+ gl_FragColor=vec4(col*1.36,1.);
+ #include <colorspace_fragment>
+ }`})
+for(const a of [-2.36,26.36]){
+ const outsidePanel=new T.Mesh(new T.PlaneGeometry(55,18),yard)
+ outsidePanel.position.set(a,1.65,-10.5);outsidePanel.rotation.y=Math.PI/2;scene.add(outsidePanel)
 }
-box(4,-7,-9,70,.12,80,trim)
 for(shift of [0,16]){
 box(4,-.1,-10.5,12,.2,27,0x8b9088)
 box(4,3.51,-10.5,12,.22,27,0x999b90)
@@ -237,8 +354,12 @@ for(let j=0;j<3;j++){
    g.save();g.rotate(time*Math.PI/30);g.fillRect(-w/2,-len,w,len+14);g.restore()
   }
  },true)
- box(2.006,1.32,z+1.21,.045,.19,.11,0xbdb7a2)
- for(let i=0;i<3;i++)box(2.04,1.268+.052*i,z+1.21,.021,.044,.085,0x8e897c)
+ box(2.006,1.32,z+1.21,.045,.24,.16,0xaca898)
+ const rocker=new T.Mesh(cube,new T.MeshStandardMaterial({color:0xd6d3c4}))
+ rocker.position.set(2.047+shift,1.32,z+1.21);rocker.scale.set(.048,.135,.105);scene.add(rocker)
+ const pilot=new T.Mesh(cube,new T.MeshBasicMaterial())
+ pilot.position.set(2.042+shift,1.41,z+1.21);pilot.scale.set(.02,.019,.054);scene.add(pilot)
+ indicators.push([rocker,pilot,number-1])
  box(5.98,3.28,z-1.1,1.13,.21,1.13,0x8b8c81)
  box(5.98,3.161,z-1.1,1.03,.032,1.03,0x343734)
  box(5.98,3.132,z-1.1,.756,.05,.756,0xb6b8a9)
@@ -285,22 +406,37 @@ for(let j=0;j<3;j++){
  box(x,.84,q,.33,.01,.245,j==1?0x665846:0x405764)
  }
  box(x,.76,q,.82,.075,.54,0xb6804b,true)
+ if(seed%7===0){
+  box(x-.16,.802,q+.06,.248,.008,.18,0xbaa97f)
+  for(let l=0;l<5;l++)box(x-.16,.808,q+l*.021,.19,.003,.002,0x6c6252)
+ }
+ for(let side of [-1,1])box(x+side*.36,.722,q,.025,.017,.449,0x252622)
  box(x,.638,q-.14,.74,.159,.056,trim)
  box(x,.568,q,.75,.024,.432,trim)
  for(let dx of [-.36,.36])box(x+dx,.645,q,.025,.16,.43,trim)
  box(x,.729,q,.803,.018,.529,0x382719)
- box(x,.29,q+.68,.414,.023,.024,trim)
- box(x,.44,q+.48,.49,.06,.46,wood,true)
- box(x,.81,q+.7,.49,.22,.055,wood)
- for(let s of [-1,1]){
- for(let a of [-.18,.18]){
-  box(x+s*.36,.34,q+a,.032,.73,.032,trim)
-  box(x+s*.36,.03,q+a,.044,.062,.044,0x111514)
+ box(x,.44,q+.48,.49,.042,.46,wood,true)
+ detailTypes.set(blocks.at(-1),seatGeo)
+ box(x,.81,q+.7,.49,.198,.032,wood)
+ detailTypes.set(blocks.at(-1),backGeo)
+ formed(x,.27,q+.65,.41,.022,.022,trim,crossGeo)
+ for(let side of [-1,1]){
+  const leg=x+side*.355,post=x+side*.197
+  formed(leg,0,q,1,1,1,0x39403f,deskFrame)
+  formed(post,0,q+.48,1,1,1,0x384342,chairFrame)
+  formed(leg,.228,q,.024,.024,.37,0x343b39,barGeo)
+  for(let v of [-1,1]){
+   box(leg,.027,q+v*.20,.046,.054,.046,0x191d1c)
+   box(post,.026,q+.49+v*.208,.04,.052,.04,0x151715)
+  }
+  box(post,.602,q+.692,.027,.469,.027,trim)
+  box(post,.805,q+.658,.018,.018,.013,0x998974)
  }
- box(x+s*.36,.195,q,.025,.022,.37,trim)
- box(x+s*.2,.42,q+.68,.027,.84,.027,trim)
- box(x+s*.2,.22,q+.31,.027,.44,.027,trim)
+ if(seed%6===2){
+  box(x+.16,.804,q-.12,.19,.009,.16,0xb4aa89)
+  for(let n=0;n<5;n++)box(x+.16,.81,q-.17+.021*n,.14,.002,.003,0x56574d)
  }
+
  }
 }
 }
@@ -361,7 +497,14 @@ for(let z of [-25,4]){
    box(u,v,q,.45,.45,.04,(i+j+x)%5?0x72837b:0x506761)
    for(let n=0;n<3;n++)box(u,v-.112-n*.029,q+dir*.023,.21,.012,.012,trim)
 
-   box(u+.14,v,q+dir*.05,.018,.06,.024,0xa7a995)
+   formed(u+.14,v,q+dir*.068,.019,.092,.019,0xb6b697,handleTube)
+   for(const t of [-1,1]){
+    formed(u+.14,v+t*.046,q+dir*.049,.018,.018,.048,0x838b7e,barGeo)
+    box(u-.209,v+t*.134,q+dir*.028,.02,.078,.019,0xa5a898)
+   }
+   if((i*3+j+x)%11===0){
+    box(u-.09,v+.018,q+dir*.027,.095,.062,.008,0xc4b079)
+   }
    box(u+.14,v,q+(z<0?-.03:.03),.045,.1,.035,trim)
   }
  }
@@ -494,7 +637,7 @@ for(const z of [-3,-14,-20]){
 const atlas=document.createElement('canvas')
 atlas.width=896;atlas.height=1312
 const ctx=atlas.getContext('2d')
-ctx.fillStyle='white';ctx.fillRect(0,0,768,1728)
+ctx.fillStyle='white';ctx.fillRect(0,0,atlas.width,atlas.height)
 for(let [x,y,z,w,h,d] of blocks){
  if(x< -2||x>26||y<=0||z< -28||y-h/2>.8||w>10)continue
  if(y-h/2>.05&&w<.36)continue
@@ -503,6 +646,22 @@ for(let [x,y,z,w,h,d] of blocks){
  ctx.fillStyle=y>1?'#0009':'#0004'
  ctx.fillRect((x+2-w/2)*32,(z+28-d/2)*32,w*32,d*32)
 }
+// Directional penumbra and tighter ambient occlusion at each foot.
+ctx.shadowBlur=0;ctx.shadowColor='transparent'
+function contact(x,z,w,d,opacity){
+ ctx.save();ctx.translate((x+2)*32,(z+28)*32);ctx.scale(w*32,d*32)
+ const a=ctx.createRadialGradient(0,0,0,0,0,1)
+ a.addColorStop(0,'rgba(0,0,0,'+opacity+')');a.addColorStop(1,'#0000')
+ ctx.fillStyle=a;ctx.fillRect(-1,-1,2,2);ctx.restore()
+}
+for(const [x,y,z,w,h,d,c] of blocks){
+ if(c===0x111514||c===0x151715)contact(x,z,.132,.113,.9)
+ if(c===0xb6804b){
+  contact(x,z,.77,.53,.5);contact(x+.062,z+.49,.43,.4,.48)
+ }
+ if(y>.98&&h>1.8&&w<5)contact(x,z,w*.72+.15,d*.65+.15,.68)
+}
+for(const a of [4.1,11.9])contact(a,6.42,.83,.94,.86)
 const ao=new T.CanvasTexture(atlas);ao.flipY=false
 const grain=document.createElement('canvas')
 grain.width=grain.height=512
@@ -534,20 +693,22 @@ function rounded(r){
  return geo
 }
 const bevel=rounded(.064),soft=rounded(.25),pipe=new T.CylinderGeometry(.5,.5,1,10)
-const profileOf=([x,y,z,w,h,d,c])=>{
+const profileOf=b=>{
+ if(detailTypes.has(b))return detailTypes.get(b)
+ const [x,y,z,w,h,d,c]=b
  if((c===0xbbb292||w<.09)&&w===d&&d<.26&&h>.1&&Math.abs(w-d)<.009)return pipe
  if(c===0xbbb292||c===0x98251c||c===0x50717b)return pipe
  if([0x252933,0x4c3733,0x303e47,0x20262c].includes(c))return soft
- if([wood,0xb6804b,0x72837b,0x526d75,0x799299].includes(c)&&w<2)return bevel
+ if([wood,0xb6804b,0x72837b,0x506761,0x455954,0x526d75,0x799299].includes(c)&&w<2)return bevel
  return cube
 }
 
 const mat=new T.MeshBasicMaterial()
 mat.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 p,N;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\np=(instanceMatrix*vec4(position,1.)).xyz;N=normalize(normal/max(vec3(.002),vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z)));')
- s.uniforms.timber={value:surfaces[0]};s.uniforms.plaster={value:surfaces[1]};s.uniforms.stone={value:surfaces[2]}
+ s.uniforms.zonePower={value:levels};s.uniforms.timber={value:surfaces[0]};s.uniforms.plaster={value:surfaces[1]};s.uniforms.stone={value:surfaces[2]}
  s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse;s.uniforms.beam=beam;s.uniforms.forward=forward;s.uniforms.eyeLight={value:cam.position}
- s.fragmentShader='uniform sampler2D aoMap2,grainMap,timber,plaster,stone;uniform float pulse,beam;uniform vec3 forward,eyeLight;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.fragmentShader=powerGLSL+'uniform sampler2D aoMap2,grainMap,timber,plaster,stone;uniform float pulse,beam;uniform vec3 forward,eyeLight;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
  vec2 uv=abs(N.y)>.5?p.xz:vec2(p.x+p.z,p.y);
  if(p.x< -2.2 || p.x>26.2){
  vec2 unit=uv*vec2(1.2,.81);
@@ -647,7 +808,19 @@ mat.onBeforeCompile=s=>{
   float chips2=texture2D(stone,uv/2.2).r;
   lit*=clamp(.95+(chips2-.5)*1.25,.63,1.33);
  }
- if(p.y>3.13 && diffuseColor.r>.83)lit=vec3(1.6)*blink;
+ float power=powerAt(p);
+ if(p.z<3.&&p.z> -24.&&localX>1.9&&localX<9.86){
+  float arch=abs(mod(p.z+2.25,4.5)-2.25);
+  float leak=exp(-1.57*(localX-1.9)-1.3*arch*arch);
+  lit+=vec3(.16,.19,.16)*leak*(p.x>14.?zonePower[7]:zonePower[6]);
+ }
+ float sky=max(exp(-abs(p.x+1.8)*.82),exp(-abs(p.x-25.8)*.82));
+ float bounce=(1.-smoothstep(0.,1.3,p.y))*.085+.032;
+ lit+=vec3(.86,.78,.57)*l*bounce*blink;
+ lit+=vec3(.036,.064,.102)*sky;
+ lit=mix(vec3(.009,.016,.025)+sky*vec3(.026,.053,.096)+lit*.036,lit,power);
+ if(p.y>3.12 && diffuseColor.r>.83)lit=mix(vec3(.058,.075,.086),vec3(2.1)*blink,power);
+ 
  if(beam>.001){
  vec3 ray=p-eyeLight;
  float range=length(ray);
@@ -678,7 +851,7 @@ const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-const help='북쪽 계단 입구에서 하행 · 계단 위에서 상행<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등<br>E 상호작용　L 문 잠금 · 해제')
+const help='북쪽 계단 입구에서 하행 · 계단 위에서 상행<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제')
 hint.innerHTML=help
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
@@ -701,8 +874,27 @@ let refuge=null,found=0,noticeUntil=0,stride=0,foot=1
 function notify(msg){
  note.textContent=msg;noticeUntil=performance.now()+2100
 }
+// Sample the same circuit for moving hardware as for walls and floors.
+function interiorMaterial(material){
+ material.onBeforeCompile=s=>{
+  s.uniforms.zonePower={value:levels};s.uniforms.beam=beam;s.uniforms.forward=forward
+  s.vertexShader='varying vec3 sitePos;\n'+s.vertexShader.replace('#include <project_vertex>',`
+  #include <project_vertex>
+  vec4 vertexLocal=vec4(transformed,1.);
+  #ifdef USE_INSTANCING
+  vertexLocal=instanceMatrix*vertexLocal;
+  #endif
+  sitePos=(modelMatrix*vertexLocal).xyz;`)
+  s.fragmentShader=powerGLSL+'varying vec3 sitePos;uniform float beam;uniform vec3 forward;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  vec3 delta=sitePos-cameraPosition;
+  float spot=smoothstep(.82,.98,dot(normalize(delta),forward))*beam;
+  outgoingLight*=.105+.895*powerAt(sitePos)+spot*1.25/(1.+.12*dot(delta,delta));
+  #include <opaque_fragment>`)
+ }
+ return material
+}
 function panel(g,x,y,z,w,h,d,color){
- const m=new T.Mesh(bevel,new T.MeshStandardMaterial({color,roughness:.61}))
+ const m=new T.Mesh(bevel,interiorMaterial(new T.MeshStandardMaterial({color,roughness:.61})))
  m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m
 }
 // Recessed timber school doors with inset glass and brushed metal pulls.
@@ -716,6 +908,11 @@ function piece(parent,mat,x,y,z,w,h,d){
 function timberDoor(g,dir){
  piece(g,joinery,0,2.29,0,.095,.22,1.74)
  piece(g,joinery,0,.09,0,.096,.18,1.74)
+ for(let side of [-1,1]){
+  piece(g,brass,side*.051,.084,0,.006,.097,1.58)
+  for(let height of [.195,1.099,1.257,2.174])piece(g,joinery,side*.052,height,0,.024,.023,1.48)
+  for(let a of [-.721,.721])piece(g,joinery,side*.052,.65,a,.02,.91,.023)
+ }
  piece(g,joinery,0,1.18,0,.095,.15,1.74)
  for(let side of [-1,1]){
   piece(g,joinery,0,1.18,side*.799,.096,2.36,.148)
@@ -736,6 +933,7 @@ function timberDoor(g,dir){
  }
 }
 const shoePlate=new T.MeshStandardMaterial({color:0x1c201f,roughness:.48})
+for(const material of [joinery,inset,brass,smoked,shoePlate])interiorMaterial(material)
 function door(x,z,stall=false,dir=-1){
  const g=new T.Group();scene.add(g)
  const o={x,z,g,stall,dir,open:1,goal:1,locked:false}
@@ -847,6 +1045,10 @@ function steps(delta,run,quiet){
 }
 function target(){
  if(refuge)return refuge
+ for(const [rocker,,i] of indicators){
+  const dx=rocker.position.x-x,dz=rocker.position.z-z
+  if(circuit(x,z)===i&&Math.hypot(dx,dz)<1.15&&-(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.72*Math.hypot(dx,dz))return {switchId:i}
+ }
  const lane=Math.round(x/8)*8
  if(lane<=16&&Math.abs(x-lane)<1.65){
   if(z<=-34&&level<4)return {travel:1,lane}
@@ -882,6 +1084,7 @@ function use(lock=false){
   yaw=refuge.yaw;pitch=refuge.pitch;refuge=null
   hit(410,.1,.25);return
  }
+ if(o.switchId!=null){if(!lock)lightControl();return}
  if(o.travel){
   if(!lock)travel(o.travel,o.lane)
   return
@@ -932,7 +1135,7 @@ function updateUse(dt){
  $('veil').classList.toggle('inside',!!refuge)
  action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
-  const msg=o.travel?(level+o.travel)+'층으로 '+(o.travel>0?'올라가기':'내려가기'):refuge?'나오기':o.name?o.name+' 줍기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
+  const msg=o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'스위치 켜기'):o.travel?(level+o.travel)+'층으로 '+(o.travel>0?'올라가기':'내려가기'):refuge?'나오기':o.name?o.name+' 줍기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
   const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
   if(action.textContent!==a)action.textContent=a
   if(latch.textContent!==b)latch.textContent=b
@@ -1279,7 +1482,7 @@ function buildStudent(profile,index){
   if(state==='caught'){
    for(const l of limbs){l.arm.rotation.x=-1.45-.21*contact;l.elbow.rotation.x=-.27}
   }
-  actorLight.value=.84+.21*cos(pos.z*1.39)+.59*morph+(active(torch)&&Math.abs(wrap(aim-yaw))<.38?1.2:0)
+  actorLight.value=(.84+.21*cos(pos.z*1.39)+.59*morph)*(.21+.79*(levels[circuit(pos.x,pos.z)]??1))+(active(torch)&&Math.abs(wrap(aim-yaw))<.38?1.2:0)
  }
  profile.resume=()=>{trail.length=0;grace=3;resetGhost()}
  return update
@@ -1318,7 +1521,7 @@ function travel(direction,lane){
  boards.forEach(paint=>paint())
  next.root.visible=true;next.resume()
  x=lane;z=direction>0?-26.8:-35.2;yaw=Math.PI;pitch=direction>0?-.04:-.38
- progress();hit(235,.13,.34);notify(level+'층 · '+next.zone)
+ storey.value=level;levels.set(next.power);progress();hit(235,.13,.34);notify(level+'층 · '+next.zone)
 }
 progress()
 
@@ -1355,7 +1558,7 @@ function frame(now){
  if(refuge)cam.position.set(refuge.x,refuge.locker?1.415:.354,refuge.z)
  cam.rotation.set(pitch,yaw+glance+offset,0,'YXZ')
  cam.getWorldDirection(forward.value)
- updateUse(dt)
+ updateLighting(dt);updateUse(dt)
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
