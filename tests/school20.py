@@ -22,8 +22,9 @@ with sync_playwright() as p:
    if t.locator('body').get_attribute('data-phase')!='event':continue
    btn=t.locator('.choices button:enabled').first
    if t.locator('.choices .lit').count():btn=t.locator('.choices .lit')
-   print(btn.inner_text(),flush=True)
+   instruction=btn.inner_text();print(instruction,flush=True)
    (btn.tap if m else btn.click)()
+   if instruction=="손전등 켜기":t.wait_for_function("document.body.dataset.phase!=='event'")
    continue
   if kind=='end':
    if count==20 and '전원 귀가' in t.inner_text('h1'):break

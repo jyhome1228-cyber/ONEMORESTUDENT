@@ -1,5 +1,5 @@
 import {studentView} from './student-views.mjs'
-import {escapeSequence} from './escape.mjs?v=students1'
+import {escapeSequence} from './escape.mjs?v=students2'
 import {wings,explore} from './wing.mjs?v=11'
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
 import {approach,clearStride} from "./stride.mjs?v=students1"

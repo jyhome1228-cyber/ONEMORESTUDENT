@@ -28,7 +28,7 @@ export async function escapeSequence(count,preload){
   doorCue('latch');layer.classList.add('dark')
   label.textContent='정전';hint.textContent='전등이 꺼졌다. 손전등으로 남은 학생을 찾아야 한다.'
   await new Promise(resolve=>button('손전등 켜기').onclick=resolve)
-  doorCue('step');layer.classList.remove('dark')
+  choices.replaceChildren();label.textContent='손전등을 켰다';hint.textContent='';doorCue('step');layer.classList.remove('dark')
   await pause(360);layer.remove();return true
  }
  label.textContent=finish?'마지막 학생이 현관에 도착했다':'복도 끝에서 무언가 쫓아온다'
