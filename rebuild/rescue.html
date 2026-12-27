@@ -3399,7 +3399,7 @@ const hide9=(()=>{
  }
  const wrist=new T.Vector3(),elbow=new T.Vector3(),tip=new T.Vector3(),joint=new T.Vector3()
  function grab(r,depth,k){
-  const side=r.from,wx=side*(.21-.152*k),wy=.14-.036*k,wz=depth+(-depth-.225)*k
+  const side=r.from,wx=side*(.21-.128*k),wy=.143+.151*k,wz=depth+(-depth-.302)*k
   neck.set(side*.156,.43,depth)
   elbow.set(side*.254,.178,depth-.105+.165*k)
   wrist.set(wx,wy,wz)
