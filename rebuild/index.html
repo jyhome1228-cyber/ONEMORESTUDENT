@@ -168,7 +168,7 @@ function lightControl(){
  notify(powerName(id)+(on?' · 점등':' · 소등'))
 }
 power.onpointerdown=e=>{e.preventDefault();lightControl()}
-power.onclick=e=>{if(!e.detail)lightControl()}
+power.onclick=e=>{if(!e.pointerType&&!e.detail)lightControl()}
 document.addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)lightControl()})
 function updateLighting(dt){
  const id=circuit(x,z)
@@ -956,7 +956,7 @@ const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-const help='특별실 학생 5명 구조 · 북쪽 계단으로 이동<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제')
+const help='학생 5명 구조 · 2층 서쪽 과학실부터 수색<br>북쪽 계단 입구에서 하행 · 계단 위에서 상행<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제')
 hint.innerHTML=help
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
@@ -969,7 +969,7 @@ function toggle(el){
 }
 for(const el of [run,duck,torch]){
  el.onpointerdown=e=>{e.preventDefault();toggle(el)}
- el.onclick=e=>{if(!e.detail)toggle(el)}
+ el.onclick=e=>{if(!e.pointerType&&!e.detail)toggle(el)}
 }
 rear.onpointerdown=e=>{rear.setPointerCapture(e.pointerId);mark(rear,true)}
 rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
@@ -1332,7 +1332,7 @@ function free(a,b){
  return !helpers.some(h=>h.root.visible&&Math.hypot(a-h.x,b-h.z)<.39)&&!blocked(a,b)&&!walls.some(([l,r,f,g,m=15])=>enabled(m)&&a>l&&a<r&&b>f&&b<g)
 }
 function locationName(x,z){
- if(z<=-34)return level===4?'옥상 출입 금지':(level+1)+'층 입구 · 계단참'
+ if(z<=-34)return level===4?'옥상 출입 금지':'계단참 · '+(level+1)+'층 방향'
  if(z< -28)return x<4?'서쪽 비상계단':x<12?'중앙계단':'동쪽 비상계단'
  if(z>7)return x<8?'남자 화장실':'여자 화장실'
  if(z>3)return '본관 '+level+'층 · 남쪽 연결 복도'
