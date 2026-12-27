@@ -1,5 +1,5 @@
 import {rules} from './floor-rules.mjs'
-import {passage} from "./passage.mjs?v=29a"
+import {passage} from "./passage.mjs?v=30a"
 import {fx} from './sound.mjs?v=29a'
 const zones=[['B1','1F','2F','3F','4F','5F','ROOF'],['A1F','A2F','A3F']]
 const $=id=>document.getElementById(id)

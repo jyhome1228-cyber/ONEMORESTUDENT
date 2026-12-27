@@ -40,7 +40,7 @@ export function start(random=Math.random, classroom=false,practiceId=null){
  }
  if(classroom){
   rooms.clear()
-  rooms.set("2F/201",shuffle(["ST01",null]).map((student,i)=>({id:i+1,student,look:student?undefined:practiceId??undefined,turn:student?null:shuffle([.35,.5,.7])[0]})))
+  rooms.set("2F/201",shuffle([practiceId===null?"ST01":"ST"+String(practiceId+1).padStart(2,"0"),null]).map((student,i)=>({id:i+1,student,look:student?undefined:practiceId??undefined,turn:student?null:shuffle([.35,.5,.7])[0]})))
  }
  if(!classroom){
   const spots=[],shades=[]

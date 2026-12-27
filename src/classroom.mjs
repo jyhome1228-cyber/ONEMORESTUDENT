@@ -1,23 +1,23 @@
 import {breachSequence,sampleBreach} from './breach.mjs?v=29a'
 import {revealPoint,rhythm,chaseClock} from './tempo.mjs?v=27a'
-import {apparition,posture} from './posture.mjs?v=27b'
+import {apparition,apparitionPosture,posture} from './posture.mjs?v=30a'
 import {signature,huntPath,reveal} from './hunt.mjs?v=26a'
 import {charge,chooseCharge} from './charge.mjs?v=25b'
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
-import {inspect} from './discovery.mjs?v=29a'
-import {campus} from './campus.mjs?v=29a'
+import {inspect} from './discovery.mjs?v=30a'
+import {campus} from './campus.mjs?v=30a'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
-import {installNightmares,installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=25b'
+import {installNightmares,installOmens,installRefreshedPairs,refreshedPair01,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=30a'
 let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
 function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
 import {hauntRoom,ambient} from './haunt.mjs?v=29a'
-import {start} from './rescue.mjs?v=27b'
+import {start} from './rescue.mjs?v=30a'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
 const params=new URLSearchParams(location.search),practice=params.has('practice')
@@ -29,7 +29,7 @@ import {musicMix,breachSound,fx,setEnabled,plead,hush} from './sound.mjs?v=30mus
 import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=29a'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=30a'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -128,7 +128,7 @@ let intruder=false
 const inside=$('#inside')
 function cleanup(){
  clearGrapple()
- hush();inside.hidden=true;intruder=false;delete main.dataset.roomWatch;delete main.dataset.posture;delete main.dataset.ghostIdentity
+ hush();inside.hidden=true;intruder=false;delete main.dataset.roomWatch;delete main.dataset.posture;delete main.dataset.ghostAppearance;delete main.dataset.ghostIdentity
  openDoor.hidden=true
  document.querySelectorAll('.target').forEach(el=>el.remove())
  targets=[];actor=null;door.className='';close.disabled=true
@@ -227,7 +227,7 @@ function reset(){
   if(id!==null)appearances.set(id,item.look)
   el.onclick=()=>{
    if(mode!=='idle'||item.spot)return
-   back.disabled=mapBack.disabled=true;delete main.dataset.panic;delete main.dataset.attack;delete main.dataset.posture;delete main.dataset.ghostIdentity;actor=item
+   back.disabled=mapBack.disabled=true;delete main.dataset.panic;delete main.dataset.attack;delete main.dataset.posture;delete main.dataset.ghostAppearance;delete main.dataset.ghostIdentity;actor=item
    const rule=practice?{zone:'practice',pattern:practicePattern??['direct','freeze','blackout','crawl','vanish'][Math.floor(Math.random()*5)],tail:Math.random()>=.76,offset:1,side:1}:encounter(room.split('/')[0])
    if(id!==null)game.call(room,id,practice&&rule.tail,stalls?.01:revealPoint(rule.turn))
    Object.assign(actor,rule,{panic:false,speed:.9+Math.random()*.35,hesitate:Math.random()<.3?250+Math.random()*550:0,stopAt:960+Math.random()*1350})
@@ -316,18 +316,19 @@ function clearGrapple(){
  door.style.removeProperty('--right')
  struggle=null;holdSource=null;gf.hidden=gs.hidden=true
  door.classList.remove('grapple');door.style.removeProperty('--gap')
- delete main.dataset.intrusion;delete main.dataset.intrusionArt;delete main.dataset.intrusionIdentity;delete main.dataset.intrusionAssets;delete close.dataset.held
+ delete main.dataset.intrusion;delete main.dataset.intrusionArt;delete main.dataset.intrusionIdentity;delete main.dataset.intrusionAssets;delete main.dataset.intrusionAppearance;delete close.dataset.held
  closeText.textContent='문 닫기';close.setAttribute('aria-label','문 닫기')
 }
+function visualGhost(){return actor?.pattern==='follow'?ghost:actor?.look??ghost}
 function pressDoor(source){
  if(close.disabled||holdSource!==null)return
  if(mode==='grapple'&&struggle){holdSource=source;setHeld(struggle,true);fx('grip',struggle.profile.side*.6);return}
  if(!['walk','freeze','blackout','vanish','rush'].includes(mode))return
  if(!actor?.revealed){fx('shut');finish(game.close());return}
- hush();holdSource=source;struggle=createStruggle(ghost);body=intrusionBody(cast,ghost,intrusionArt,actor.special)
+ hush();holdSource=source;struggle=createStruggle(ghost);body=intrusionBody(cast,visualGhost(),intrusionArt,actor.special)
  lastCue=0;lastPercent=-1;gf.hidden=gs.hidden=false
  main.dataset.intrusion=struggle.profile.kind
- main.dataset.intrusionIdentity=String(ghost)
+ main.dataset.intrusionIdentity=String(ghost);main.dataset.intrusionAppearance=String(visualGhost())
  main.dataset.intrusionAssets=body?.frame?'ready':'missing'
  main.dataset.intrusionArt=body?.close?'close-body':'identity-body'
  // Clear the last walking-frame actor to prevent duplicate silhouettes.
@@ -417,7 +418,7 @@ function rush(){
  actor.rhythm??=rhythm()
  if(practice)actor.duration=Math.max(1210,actor.duration)
  actor.hunt=signature(ghost)
- main.dataset.ghostIdentity=String(ghost);main.dataset.posture=posture(ghost).name
+ main.dataset.ghostIdentity=String(ghost);main.dataset.ghostAppearance=String(visualGhost());main.dataset.posture=posture(ghost).name
  main.dataset.hunt=actor.hunt.route
  if(actor.style==='straight'&&!practice)actor.duration+=80
  actor.finalStep=false
@@ -590,7 +591,7 @@ function frame(now){
     hush()
     ghost=actor.identity;actor.revealed=true
     actor.hunt=signature(ghost);actor.changeAt=now
-    main.dataset.ghostIdentity=String(ghost);main.dataset.posture=posture(ghost).name
+    main.dataset.ghostIdentity=String(ghost);main.dataset.ghostAppearance=String(visualGhost());main.dataset.posture=posture(ghost).name
     actor.lastStride=approachCadence(actor.clock,actor.panic)
     p=r.active.progress;actor.turn=p=approachDepth(p)
     if(!practice){
@@ -664,7 +665,7 @@ function frame(now){
    
    const change=actor.changeAt&&!calm.matches?Math.min(1,Math.max(0,now-actor.changeAt)/actor.hunt.ms):1
    const light=Math.min(.93,.36+p*1.12)
-   const monster=actor.special??cast[1][ghost]
+   const monster=actor.special??cast[1][visualGhost()]
    if(change<1){
     reveal(ctx,actor.hunt,change,x,y,H,
      ()=>stride(ctx,cast[0][actor.look],x,y,H,light*(1-change*.75),n,actor.panic),
@@ -673,7 +674,7 @@ function frame(now){
     const lean=fast&&!calm.matches?actor.hunt.direction*actor.path.tilt*Math.min(1,w/H):0
     // Anchor the body at the feet during the approach; keep its head in view
     // at the final close range even when the creature is heavily crouched.
-    const pose=posture(ghost,time*.001,q,{crawl,still:mode==='freeze',reduced:calm.matches})
+    const pose=apparitionPosture(monster,ghost,time*.001,q,{crawl,still:mode==='freeze',reduced:calm.matches})
     const settle=Math.max(0,(q-.55)/.45)
     const anchorY=y-H*(1-pose.height)*settle
     const frontY=anchorY+Math.max(0,H*pose.height+h*.035-anchorY)*settle
@@ -711,6 +712,8 @@ try{
  const load=async path=>{const img=new Image();img.src='./assets/'+path+'.webp';try{await img.decode();return img}catch{return null}}
  const sets=await Promise.all([0,1,2,3].map(i=>load('characters/night-'+i)))
  installNightmares(cast,sets)
+ const refreshed=await load(refreshedPair01.path)
+ main.dataset.pairRefresh=installRefreshedPairs(cast,refreshed)?'01-ready':'fallback'
  const omens=await load('characters/omens');if(omens)installOmens(cast,omens)
  artRoom=await load('backgrounds/art-room')
  try{intrusionArt=await loadIntrusionArt()}catch{intrusionArt=null}

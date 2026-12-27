@@ -1,4 +1,4 @@
-import {apparition} from './posture.mjs?v=27b'
+import {apparition} from './posture.mjs?v=30a'
 import {shining} from './torch.mjs'
 import {figure,contact} from './cast.mjs'
 import {fx} from './sound.mjs?v=29a'

@@ -29,14 +29,16 @@ def run(task):
             for fail in [False,True]:
                 r=t.goto(URL+f'?practice&identity={id}&pattern={pattern}',wait_until='domcontentloaded')
                 assert r.status==200
-                assert t.locator('script[src*="classroom.mjs?v=29a"]').count()==1
+                assert t.locator('script[src*="classroom.mjs?v=30a"]').count()==1
                 phase('idle')
+                assert t.locator('main').get_attribute('data-pair-refresh')=='01-ready'
                 action=t.tap if mobile else t.click
                 action('.target[aria-label="실루엣 1"]')
                 if pattern in ['freeze','blackout','vanish']:phase(pattern)
                 phase('rush')
                 main=t.locator('main')
                 assert main.get_attribute('data-ghost-identity')==str(id)
+                assert main.get_attribute('data-ghost-appearance')==str(id)
                 assert main.get_attribute('data-posture')
                 assert main.get_attribute('data-attack')==pattern
                 if not fail and id in (4,10,12,18):
@@ -44,6 +46,7 @@ def run(task):
                     t.screenshot(path=f'/tmp/phase26-{mobile}-{id}-rush.png')
                 hold(True);phase('grapple')
                 assert main.get_attribute('data-intrusion-identity')==str(id)
+                assert main.get_attribute('data-intrusion-appearance')==str(id)
                 assert main.get_attribute('data-intrusion-assets')=='ready'
                 assert t.locator('#grappleHands').count()==0
                 if not fail and id in (4,10,12,18):

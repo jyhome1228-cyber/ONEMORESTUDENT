@@ -68,13 +68,29 @@ export function warpBody(ctx,frame,x,top,W,H,p,amount=1){
  }
  ctx.globalAlpha=saved
 }
+// Authored mutations are already posed and must not be sheared into strips.
+// Preserve their photographed neckline, fingers and body edge.
+export function apparitionPosture(look,id,phase,q=0,options={}){
+ const p=posture(id,phase,q,options)
+ if(!look?.authoredPose)return p
+ return {...p,height:options.crawl?1-.18*(1-smooth(clamp((q-.58)/.42))):1,
+  lean:options.still||options.reduced?0:Math.sin(phase*(1.3+(id%5)*.27))*.023}
+}
 export function apparition(ctx,look,x,y,H,light,id,phase,q=0,options={}){
  if(!look?.frame)return
- const p=posture(id,phase,q,options),W=H*look.frame.width/look.frame.height
+ const p=apparitionPosture(look,id,phase,q,options),W=H*look.frame.width/look.frame.height
  const top=y-H*p.height
  ctx.save()
  ctx.globalAlpha*=options.opacity??1
- if(look.shade)warpBody(ctx,look.shade,x,top,W,H,p)
- warpBody(ctx,look.frame,x,top,W,H,p,light)
+ if(look.authoredPose){
+  ctx.translate(x,y);ctx.rotate(p.lean)
+  const opacity=ctx.globalAlpha
+  if(look.shade)ctx.drawImage(look.shade,-W/2,-H*p.height,W,H*p.height)
+  ctx.globalAlpha=opacity*light
+  ctx.drawImage(look.frame,-W/2,-H*p.height,W,H*p.height)
+ }else{
+  if(look.shade)warpBody(ctx,look.shade,x,top,W,H,p)
+  warpBody(ctx,look.frame,x,top,W,H,p,light)
+ }
  ctx.restore()
 }

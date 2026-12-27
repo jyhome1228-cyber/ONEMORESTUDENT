@@ -119,3 +119,27 @@ export function installNightmares(cast,sheets){
   })
  })
 }
+
+// Batch 01: authored paired silhouettes, individually bounded by the source alpha.
+// This is installed after the legacy nightmare sheets so the old five monsters
+// cannot overwrite the students' corresponding transformations.
+export const refreshedPair01={
+ path:'characters/paired-refresh-01',
+ rects:[
+  [[125,6,152,503],[415,28,151,476],[680,6,179,502],[998,29,157,477],[1268,7,161,503]],
+  [[109,509,177,512],[398,544,181,476],[670,527,209,493],[954,523,207,498],[1265,553,185,466]]
+ ],
+ faces:[[124,509,112,112],[439,546,100,100],[702,529,115,115],[1005,525,110,110],[1290,555,120,120]]
+}
+export function installRefreshedPairs(cast,atlas){
+ if(atlas?.naturalWidth!==1536||atlas?.naturalHeight!==1024)return false
+ const {rects,faces}=refreshedPair01
+ for(let i=0;i<5;i++){
+  const normal=rects[0][i],monster=rects[1][i],face=faces[i]
+  cast[0][i]={...frameFrom(atlas,normal),paired:true,pairSet:1}
+  cast[1][i]={...frameFrom(atlas,monster),paired:true,pairSet:1,authoredPose:true,
+   head:[face[0]+face[2]/2-monster[0],face[1]+face[3]/2-monster[1],face[2]]}
+  cast[2][i]=frameFrom(atlas,face)
+ }
+ return true
+}

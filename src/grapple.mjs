@@ -1,4 +1,4 @@
-import {posture,warpBody} from './posture.mjs?v=27b'
+import {posture,warpBody} from './posture.mjs?v=30a'
 // Each identity keeps a continuous body; no separate floating portraits or limb sprites.
 // Five attack patterns still alter the timing and movement of the whole silhouette.
 export const kinds=['claw','double','peek','impact','ambush']
@@ -65,6 +65,8 @@ export async function loadIntrusionArt(){
 }
 export function intrusionBody(cast,id,art,special){
  if(special?.frame)return {frame:special.frame,close:false}
+ const look=cast[1][id]
+ if(look?.authoredPose)return {frame:look.frame,head:look.head,close:false,authoredPose:true}
  return id===12&&art?{frame:art,close:true}:{frame:cast[1][id]?.frame,head:cast[1][id]?.head,close:false}
 }
 export function intrusionPose(body,s,w,h,gap,reduced=false){
@@ -128,7 +130,8 @@ export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null,br
  // Close-up body stays connected. Limit relative displacement on the large
  // full-length sprite so the face remains in the aperture on narrow screens.
  shape.offsets=shape.offsets.map(v=>v*(body.close?.66:.28)*Math.min(1,w/pose.h))
- warpBody(ctx,body.frame,0,0,pose.w,pose.h,shape)
+ if(body.authoredPose)ctx.drawImage(body.frame,-pose.w/2,0,pose.w,pose.h)
+ else warpBody(ctx,body.frame,0,0,pose.w,pose.h,shape)
  ctx.restore()
  if(breach?.dark){
   ctx.fillStyle='rgba(2,2,2,'+breach.dark+')'
