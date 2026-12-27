@@ -67,7 +67,36 @@ export function scare(i,frame,side,pitch){
  const play=(type,a,b,len,v,d=0,rise=.007)=>hit(type,a*pitch,b*pitch,len,v,d,side,rise)
  const air=(...p)=>play('noise',...p),tone=(...p)=>play('triangle',...p)
  if(frame===3){
-  air([390,830,1600,280,550,2300,380,1300,720,125,2740,450,170,1040,3700][i],3200,.15,.28,0,.045)
+  air([390,830,1600,280,550,2300,380,1300,720,125,2740,450,170,1040,3700,1800,310,2400,400,1320][i],3200,.15,.28,0,.045)
+  return
+ }
+ if(i>=15){
+  // Each voice is articulated by the three actual sprite changes.
+  if(i===15){
+   if(!frame)for(const t of [0,.036,.09])air(4600,940,.19,.28,t)
+   if(frame===1)air(870,2850,.44,.25,0,.17)
+   if(frame===2){tone(370,54,.55,.62);air(4400,210,.56,.9)}
+  }
+  if(i===16){
+   if(!frame)air(650,2200,.19,.43)
+   if(frame===1)play('sine',1410,1700,.39,.13,0,.11)
+   if(frame===2){for(const h of [156,312,479,636])tone(h,h*.54,.84,.27);air(900,2450,.6,.58)}
+  }
+  if(i===17){
+   if(!frame)for(const d of [0,.061,.144,.201])hit('noise',1400,350,.12,.42,d,d<.1?-.7:.7)
+   if(frame===1)tone(128,77,.14,.5)
+   if(frame===2)for(const d of [0,.043,.09,.18]){tone(266,49,.28,.46,d);air(3100,550,.18,.57,d)}
+  }
+  if(i===18){
+   if(!frame)tone(85,180,.32,.28)
+   if(frame===1)for(const d of [0,.038,.13])tone(730,190,.13,.19,d)
+   if(frame===2){tone(190,38,.74,.75);air(300,4800,.51,.73,0,.09);tone(530,95,.49,.24,.09)}
+  }
+  if(i===19){
+   for(const h of [1170,1864,2994])play('sine',h,h*.94,.36,.11,frame===2?0:h/20000)
+   if(frame===1)air(700,2200,.22,.45)
+   if(frame===2){tone(117,41,.91,.75);air(4130,410,.62,.88)}
+  }
   return
  }
  if(i>=10){

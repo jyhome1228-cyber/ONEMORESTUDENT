@@ -1,4 +1,4 @@
-import {impactLead,mix,audio,knock,scare} from './noise.mjs?v=7'
+import {impactLead,mix,audio,knock,scare} from './noise.mjs?v=8'
 const $=id=>document.getElementById(id)
 const rooms=[
  ['교실','main-2f-classroom',['출석부',17,66],['책상 아래',49,69],['창가',89,46]],
@@ -27,7 +27,12 @@ const profiles=[
  [['창문','세면대'],['신발장','첫째 칸'],240,420,.35],
  [['책상 아래','안쪽 칸'],['창가','오른쪽 침대'],510,160,.24],
  [['계단','복도 끝'],['교실 문','출입구'],370,285,.35],
- [['창가','오른쪽 침대','출입구'],['세면대','복도 끝'],195,306,.26]
+ [['창가','오른쪽 침대','출입구'],['세면대','복도 끝'],195,306,.26],
+ [['책상 아래'],['오른쪽 침대','복도 끝'],540,336,.33],
+ [['창문'],['출입구','복도 끝'],225,485,.29],
+ [['교실 문'],['왼쪽 침대','세면대'],392,127,.34],
+ [['계단'],['안쪽 칸','창가'],295,398,.34],
+ [['첫째 칸'],['신발장','출입구'],465,182,.35]
 ]
 const sprites=profiles.map((_,i)=>{let a=new Image();a.src='./assets/scares/'+i+'.webp';return a})
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
@@ -66,7 +71,9 @@ async function show(i,x){
  const pitch=.9+Math.random()*.19,w=innerWidth,h=innerHeight
  const start=side*w*(.21+Math.random()*.14)
  const size=Math.min(w*(i===14?1.52:1.92),h*(i===14?1.6:1.85))
- const offset=[.35,.61,1]
+ const offset=i<15?[.35,.61,1]:[
+  [.48,.5,1],[.27,.74,1],[.38,.68,1],[.4,.57,1],[.5,.42,1]
+ ][i-15]
  const base=i===2?0:h-size
  g.style.backgroundImage='url('+sprites[i].src+')'
  g.style.width=size+'px'
@@ -88,9 +95,9 @@ async function show(i,x){
    if(!reduced){
     const entry=i===2?-size*.24:i===0?size*.16:i===4?0:size*.09
     const from=pose(j===0?dx*(i===4?1.36:1.05):start*(j===1?1:.66),j===0?entry:0,j===0?.29:offset[j-1])
-    const rush=[152,118,194,105,178,112,215,130,165,188,142,226,168,247,132][i]
-    const peak=[.68,.57,.74,.6,.69,.75,.62,.52,.81,.64,.73,.79,.66,.72,.61][i]
-    const bend=[.02,-.05,0,.03,.14,-.04,.17,-.09,.01,-.15,.08,-.12,.015,.105,-.16][i]*w*Math.sign(side)
+    const rush=[152,118,194,105,178,112,215,130,165,188,142,226,168,247,132,122,184,101,238,158][i]
+    const peak=[.68,.57,.74,.6,.69,.75,.62,.52,.81,.64,.73,.79,.66,.72,.61,.58,.68,.65,.76,.7][i]
+    const bend=[.02,-.05,0,.03,.14,-.04,.17,-.09,.01,-.15,.08,-.12,.015,.105,-.16,-.025,.06,-.13,.19,-.07][i]*w*Math.sign(side)
     if(j===2){
      const frames=[
       {transform:from,offset:0,easing:'cubic-bezier(.52,.04,.79,.42)'},
@@ -101,7 +108,9 @@ async function show(i,x){
       // Mask recoil, raincoat skid, low spring, pendulum and twin feint.
       const [lift,roll,zoom,skew]=[
        [-.06,23,.56,-.02],[.09,-11,.84,.05],[.18,4,.69,0],
-       [-.14,-22,.78,-.03],[.015,16,.87,.11]
+       [-.14,-22,.78,-.03],[.015,16,.87,.11],
+       [.08,-4,.52,.02],[-.04,7,.97,.015],[.05,-17,.81,-.08],
+       [.12,34,.67,-.14],[-.09,-8,.61,.07]
       ][i-10]
       const sign=Math.sign(side||1)
       frames[1].transform=pose(dx+bend,dy*.42+lift*h,zoom)+' rotate('+roll*sign+'deg)'
@@ -116,9 +125,9 @@ async function show(i,x){
     }else{
     const middle=[
       [0,.04],[.02,0],[0,-.04],[0,.025],[.06,0],
-      [0,.075],[-.115,.015],[.034,.02],[0,-.085],[.105,.035],[-.045,.02],[.085,.09],[0,.14],[-.08,-.09],[.115,-.02]
+      [0,.075],[-.115,.015],[.034,.02],[0,-.085],[.105,.035],[-.045,.02],[.085,.09],[0,.14],[-.08,-.09],[.115,-.02],[0,.03],[-.06,0],[.04,-.08],[.12,.06],[-.03,.11]
     ][i]
-    const tilt=i<10?0:[[-5,12],[3,-8],[0,4],[-13,14],[9,-9]][i-10][j]
+    const tilt=i<10?0:[[-5,12],[3,-8],[0,4],[-13,14],[9,-9],[0,-3],[-9,3],[6,-10],[15,-24],[-4,11]][i-10][j]
     const turn=tilt*Math.sign(side||1)
     const frames=[from,pose(dx+middle[0]*w*Math.sign(side||1),dy+middle[1]*size,scale*.94)+' rotate('+turn+'deg)',end]
     g.animate({transform:frames},{duration:duration[j]*.82,easing:'ease-out'})

@@ -15,18 +15,18 @@ with sync_playwright() as p:
  def click(name):
   el=t.get_by_role('button',name=name,exact=True)
   (el.tap if m else el.click)()
- for k in range(3):
+ for k in range(4):
   t.goto(os.getenv('LIVE','http://127.0.0.1:8766/'),timeout=60000)
   click('수색 시작')
-  for room,spot,ids in [('교실','책상 아래',[0,5,12]),('복도','창문',[1,9,11]),('복도','교실 문',[4,7,10]),('현관','계단',[3,6,13]),('화장실','첫째 칸',[2,8,None]),('교실','창가',[None,None,14])]:
+  for room,spot,ids in [('교실','책상 아래',[0,5,12,15]),('복도','창문',[1,9,11,16]),('복도','교실 문',[4,7,10,17]),('현관','계단',[3,6,13,18]),('화장실','첫째 칸',[2,8,None,19]),('교실','창가',[None,None,14,None])]:
    i=ids[k]
    if i is None:continue
    click(room)
-   t.evaluate("""k=>{let count=0;Math.random=()=>new Error().stack.includes('at encounter ')&&++count===2?[.1,.54,.95][k]:.08}""",k)
+   t.evaluate("""k=>{let count=0;Math.random=()=>new Error().stack.includes('at encounter ')&&++count===2?[.1,.39,.69,.95][k]:.08}""",k)
    click(spot)
    t.wait_for_function("id=>cues.includes(id+':2')",arg=i,timeout=8000)
    t.wait_for_timeout(110)
-   t.screenshot(path=f'/tmp/phase4-{m}-{i}.jpg')
+   t.screenshot(path=f'/tmp/phase5-{m}-{i}.jpg')
    t.wait_for_function("!document.body.hasAttribute('aria-busy') && fx.hidden")
    assert not errors,errors
    print('PASS',m,i,flush=True)
