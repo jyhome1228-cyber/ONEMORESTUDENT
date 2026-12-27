@@ -2176,7 +2176,7 @@ const held=k=>+!!keys[k]
 $('restart').onclick=()=>location.reload()
 function frame(now){
  if(won)return
- const dt=Math.min(.075,(now-last)/1000);last=now
+ const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now
  const back=keys.KeyQ||active(rear)
  const crouch=keys.ControlLeft||keys.ControlRight||keys.KeyC||active(duck)
  const running=!crouch&&(keys.ShiftLeft||keys.ShiftRight||active(run))
