@@ -580,10 +580,10 @@ function lamp(x,z){
  }
 }
 // Dusty glass catches narrow reflections from the fluorescent tubes.
-const paneMat=new T.ShaderMaterial({uniforms:{zonePower:{value:levels}},
+const paneMat=new T.ShaderMaterial({uniforms:{echo7:{value:new T.Vector4(0,0,0,0)},echoFace7:{value:new T.Vector4()},face7:{value:null},zonePower:{value:levels}},
  transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec3 pos;void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
- fragmentShader:powerGLSL+`varying vec3 pos;
+ fragmentShader:powerGLSL+`varying vec3 pos;uniform vec4 echo7,echoFace7;uniform sampler2D face7;
  void main(){
  vec3 v=pos-cameraPosition;
  float mist=sin(pos.z*61.+sin(pos.y*1.3))*sin(pos.z*173.);
@@ -596,6 +596,23 @@ const paneMat=new T.ShaderMaterial({uniforms:{zonePower:{value:levels}},
  vec2 ref=vec2(abs(k*v.x)-1.8,mod(pos.z+k*v.z+2.,4.5)-2.25);
  float lamp=powerAt(pos)*step(.0,v.y)*exp(-60.*ref.x*ref.x-2.*ref.y*ref.y);
  gl_FragColor=vec4(vec3(.21,.31,.37)+lamp*.55,.09+streak*.16+.12*exp(-6.*abs(h-.91))+.34*lamp);
+ if(echo7.w>0.&&pos.x<0.){
+  // Intersect the eye ray with a virtual figure behind this pane.
+  vec2 q=pos.zy+v.zy*echo7.z/max(.06,-v.x)-echo7.xy;
+  float shoulder=(1.-smoothstep(.23,.31,abs(q.x+.05*q.y)+.12*abs(q.y+.52)))*(1.-smoothstep(-.37,-.19,q.y+.36*abs(q.x)))*smoothstep(-1.42,-.36,q.y);
+  q.x+=q.y*.22+.003*mist;
+  float strands=sin(q.x*414.+q.y*5.);
+  float hair=1.-smoothstep(.83,1.,length((q+vec2(0.,.075))/vec2(.17,.34))+.035*strands);
+  vec2 a=q/vec2(.124,.17);
+  float skin=(1.-smoothstep(.62,.98,length(a)))*smoothstep(-.79,-.41,a.x+.14*strands);
+  vec2 uv7=echoFace7.xy+echoFace7.zw*clamp(a,vec2(-.8),vec2(.8));
+  vec3 portrait7=texture2D(face7,uv7).rgb;
+  vec3 tint7=vec3(.006,.011,.014)+vec3(.60,.73,.76)*sqrt(max(portrait7,vec3(0.)))*skin;
+  float alpha7=max(shoulder,hair)*echo7.w*(.93-.25*streak);
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,tint7,smoothstep(.0,.28,alpha7));
+  gl_FragColor.a=mix(gl_FragColor.a,.95,alpha7);
+ }
+
  }`})
 const paneGeo=new T.PlaneGeometry(2.68,2.01)
 function windows(x,z){
@@ -1954,7 +1971,7 @@ function wake(){
  if(ac.state==='suspended')ac.resume().catch(()=>{})
 }
 for(const e of ['pointerdown','keydown','touchend'])document.addEventListener(e,()=>{if(!paused)wake()},true)
-function hit(hz,vol,len,delay=0,pan=0,tone=false){
+function hit(hz,vol,len,delay=0,pan=0,tone=false,bus=ac?.destination){
  if(!ac||ac.state!=='running')return
  const s=tone?ac.createOscillator():ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter()
  const t=ac.currentTime+delay
@@ -1964,7 +1981,7 @@ function hit(hz,vol,len,delay=0,pan=0,tone=false){
  const p=ac.createStereoPanner();p.pan.value=pan
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.009)
  g.gain.exponentialRampToValueAtTime(.0001,t+len)
- s.connect(f).connect(g).connect(p).connect(ac.destination)
+ s.connect(f).connect(g).connect(p).connect(bus)
  s.start(t,tone?0:Math.random()*.27);s.stop(t+len)
 }
 function steps(delta,run,quiet){
@@ -3004,6 +3021,135 @@ gl.domElement.addEventListener('webglcontextrestored',()=>{
  resize();$('resume').disabled=false
  if(!won)$('guideText').textContent='화면을 복구했습니다. 현재 위치에서 계속하세요.'
 })
+// One shared apparition draw, no extra cameras, lights or shadow passes.
+const haunt7=(()=>{
+ const ghost=new T.InstancedMesh(new T.SphereGeometry(1,10,8),new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false}),19)
+ ghost.name='Hallway apparition';ghost.frustumCulled=false;ghost.visible=false;scene.add(ghost)
+ const bone=new T.Object3D()
+ let count=0
+ function oval(a,b,c,w,h,d,angle,ink=0x030407){
+  bone.position.set(a,b,c);bone.scale.set(w,h,d);bone.rotation.z=angle;bone.updateMatrix()
+  ghost.setMatrixAt(count,bone.matrix);ghost.setColorAt(count++,new T.Color(ink))
+ }
+ oval(0,1.17,0,.207,.37,.112,.065)
+ oval(.02,.875,0,.19,.22,.108,-.04)
+ oval(-.035,1.51,0,.061,.14,.06,.14)
+ oval(-.086,1.681,0,.125,.18,.126,.39)
+ oval(-.083,1.655,.064,.085,.126,.072,.39,0x6b706a)
+ for(const side of [-1,1]){
+  oval(.09*side,.595,0,.079,.29,.078,.044*side)
+  oval(.112*side,.235,-.02,.05,.238,.052,-.052*side)
+  oval(.104*side,.043,.036,.057,.04,.117,0)
+  oval(.21*side,1.29,0,.054,.205,.067,.114*side)
+  oval(.24*side,1.003,.015,.037,.177,.048,-.04*side)
+  oval(.24*side,.807,.018,.029,.084,.026,.1*side,0x181a1c)
+  oval(-.083+side*.095,1.498,.105,.04,.24,.054,.06*side)
+ }
+ ghost.count=count
+ const pane=paneMat.uniforms,echo=pane.echo7.value
+ pane.face7.value=studentAtlas
+ const rand=(a,b)=>a+Math.random()*(b-a)
+ const recent=new Map()
+ let scene7=null,wait=rand(3.6,7),walked=0,lastFloor=level,lastKind='',quiet=0
+ function end(){
+  if(scene7?.door)pose(scene7.door)
+  quiet=0;scene7=null;ghost.visible=false;echo.w=0;walked=0;wait=rand(7,16)
+ }
+ function heel(s){
+  if(!ac||ac.state!=='running')return
+  const pan=ac.createPanner(),right=s.side+.13*(s.n%2?1:-1),behind=3.8-.53*s.n
+  pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=1.6
+  // Audio listener looks down -Z. Rotate the fixed trail as the player turns.
+  const a=yaw+glance+offset-s.angle
+  pan.setPosition(right*Math.cos(a)-behind*Math.sin(a),-1.24,behind*Math.cos(a)+right*Math.sin(a))
+  pan.connect(ac.destination)
+  hit(rand(118,146),.14,.17,0,0,true,pan)
+  hit(rand(650,920),.18,.14,.043,0,false,pan)
+  if(s.n%2)hit(1860,.053,.19,.086,0,false,pan)
+ }
+ function start(kind,door){
+  const side=Math.random()<.5?-1:1
+  const dir=Math.sign(forward.value.z)
+  const lane=x>8?16:0
+  const s=scene7={kind,door,side,dir,lane,t:0,n:0,beat:0,limit:Math.floor(rand(3,6)),angle:yaw+glance+offset}
+  recent.set(kind,elapsed+rand(27,49));lastKind=kind
+  if(kind==='hall'){
+   ghost.visible=true;ghost.material.opacity=0
+   ghost.rotation.y=dir<0?0:Math.PI
+   ghost.position.set(lane,.012,dir<0?-25.1:4.32)
+   s.hold=rand(.63,1.68)
+  }else if(kind==='glass'){
+   const depth=rand(.72,1.16)
+   const depthToGlass=Math.max(.22,x+1.81)
+   const aim=z+forward.value.z*depthToGlass/Math.max(.2,-forward.value.x)
+   // Keep the eyes clear of the uprights, even at a grazing angle.
+   const middle=Math.floor(aim/1.5)*1.5+.75
+   const onGlass=middle+T.MathUtils.clamp(aim-middle,-.38,.38)
+   const along=z+(onGlass-z)*(1+depth/depthToGlass)
+   echo.set(along+side*.085,rand(1.53,1.75),depth,0)
+   pane.echoFace7.value.set(...[(level-.5)/5,.27,.123,.25])
+   s.hold=rand(.87,1.62)
+   hit(2370,.026,.42,0,-.63)
+  }else if(door){
+   s.home=door.open;s.amount=rand(.23,.46);s.pan=Math.max(-.9,Math.min(.9,(-(door.x-x)*forward.value.z+(door.z-z)*forward.value.x)/5))
+   hit(387,.095,.46,0,s.pan);hit(170,.06,.56,.07,s.pan,true)
+  }
+ }
+ return function(dt,distance){
+  const dir=forward.value,phase=current().root.userData.phase
+  if(level!==lastFloor){lastFloor=level;end();wait=rand(2.6,6);return}
+  if(won||refuge||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','drop'].includes(phase))){
+   if(scene7)end()
+   return
+  }
+  if(!scene7){
+   quiet+=dt;walked+=Math.min(distance,.4);wait-=dt
+   const glanceOnly=wait>0
+   if(walked<1.7||(glanceOnly&&(quiet<4||dir.x>-.51)))return
+   const lane=x>8?16:0
+   if(Math.abs(x-lane)>1.78)return
+   const choices=[]
+   function offer(k){if(k!==lastKind&&elapsed>=(recent.get(k)||0))choices.push(k)}
+   const sight=dir.z<0?z+25.1:4.32-z
+   if(Math.abs(dir.z)>.91&&sight>8&&sight<24)offer('hall')
+   if(lane===0&&dir.x<-.51&&z<2&&z> -23&&Math.abs(dir.y)<.37){
+    const panelZ=z+dir.z*(x+1.81)/-dir.x
+    if(panelZ<2.82&&panelZ> -23.8)offer('glass')
+   }
+   if(glanceOnly&&!choices.includes("glass"))return
+   const door=doors.find(o=>!o.stall&&!o.locked&&o.goal===o.open&&Math.abs(o.x-lane)<3&&Math.abs(o.z-z)<7&&(o.z-z)*dir.z+(o.x-x)*dir.x>2.45)
+   if(door)offer('door')
+   if(distance>.003)offer('trail')
+   if(!choices.length)return
+   const kind=choices.includes('glass')?'glass':choices[Math.floor(Math.random()*choices.length)]
+   start(kind,kind==='door'?door:null)
+  }
+  const s=scene7,t=s.t+=dt
+  if(s.kind==='hall'){
+   const range=(ghost.position.z-z)*s.dir
+   if(range<4||dir.z*s.dir<.42||Math.abs(x-s.lane)>1.85)return end()
+   if(beam.value>.6&&dir.z*s.dir>.982)s.hold=Math.min(s.hold,.72)
+   const vanish=T.MathUtils.smoothstep(t,s.hold,s.hold+.54)
+   ghost.position.x=s.lane+s.side*(.26+vanish*(calm?.24:1.81))
+   ghost.rotation.z=s.side*(.028+.19*vanish+.014*Math.sin(5*t))
+   ghost.material.opacity=.93*T.MathUtils.smoothstep(t,0,.24)*(1-vanish)
+   if(vanish>=1)end()
+  }else if(s.kind==='glass'){
+   if(dir.x>-.18||x>1.8||t>s.hold)return end()
+   echo.y-=dt*.035
+   echo.w=.84*T.MathUtils.smoothstep(t,0,.24)*(1-T.MathUtils.smoothstep(t,s.hold-.21,s.hold))
+  }else if(s.kind==='trail'){
+   if(Math.cos(yaw+glance+offset-s.angle)<.15||s.n>=s.limit)return end()
+   if(t>=s.beat){heel(s);s.n++;s.beat=t+rand(.33,.61)+(s.n===2?rand(0,.36):0)}
+  }else{
+   const o=s.door
+   if(o.locked||o.open!==s.home||o.goal!==s.home||Math.hypot(o.x-x,o.z-z)<2.12)return end()
+   const travel=T.MathUtils.smoothstep(t,0,.51)*(1-T.MathUtils.smoothstep(t,.79,1.01))
+   pose(o);o.g.position.z+=o.dir*(s.home?-1:1)*s.amount*travel
+   if(t>=1.01){hit(121,.18,.26,0,s.pan,true);hit(650,.2,.22,.01,s.pan);end()}
+  }
+ }
+})()
 let last=performance.now()
 showSheet()
 const held=k=>+!!keys[k]
@@ -3047,7 +3193,7 @@ function frame(now){
  if(refuge)cam.position.set(refuge.x,refuge.locker?1.415:.354,refuge.z)
  cam.rotation.set(pitch+tilt+(calm?0:shake*Math.sin(now*.071)),yaw+glance+offset,calm?0:shake*Math.cos(now*.097),'YXZ')
  cam.getWorldDirection(forward.value)
- updateLighting(dt);updateUse(dt);exitTick(dt)
+ updateLighting(dt);updateUse(dt);exitTick(dt);haunt7(dt,distance)
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
