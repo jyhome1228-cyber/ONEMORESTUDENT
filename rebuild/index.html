@@ -1459,11 +1459,11 @@ float blocked10(sampler2D depthMap,mat4 vp,vec3 site,vec3 n,float radius){
 
 const mat=new T.MeshBasicMaterial()
 mat.onBeforeCompile=s=>{
- s.vertexShader='varying vec3 p,N;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\np=(instanceMatrix*vec4(position,1.)).xyz;N=normalize(normal/max(vec3(.002),vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z)));')
+ s.vertexShader='varying vec3 p,N;varying float wall18;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwall18=step(.84,instanceMatrix[1].y)*step(.115,min(instanceMatrix[0].x,instanceMatrix[2].z))*step(1.46,max(instanceMatrix[0].x,instanceMatrix[2].z));p=(instanceMatrix*vec4(position,1.)).xyz;N=normalize(normal/max(vec3(.002),vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z)));')
  s.uniforms.zonePower={value:levels};s.uniforms.timber={value:surfaces[0]};s.uniforms.plaster={value:surfaces[1]};s.uniforms.stone={value:surfaces[2]}
  s.uniforms.story14=storey;s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse;s.uniforms.beam=beam;s.uniforms.forward=forward;s.uniforms.eyeLight={value:cam.position}
  Object.assign(s.uniforms,{rain6,floor6:storey,mossMap:{value:moss},topDepth:{value:roof.buffer.depthTexture},torchDepth:{value:handheld.buffer.depthTexture},topVP:{value:roof.matrix},torchVP:{value:handheld.matrix},coverage})
- s.fragmentShader=shadowCode+powerGLSL+'uniform float story14;uniform sampler2D aoMap2,grainMap,timber,plaster,stone;uniform float pulse,beam;uniform vec3 forward,eyeLight;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.fragmentShader=shadowCode+powerGLSL+'uniform float story14;uniform sampler2D aoMap2,grainMap,timber,plaster,stone;uniform float pulse,beam;uniform vec3 forward,eyeLight;varying vec3 p,N;varying float wall18;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
  vec2 uv=abs(N.y)>.5?p.xz:vec2(p.x+p.z,p.y);
  if(p.x< -2.2 || p.x>26.2){
  vec2 unit=uv*vec2(1.2,.81);
@@ -1736,6 +1736,61 @@ mat.onBeforeCompile=s=>{
   float tone=fract(sin(dot(floor(panel),vec2(42.1,17.7)))*417.2);
   float speck=texture2D(plaster,p.xz*2.8).r;
   lit*=vec3(1.,.993,.96)*(.86+.08*tone+.19*speck)*(1.-.56*max(joint.x,joint.y));
+ }
+ // Different wear at contact height, along traffic lanes and around roof joints.
+ if(p.z>=-28. && p.z<7.05){
+  vec2 seed18=vec2(1.372,3.821)*floor6;
+  if(wall18>.5 && abs(N.y)<.1 && p.y<3.395){
+   vec2 w18=vec2(dot(p.xz,abs(N.x)>.5?vec2(0.,1.):vec2(1.,0.)),p.y)+seed18;
+   float grit18=texture2D(plaster,w18*1.77).g;
+   float track18=texture2D(mossMap,w18*vec2(.46,.036)).g;
+   float run18=texture2D(grainMap,w18*vec2(.135,.004)).r;
+   float water18=smoothstep(.51,.74,track18*.65+run18*.25+grit18*.1);
+   float lip18=3.36-water18*1.38-.19*grit18-.11*run18;
+   float drip18=smoothstep(lip18-.065,lip18+.04,p.y)*water18;
+   float salt18=1.-smoothstep(.008,.046,abs(p.y-lip18));
+   float base18=1.-smoothstep(.04,.23+track18*.31,p.y);
+   float chip18=smoothstep(.53,.74,grit18*.57+run18*.26+track18*.17);
+   float bump18=exp(-32.*abs(p.y-.78-.026*sin(w18.x*3.)))*smoothstep(.4,.6,run18);
+   float scrape18=chip18*(base18+.58*exp(-7.*abs(p.y-.81)));
+   outgoingLight=mix(outgoingLight,vec3(.29,.253,.196)*(.3+grit18),clamp(.73*scrape18,0.,1.));
+   outgoingLight*=mix(vec3(1.),vec3(.55,.414,.27),drip18);
+   lit*=1.-.23*salt18*water18-.31*base18-.41*bump18;
+  }
+  if(abs(p.y-3.4)<.003 && N.y<-.95){
+   vec2 cell18=p.xz/vec2(.6,1.2);
+   vec2 seam18=abs(fract(cell18+.5)-.5)*vec2(.6,1.2);
+   float edge18=min(seam18.x,seam18.y);
+   vec2 bay18=floor((p.xz+vec2(2.,6.))/vec2(4.,4.5));
+   vec2 src18=(bay18+.5)*vec2(4.,4.5)-vec2(2.,6.);
+   float rand18=fract(sin(dot(bay18+seed18,vec2(23.4,11.3)))*3721.4);
+   src18+=vec2((rand18-.5)*2.,sin(rand18*31.)*.89);
+   src18.x=.6*floor(src18.x/.6+.5);
+   float fibre18=texture2D(plaster,(p.xz+seed18)*.89).g;
+   float leak18=length((p.xz-src18)*vec2(1.02,.72))+.32*(fibre18-.48)+.15*(f-.5);
+   float contour18=leak18-.21-.54*rand18;
+   float rim18=1.-smoothstep(.009,.056,abs(contour18));
+   float tea18=(1.-smoothstep(-.18,.07,contour18))*smoothstep(.2,.68,rand18);
+   float joint18=exp(-43.*edge18);
+   outgoingLight*=mix(vec3(1.),vec3(.79,.615,.39),tea18);
+   lit*=1.-.25*rim18*rand18-.14*joint18*(.5+tea18);
+  }
+  if(abs(p.y)<.004 && N.y>.95){
+   vec2 g18=p.xz+seed18;
+   float lane18=exp(-1.47*localX*localX);
+   float threshold18=exp(-1.4*abs(localX-1.9)-2.6*abs(mod(p.z+2.25,4.5)-2.25));
+   float worn18=clamp(lane18+.95*threshold18,0.,1.);
+   float grit18=texture2D(stone,g18*.69).g;
+   vec2 step18=vec2(p.x+.32*p.z,p.z-.32*p.x)+seed18;
+   vec2 tile18=floor(step18*vec2(1.75,2.6));
+   float id18=fract(sin(dot(tile18,vec2(57.3,32.5)))*3978.2);
+   vec2 spot18=fract(step18*vec2(1.75,2.6))-.5;
+   float scratch18=abs(spot18.y+.8*spot18.x*spot18.x+spot18.x*(id18-.45));
+   float mark18=(1.-smoothstep(.012,.041+min(.15,fwidth(scratch18)),scratch18))*(1.-smoothstep(.09,.33,abs(spot18.x)));
+   mark18*=smoothstep(.79,.93,id18)*smoothstep(.19,.56,grit18)*(1.-smoothstep(3.,9.,distance(cameraPosition,p)));
+   outgoingLight*=1.-.49*mark18-.12*threshold18+.11*worn18*grit18;
+   shine6*=1.-.46*worn18-.44*mark18;
+  }
  }
  // Roll off flashlight highlights on porcelain and preserve the black LCD surface.
  if(wash && mod(p.x,8.)>7.065 && mod(p.x,8.)<7.68 && p.y>.93 && p.y<1.09){
@@ -2161,8 +2216,8 @@ function react17(dt){
  const p=tap17.person
  if(level!==tap17.floor||won||!helpers.some(h=>h.person===p&&h.root.visible)){tap17=null;return}
  tap17.age+=dt
- if(tap17.age<1.06)return
- if(p.real && tap17.age<2.12){
+ if(tap17.age<1.44)return
+ if(p.real && tap17.age<2.68){
   if(!p.spoken){p.spoken=true;notify('“선생님… 저도 데려가 주세요.”')}
   return
  }
@@ -2841,13 +2896,14 @@ function buildStudent(profile,index){
  }
 
  profile.arms=limbs
+ profile.pose18={hips,body,neck,knot}
  if(profile.helper){
   const role=profile.role
   hips.position.y=.935
   root.rotation.y=1.22
   hair.color.setHex([0x231a17,0x151315,0x241b14,0x36211b,0x13181b][role])
   tie.color.setHex([0x364b52,0x613237,0x243941,0x4d4032,0x413250][role])
-  let response=0
+  let response=0,reacting18=null,side18=1,heading18=1.22
   return (t,dt)=>{
    const dx=x-profile.x,dz=z-profile.z,near=Math.hypot(dx,dz)<3.6
    const wave=sin(t*(2.3+role*.3)+role),panic=sin(t*18)*.022
@@ -2856,39 +2912,59 @@ function buildStudent(profile,index){
    knot.rotation.x=-.045-.018*wave
    const damp=1-Math.exp(-dt*5)
    response+=((profile.person.spoken?1:0)-response)*damp
-   const target=profile.person.spoken?Math.atan2(dx,dz):1.22+.036*wave
+   const tapAge18=tap17?.person===profile.person?tap17.age:-1
+   const ramp18=(a,b)=>T.MathUtils.smoothstep(tapAge18,a,b)
+   if(tapAge18>=0 && reacting18!==tap17){
+    reacting18=tap17;heading18=root.rotation.y
+    const behind=Math.atan2(dx,dz)-heading18
+    side18=Math.sin(behind)<0?-1:1
+    response=0
+   }
+   const glance18=profile.person.spoken?.94:ramp18(.21,.44)-.29*ramp18(.52,.73)+.23*ramp18(1.08,1.33)
+   const target=profile.person.spoken?Math.atan2(dx,dz):tapAge18<0?1.22+.036*wave:heading18+side18*.27*ramp18(.94,1.38)
    const delta=Math.atan2(sin(target-root.rotation.y),cos(target-root.rotation.y))
    root.rotation.y+=damp*delta*(profile.person.spoken?.82:.43)
    const dir=aim10.set(profile.x,1.26,profile.z).sub(cam.position)
    const incidence15=Math.max(0,(-forward.value.x*dx-forward.value.z*dz)/Math.max(.1,Math.hypot(dx,dz)))
    actorLight.value=.003+.021*(levels[circuit(profile.x,profile.z)]??0)+beam.value*.012*incidence15**26+.19*response
    // Fold the legs toward the chest. Solve both legs to keep the shoes on the floor.
-   const age17=tap17?.person===profile.person?tap17.age:-1
-   const rise=profile.person.spoken?1:T.MathUtils.smoothstep(age17,.34,1.04)
+   // Gather one foot, stay low through the weight transfer, then straighten.
+   const rise=profile.person.spoken?1:.17*ramp18(.32,.69)+.68*ramp18(.65,1.18)+.15*ramp18(1.15,1.4)
    const fold=1-rise
-   const twitch=age17<0?0:Math.exp(-11*age17)+(age17<.19?0:Math.exp(-14*(age17-.19)))
-   const listen=T.MathUtils.smoothstep(age17,.18,.62)*fold
+   const twitch=(ramp18(0,.06)-ramp18(.06,.18))+.72*(ramp18(.19,.24)-ramp18(.24,.37))
+   const brace18=ramp18(.32,.62)-ramp18(.75,1.18)
+   const hold18=profile.person.spoken?1-response:1
+   const turn18=glance18*hold18*side18
+   const sway18=side18*(.046*brace18-.023*(ramp18(.78,1.04)-ramp18(1.04,1.4)))
    const seat=.178+.004*wave
-   hips.position.y=seat+(.935-seat)*rise
-   body.rotation.set(.13+.32*fold+.22*sin(rise*pi)+wave*.018-.09*twitch,.05*wave+.24*listen,.039*wave+.067*twitch)
-   neck.rotation.set(.084+.66*fold-.32*listen-.16*twitch+wave*.027,.53*listen+response*T.MathUtils.clamp(delta,-.59,.59),.064*wave-.12*twitch)
-   hair16(dt,t,0,0,0)
+   hips.position.set(sway18,seat+(.934-seat)*rise,.104*brace18)
+   hips.rotation.y=.078*turn18*rise
+   body.rotation.set(.105+.365*fold+.255*brace18+wave*.014-.085*twitch,.041*wave+.26*turn18,.024*wave+side18*(.073*twitch-.088*brace18))
+   const lag18=.45*(ramp18(.68,.98)-ramp18(1.08,1.37))
+   neck.rotation.set(.13+.59*fold+lag18-.19*glance18*hold18-.15*twitch+wave*.028,
+     .73*turn18+response*T.MathUtils.clamp(delta,-.65,.65),.034*wave-.12*side18*twitch+.115*turn18)
+   knot.rotation.x-=.35*brace18+.18*fold
    for(const l of limbs){
     const {s,hip,knee,foot,arm,elbow,hand}=l
-    const h=hips.position.y-.086,d=(.228+s*.026)*fold
+    const first18=s===side18
+    const gather18=profile.person.spoken?1:first18?ramp18(.29,.65):ramp18(.66,1.11)
+    const lift18=Math.sin(pi*gather18)
+    const h=hips.position.y-.086-.049*lift18,d=(.228+s*.026)*(1-gather18)-hips.position.z
     const len=Math.hypot(h,d)
     const bend=Math.acos(T.MathUtils.clamp((len*len-.435**2-.425**2)/(2*.435*.425),-1,1))
     hip.rotation.x=-Math.atan2(d,h)-Math.atan2(.425*sin(bend),.435+.425*cos(bend))
     knee.rotation.x=bend
-    foot.rotation.x=-hip.rotation.x-bend
-    foot.rotation.y=s*.12*fold
-    const reach=-.12-1.38*fold+.19*twitch+.028*wave
-    const curl=-.34-.87*fold-.1*wave
+    foot.rotation.x=-hip.rotation.x-bend+.12*lift18
+    foot.rotation.y=s*.12*fold-.075*turn18*rise
+    const release18=profile.person.spoken?1:first18?ramp18(.29,.87):ramp18(.53,1.14)
+    const reach=-.12-1.38*(1-release18)+.18*twitch+.028*wave+.24*brace18
+    const curl=-.34-.87*(1-release18)-.061*wave-.12*lift18
     articulate(l,dt,t,reach,.13-.12*fold,curl,.12+.21*fold,.44,.23,.065+.108*fold+.065*twitch)
    }
   }
  }
 
+ let fromSeat18=null
  let state='hidden',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0
  let goalX=0,goalZ=0,crossing16=null
  // Borrow the floor's rig for a passing student. A sustained beam can turn a pass into a hunt.
@@ -2918,6 +2994,7 @@ function buildStudent(profile,index){
   if(next==='rush'||next==='dash')hauntCue('break',root.position.x,root.position.z)
  }
  function resetGhost(){
+  fromSeat18=null
   root.position.y=0;shade.visible=true;crossing16=null
   angle=pi;velocity=morph=twist=0
   switchTo('hidden')
@@ -3020,7 +3097,7 @@ function buildStudent(profile,index){
   const look=state==='turn'||state==='change'||state==='rush'
   if(!stroll&&!dash)twist=ease(twist,look&&(state!=='turn'||age>.079)?T.MathUtils.clamp(wrap(desired-angle),-1.54,1.54):0,state==='turn'?28:16)
   // Plant one foot, transfer weight, then drive out of the turn.
-  const pivot16=state==='turn'?Math.sin(pi*Math.min(1,age/turnTime16)):0
+  const pivot16=state==='turn'?Math.sin(pi*T.MathUtils.smoothstep(age,.06,turnTime16)):0
   const push16=state==='rush'||dash?Math.sin(pi*Math.min(1,age/.31)):0
   if(state==='rush')speed*=.68+.32*T.MathUtils.smoothstep(age,0,.19)
   velocity=ease(velocity,speed,state==='rush'||dash?10:14)
@@ -3094,6 +3171,14 @@ function buildStudent(profile,index){
     -.19*morph+.12*s*cos(phase-.61)*drive+.07*claw,
     reach?.09+.78*contact:.29+.32*run+.24*morph*claw-.19*tension,reach?1:.22+.56*tension,liftArm+.045*reach)
   }
+  if(fromSeat18){
+   const keep=state==='turn'?1-T.MathUtils.smoothstep(age,0,.245):0
+   for(const [bone,rotation,position] of fromSeat18){
+    bone.quaternion.slerp(rotation,keep)
+    bone.position.lerp(position,keep)
+   }
+   if(!keep)fromSeat18=null
+  }
   face.morphTargetInfluences[0]=morph
   actorLight.value=(stroll?.35+.16*wind16:.018+.982*morph)*((.84+.21*cos(pos.z*1.39)+.59*morph)*(.085+.68*(levels[circuit(pos.x,pos.z)]??0))+.23*morph+beam.value*.38*Math.max(0,Math.cos(aim-yaw))**26)
  }
@@ -3101,9 +3186,16 @@ function buildStudent(profile,index){
  profile.awaken=p=>{
   crossing16=null
   styleFace([1,2,3,4,0][p.role])
+  phase=0
   const previous=helpers[p.role].root
+  const pose18=helpers[p.role].pose18
+  fromSeat18=[hips,body,neck,knot].map((bone,i)=>{
+   const source=[pose18.hips,pose18.body,pose18.neck,pose18.knot][i]
+   return [bone,source.quaternion.clone(),source.position.clone()]
+  })
   for(const [i,l] of limbs.entries()){
    const from=helpers[p.role].arms[i]
+   for(const key of ['hip','knee','foot'])fromSeat18.push([l[key],from[key].quaternion.clone(),from[key].position.clone()])
    for(const k of ['shoulder','arm','elbow','hand'])l[k].quaternion.copy(from[k].quaternion)
    l.posed=true;l.grip=from.grip
   }
