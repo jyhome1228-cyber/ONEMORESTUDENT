@@ -1,4 +1,4 @@
-import {audio,knock,scare} from './noise.mjs'
+import {mix,audio,knock,scare} from './noise.mjs?v=2'
 const $=id=>document.getElementById(id)
 const rooms=[
  ['교실','main-2f-classroom',['출석부',17,66],['책상 아래',49,69],['창가',89,46]],
@@ -35,13 +35,14 @@ async function show(i){
  const g=$('ghost'),fx=$('fx'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const [a,b]=[[290,230],[180,170],[440,275],[215,105],[310,395]][i]
  g.style.backgroundImage='url('+sprites[i].src+')'
- fx.hidden=false;fx.dataset.id=i;scare(i,(a+b)/1000)
+ fx.hidden=false;fx.dataset.id=i
  for(let j=0;j<3;j++){
  const size=Math.min(innerWidth*1.42,innerHeight*1.55)*(reduced?.75:[.48,.68,1][j])
  g.style.width=size+'px';g.style.backgroundPosition=j*50+'% 0'
  g.style.left=(innerWidth-size)/2+(i===4?[.32,.18,0][j]*innerWidth:0)+'px'
  g.style.top=(i===2?Math.min(0,innerHeight*.44-size*.4):innerHeight-size+Math.max(0,size-innerHeight)*.65)+'px'
- fx.dataset.frame=j;await wait([a,b,360][j])
+ await new Promise(requestAnimationFrame)
+ fx.dataset.frame=j;scare(i,j);await wait([a,b,360][j])
  }
  fx.hidden=true
 }
@@ -51,12 +52,12 @@ async function inspect(label){
  try{
  knock()
  if(stage===5&&label==='출입구'){
- $('title').textContent='전원 귀가';$('story').textContent='한서윤과 함께 학교를 빠져나왔다. 남은 학생은 없다.';$('start').textContent='다시 수색';$('intro').hidden=false;return}
+ $('title').textContent='전원 귀가';$('story').textContent='한서윤과 함께 학교를 빠져나왔다. 남은 학생은 없다.';$('start').textContent='다시 수색';mix(.8);$('intro').hidden=false;return}
  if(stage===4&&label===target){stage++;say('“저 여기 있어요.” 서윤의 손을 잡았다. 현관으로 가자.');update();return}
  const id=({'복도 끝':4,'오른쪽 침대':0}[label]??haunt[label]),key=roomIndex+label
  if(stage<5&&id!==undefined&&!seen.has(id)&&!spots.has(key)&&(label==='신발장'||label==='복도 끝'||Math.random()<.65)){
- seen.add(id);say('…');await wait(80+Math.random()*450)
- try{await show(id)}catch{$('fx').hidden=true;seen.delete(id)}
+ seen.add(id);mix(0);say('…');await wait(80+Math.random()*450)
+ try{await show(id)}catch{$('fx').hidden=true;seen.delete(id)}finally{mix(.32)}
  }
  spots.add(key)
  if(stage<4&&label===clues[stage]){
@@ -68,6 +69,16 @@ async function inspect(label){
 function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}
 $('sound').onclick=()=>{on=!on;enable()}
 $('start').onclick=()=>{
- enable();stage=0;target=locations[Math.floor(Math.random()*locations.length)]
+ enable();mix(.32);stage=0;target=locations[Math.floor(Math.random()*locations.length)]
  seen=new Set();spots=new Set();$('intro').hidden=true;visit(0);update()
 }
+
+const slider=$('volume')
+try{slider.value=localStorage.getItem('oms.music')??55}catch{}
+$('pct').value=slider.value+'%'
+slider.oninput=()=>{
+ $('pct').value=slider.value+'%'
+ try{localStorage.setItem('oms.music',slider.value)}catch{}
+ enable()
+}
+$('intro').addEventListener('click',e=>{if(e.target!==$('start'))enable()})
