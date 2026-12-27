@@ -1,9 +1,10 @@
+import {walkHall} from './walk.mjs?v=walk1'
 import {runBody} from './run-body.mjs?v=1'
 import {studentView} from './student-views.mjs?v=motion20'
 import {escapeSequence} from './escape.mjs?v=students2'
 
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
-import {pursuit} from './pursuit.mjs?v=limbs1'
+import {pursuit} from './pursuit.mjs?v=walk1'
 import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=11'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -158,9 +159,13 @@ function stage(){
  document.body.classList.toggle('blackout',rescued>=10)
  following=false;bath=false
  state('map',null);progress()
- findNext();showMap()
+ const previous=[building,floor,section,look]
+ findNext()
+ const moved=previous[0]!==building||previous[1]!==floor||previous[2]!==section
+ showMap(moved,previous[3])
 }
-function showMap(walk=false){
+const hallway=preload('backgrounds/hall')
+function showMap(walk=false,from=look,reverse=false){
  map.hidden=false;map.replaceChildren()
  const base=building*12+floor*4+section*2
  const hall=document.createElement('div')
@@ -176,16 +181,21 @@ function showMap(walk=false){
  const control=(label,fn,cls)=>{
   const b=document.createElement('button')
   b.textContent=label;b.className=cls
-  b.onclick=()=>{if(phase==='map'){doorCue('step');fn()}}
+  b.onclick=()=>{if(phase==='map')fn()}
   nav.append(b)
  }
- control(building?'본관으로':'별관으로',()=>{building=1-building;floor=section=look=0;showMap(true)},'cross')
+ control(building?'본관으로':'별관으로',()=>{const prev=look;building=1-building;floor=section=look=0;showMap(true,prev)},'cross')
  for(let i=0;i<(building?2:3);i++){
-  control((i+1)+'층',()=>{floor=i;section=look=0;showMap(true)},'level')
+  control((i+1)+'층',()=>{const prev=look;floor=i;section=look=0;showMap(true,prev)},'level')
   nav.lastChild.setAttribute('aria-current',floor===i)
   if([0,1,2,3].every(k=>visited.has(building*12+i*4+k)))nav.lastChild.textContent+=' ✓'
  }
- control(section?'← 입구':'안쪽 →',()=>{section=1-section;look=0;showMap(true)},'walk')
+ function advance(){
+  if(phase!=='map')return
+  const prev=look;section=1-section;look=0;showMap(true,prev,!section)
+ }
+ control(section?'← 입구':'안쪽 →',advance,'walk')
+ hall.onclick=e=>{if(e.target===hall&&!swiped)advance()}
  const turn=document.createElement('button')
  turn.className='turn'
  function facing(){
@@ -194,14 +204,15 @@ function showMap(walk=false){
  facing()
  turn.onclick=()=>{if(phase==='map'){setLook(1-look);facing()}}
  map.append(turn)
- let down
- hall.onpointerdown=e=>{down=e.clientX}
+ let down,downY,swiped=false
+ hall.onpointerdown=e=>{down=e.clientX;downY=e.clientY;swiped=false}
  hall.onpointerup=e=>{
   if(phase!=='map'||down==null)return
-  if(Math.abs(e.clientX-down)>38){setLook(+(e.clientX<down));facing()}
+  if(Math.abs(e.clientY-downY)>48&&Math.abs(e.clientY-downY)>Math.abs(e.clientX-down)){swiped=true;advance();return}
+  if(Math.abs(e.clientX-down)>38){swiped=true;setLook(+(e.clientX<down));facing()}
  }
  const hint=document.createElement('p')
- hint.textContent='복도 양쪽 문을 직접 열어 보세요.'
+ hint.textContent='문을 열거나 복도 가운데를 눌러 이동하세요.'
  map.append(hint)
  for(let j=0;j<2;j++){
   const idx=base+j,b=document.createElement('button')
@@ -211,8 +222,9 @@ function showMap(walk=false){
   b.innerHTML='<span class="interior"></span><span class="leaf"></span><strong></strong>'
   b.querySelector('strong').textContent=places[idx][0]+(b.disabled?' ✓':'')
   b.querySelector('.interior').style.backgroundImage='url('+preload('backgrounds/'+places[idx][1]).src+')'
+  if(places[idx][1]==='main-2f-classroom')b.querySelector('.interior').style.backgroundPosition='68% center'
   b.onclick=async e=>{
-   if(phase!=='map'||(e.detail&&down!=null&&Math.abs(e.clientX-down)>38))return
+   if(phase!=='map'||(e.detail&&swiped))return
    selected=idx;entry=b;look=j;action.hidden=false
    bath=idx%4===3;round=0;checked.clear();ambushed=false
    const pool=shuffle(roster.filter(n=>n!==roster[rescued]))
@@ -229,7 +241,12 @@ function showMap(walk=false){
   }
   hall.append(b)
  }
- if(walk&&!reduced.matches)hall.animate([{scale:'1.1',opacity:.2},{scale:'1',opacity:1}],{duration:480})
+ if(walk&&!reduced.matches){
+  state('walking',null)
+  walkHall(map,hallway,from,look,reverse,i=>foot(1,.35,i%2?.24:-.24))
+   .finally(()=>state('map',null))
+ }
+
 }
 function stallOrigin(){
  const r=$('row').children[round].getBoundingClientRect()
@@ -298,8 +315,12 @@ function runStudent(token,turns=false){
   if(token!==stamp||!['student','following'].includes(phase))return
   const t=Math.max(0,(now-start)/duration),p=Math.min(t,real?1:turn)
   const beat=p*duration*(following?1.92:pace)/1000
-  const distance=bath?p**1.6:p**2.35
-  const H=startAt?startAt.H+(h*.87-startAt.H)*distance:h*(.22+.65*distance),x=w*(.5+lane*(1-(bath?p:distance)))+H*.018*Math.sin(beat*Math.PI)
+  const door=startAt?.door
+  const distance=door?p*p*(3-2*p):bath?p**1.6:p**2.35
+  const stepOut=door?Math.max(0,(p-.28)/.72):p
+  const crossing=door?stepOut*stepOut*(3-2*stepOut):bath?p:distance
+  const H=startAt?startAt.H+(h*.87-startAt.H)*distance:h*(.22+.65*distance)
+  const x=w*(.5+lane*(1-crossing))+H*.018*Math.sin(beat*Math.PI)
   const y=startAt?startAt.y+(h*.97-startAt.y)*distance:h*.465+H*.58
   ctx.clearRect(0,0,w,h)
   if(!real&&t>=turn){
@@ -308,7 +329,7 @@ function runStudent(token,turns=false){
    return
   }
   if(Math.floor(beat)>last){
-   last=Math.floor(beat);foot(1,p*.65,lane)
+   last=Math.floor(beat);foot(1,p*.65,(x/w-.5)*1.8)
   }
   if(t>=1&&following){
    runner.hidden=true;scene.classList.remove('open');doorCue('slide')
@@ -321,8 +342,14 @@ function runStudent(token,turns=false){
    state('found',quick?'함께 나가기':'학생 구조하기','“선생님… 저 여기 있어요.”')
    return
   }
+  ctx.save()
+  if(door&&p<.36){
+   const pad=w*Math.max(0,p-.28)*2
+   ctx.beginPath();ctx.rect(startAt.left-pad,0,startAt.right-startAt.left+2*pad,h);ctx.clip()
+  }
   if(reduced.matches)figure(ctx,normal,x,y,H,.78)
-  else runBody(ctx,normal,id,x,y,H,beat,.038*Math.cos(beat*Math.PI),.66,.69+.18*p,0,0,plants)
+  else runBody(ctx,normal,id,x,y,H,beat,.038*Math.cos(beat*Math.PI)-lane*Math.sin(crossing*Math.PI)*.26,.62+.29*Math.sin(p*Math.PI),door?.42+.51*Math.min(1,p*2):.69+.18*p,0,0,plants)
+  ctx.restore()
   requestAnimationFrame(tick)
  }
  requestAnimationFrame(tick)
@@ -371,7 +398,7 @@ async function openDoor(){
  state('inspect','문 닫기')
  if(bath&&Math.random()<.68)neighbor(token)
  const roll=Math.random()
- const delay=bath?520+Math.random()*520:roll<.24?760+Math.random()*430:roll<.79?1220+Math.random()*1180:2460+Math.random()*1050
+ const delay=atDoor()?590+Math.random()*1560:bath?520+Math.random()*520:roll<.24?760+Math.random()*430:roll<.79?1220+Math.random()*1180:2460+Math.random()*1050
  const hush=65+Math.random()*515
  await wait(delay-hush)
  if(token!==stamp)return
@@ -388,7 +415,7 @@ const paths=[-.21,.24,0,.02,.37,-.14,.32,-.22,.09,.23,-.31,.27,0,-.12,.17,-.24,.
 let lastLane=-1,side=0,attackPitch=1
 let activeTake
 function rush(mimic=null,returning=false){
- const time=(returning?1560:1300)+Math.random()*320,dir=Math.random()<.5?1:-1
+ const time=(returning?1560:atDoor()?1470:1300)+Math.random()*320,dir=Math.random()<.5?1:-1
  let lane=Math.floor(Math.random()*5)
  if(lane===lastLane)lane=(lane+1+Math.floor(Math.random()*4))%5
  lastLane=lane
@@ -503,6 +530,9 @@ function act(){
 action.onpointerdown=e=>{if(phase!=='found'&&e.isPrimary&&e.button===0){e.preventDefault();act()}}
 action.onclick=e=>{if(phase==='found'||(!e.detail&&e.pointerType!=='touch'))act()}
 document.addEventListener('keydown',e=>{
+ if(phase==='map'&&!e.repeat&&['ArrowUp','ArrowDown','KeyW','KeyS'].includes(e.code)){
+  e.preventDefault();map.querySelector('.walk').click();return
+ }
  if(e.code==='Space'&&$('intro').hidden&&!['event','choose','map'].includes(phase)){e.preventDefault();if(!e.repeat){act()}}
 })
 function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}

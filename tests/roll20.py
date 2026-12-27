@@ -14,7 +14,7 @@ with sync_playwright() as p:
   t.wait_for_function("n=>document.body.dataset.phase===n",arg=name,timeout=12000)
  t.evaluate("()=>{const rng=Math.random;Math.random=()=>document.querySelector('#intro').hidden?.38:rng()}")
  press('#start');phase('map')
- press('.cross');press('.walk');
+ press('.cross');phase('map');press('.walk');phase('map')
  if m:press('.turn')
  press('[data-room="15"]');phase('choose')
  for i in [1,2]:
@@ -25,7 +25,7 @@ with sync_playwright() as p:
    press();phase('warning');phase('rush');press();phase('choose')
   else:
    phase('found');press();phase('map')
- press('.cross');press('.cross');press('.walk')
+ press('.cross');phase('map');press('.cross');phase('map');press('.walk');phase('map')
  assert t.is_disabled('[data-room="15"]')
  assert not errors,errors
  print('PASS',m)

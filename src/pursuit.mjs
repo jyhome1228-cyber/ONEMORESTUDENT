@@ -60,12 +60,19 @@ export function pursuit(ctx,id,pair,origin,lane,dir,ms,still){
   const path=still?0:[kick,-kick,0,kick*Math.cos(r*Math.PI),-.6*kick][hit]
   const recoil=still?0:Math.sin(decay*Math.PI*2)*(1-decay)*.08
   const vertical=still?0:[0,.04,-.15,.1,.17][hit]*kick
-  const H=(start/(1-(1-start/finish)*p))*(1-.085*gesture)+(zoom-finish)*strike*(1-.075*decay-recoil)
+  const door=origin?.door
+  const run=door?p+.09*Math.sin(p*Math.PI):p
+  const H=(start/(1-(1-start/finish)*run))*(1-.085*gesture)+(zoom-finish)*strike*(1-.075*decay-recoil)
   const lock=ease((p-.54)/.46)
-  const X=w*(.5+lane*(1-ease(p))+(still?0:dir*swerve*arc*(origin?.monster ? .16 : .55)+path*.11))-offset*H*lock
+  const X=w*(.5+lane*(1-ease(door?(p-.21)/.79:p))+(still?0:dir*swerve*arc*(origin?.monster ? .16 : .55)+path*.11))-offset*H*lock
   const Y=(origin?.y!=null?(origin.y-h*.465-start*.58)*(1-lock):0)+h*.465+H*(.58+lock*(.42-cy))+h*(vertical+.052*gesture)-.012*H*gait*gait*(1-lock)
   ctx.clearRect(0,0,w,h)
-  const light=.71+.19*p-.32*wave+.08*kick
+  ctx.save()
+  if(door&&p<.33){
+   const pad=w*Math.max(0,p-.21)*2
+   ctx.beginPath();ctx.rect(origin.left-pad,0,origin.right-origin.left+2*pad,h);ctx.clip()
+  }
+  const light=(door?.46+.25*ease(p/.32):.71)+.19*p-.32*wave+.08*kick
   const drive=still?0:(.66+.34*ease(t*6))*(1-ease((lock-.62)/.32))
   const current=cut<.5?normal:changed
   if(!still&&lock<.94){
@@ -79,6 +86,7 @@ export function pursuit(ctx,id,pair,origin,lane,dir,ms,still){
    figure(ctx,current,0,Y-pivot,H,light)
    ctx.restore()
   }
+  ctx.restore()
   // The beam catches the face first. Keep the unlit side and uniform in room shadow.
   ctx.save()
   ctx.globalCompositeOperation='source-atop'
