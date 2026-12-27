@@ -27,9 +27,9 @@ with sync_playwright() as p:
   press('#start');press('#action')
   t.wait_for_function("document.body.dataset.phase==='rush'",timeout=12000)
   assert t.locator('#fx').get_attribute('data-id')==str(i)
-  t.wait_for_timeout(905)
+  t.wait_for_timeout(680)
   assert t.evaluate('hits.length')>=2
-  if i in [0,2,3,11,14,19]:t.screenshot(path=f'/tmp/stride{m}-{i}.jpg')
+  if os.getenv('CAPTURE_RUSH'):t.screenshot(path=f'/tmp/stride{m}-{i}.jpg')
   press('#action')
   t.wait_for_function("document.body.dataset.phase==='closed'",timeout=4500)
   assert not errors,errors
