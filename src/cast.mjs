@@ -9,9 +9,14 @@ const secondPair=[
  [[118,5,178,473],[440,27,145,447],[717,7,187,470],[1031,24,163,453],[1341,12,160,467]],
  [[115,485,180,480],[439,508,147,452],[719,489,185,476],[1040,502,154,460],[1341,494,166,470]]
 ]
+const thirdPair=[
+ [[114,20,176,464],[439,13,150,470],[726,11,163,472],[1030,22,179,461],[1335,5,183,479]],
+ [[122,504,170,462],[440,503,142,462],[730,504,168,461],[1039,502,168,464],[1333,491,183,475]]
+]
 export const pairedAtlases=[
  {path:"characters/paired-01",offset:0,rects:firstPair},
- {path:"characters/paired-02",offset:5,rects:secondPair}
+ {path:"characters/paired-02",offset:5,rects:secondPair},
+ {path:"characters/paired-03",offset:10,rects:thirdPair,faces:[[123,503,130,130],[445,502,130,130],[729,503,130,130],[1035,501,134,134],[1338,490,134,134]]}
 ]
 function frameFrom(img,[x,y,w,h]){
  const frame=document.createElement('canvas')
@@ -26,7 +31,7 @@ function frameFrom(img,[x,y,w,h]){
 }
 export function castSheets(images,paired=[]){
  const result=rects.map((group,i)=>group.map((rect,j)=>frameFrom(images[i+(j>=15?8:3*Math.floor(j/5))],rect)))
- for(const [k,{offset,rects:cells}] of pairedAtlases.entries()){
+ for(const [k,{offset,rects:cells,faces}] of pairedAtlases.entries()){
   const atlas=paired[k]
   if(!atlas?.naturalWidth||cells.length!==2)continue
   for(let row=0;row<2;row++)for(let i=0;i<5;i++){
@@ -35,7 +40,7 @@ export function castSheets(images,paired=[]){
   for(let i=0;i<5;i++){
    const [x,y,w,h]=cells[1][i]
    const size=Math.round(h*.28)
-   result[2][offset+i]=frameFrom(atlas,[Math.max(x,Math.round(x+w/2-size/2)),y,Math.min(w,size),size])
+   result[2][offset+i]=frameFrom(atlas,faces?.[i]??[Math.max(x,Math.round(x+w/2-size/2)),y,Math.min(w,size),size])
   }
  }
  return result

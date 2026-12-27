@@ -84,3 +84,7 @@ main.lit[data-phase=idle]:before,main.lit #board[data-view=hall]:after{backgroun
  #board #rooms{top:31%}
  #board #rooms button{padding:7px 12px}
 }
+
+/* Full-resolution corridor plates, preserving the existing flashlight and atmosphere layers. */
+#board[data-view=hall][data-tile="0"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hall-b1-hd.webp);background-size:100% 100%,cover;background-position:center,center}
+#board[data-view=hall][data-tile="3"]:before{background-image:linear-gradient(#020605ce,transparent 34%,transparent 64%,#020605ed),url(../assets/backgrounds/hall-4f-hd.webp);background-size:100% 100%,cover;background-position:center,center}

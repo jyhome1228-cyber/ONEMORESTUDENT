@@ -1,8 +1,8 @@
 {
-  "version": "0.20.0",
-  "phase": 20,
+  "version": "0.21.0",
+  "phase": 21,
   "title": "ONE MORE STUDENT — 마지막 출석",
-  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10.",
+  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10. Runtime paired sprites now cover identities 01–15; B1 and 4F use independent full-resolution corridor plates rather than the 3x3 atlas.",
   "target": {
     "backgrounds": 36,
     "normalStudents": 20,
@@ -14,11 +14,12 @@
     "normalStudents": 20,
     "ghostDesigns": 20,
     "ghostStages": 4,
-    "imageFiles": 34,
+    "imageFiles": 37,
     "flashFaces": 10,
     "hallways": 10,
     "hidingPlaces": 2,
-    "redesignedPairs": 10
+    "redesignedPairs": 15,
+    "highResolutionHallways": 2
   },
   "scenes": [
     {
@@ -774,6 +775,30 @@
       "height": 971,
       "bytes": 186778,
       "alpha": true
+    },
+    {
+      "path": "assets/characters/paired-03.webp",
+      "sha": "d9c8b46a940e64c725182ea216b79f3f480aef15",
+      "width": 1619,
+      "height": 971,
+      "bytes": 181550,
+      "alpha": true
+    },
+    {
+      "path": "assets/backgrounds/hall-b1-hd.webp",
+      "sha": "83da347536f63aac385161c267d2ef1755a47b5b",
+      "width": 1672,
+      "height": 941,
+      "bytes": 232184,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/hall-4f-hd.webp",
+      "sha": "ed651510fff9691d33cfd6be88a64cc6e7d922e2",
+      "width": 1672,
+      "height": 941,
+      "bytes": 247602,
+      "alpha": false
     }
   ],
   "pairedAtlases": [
@@ -784,6 +809,10 @@
     {
       "identities": "ST06–ST10 / M06–M10",
       "path": "assets/characters/paired-02.webp"
+    },
+    {
+      "identities": "ST11–ST15 / M11–M15",
+      "path": "assets/characters/paired-03.webp"
     }
   ]
 }

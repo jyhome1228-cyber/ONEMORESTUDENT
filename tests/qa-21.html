@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>21차 캐릭터 QA</title><style>body{background:#151515;color:white;font:16px sans-serif;margin:16px}h1{font-size:20px}section{display:flex;gap:20px}article{position:relative;width:806px;height:500px}iframe{border:0;transform-origin:top left;width:1280px;height:720px;transform:scale(.63)}article.mobile{width:332px;height:720px}article.mobile iframe{width:390px;height:844px;transform:scale(.85)}pre{white-space:pre-wrap}</style><h1>21차 — PC / 모바일 화면 검증</h1><pre id="atlas">스프라이트 확인 중</pre><section><article><p id="pc">PC 준비 중</p><iframe id="desktop" src="../index.html"></iframe></article><article class="mobile"><p id="mob">모바일 준비 중</p><iframe id="phone" src="../index.html"></iframe></article></section><script type="module">
+import {castSheets,pairedAtlases} from '../src/cast.mjs';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,name,ms=90000){const end=performance.now()+ms;while(performance.now()<end){if(fn())return;await sleep(40)}throw Error(name)}
+const load=async path=>{const im=new Image();im.src='../assets/'+path+'.webp';await im.decode();return im}
+try{
+ const legacy=await Promise.all(['students5','ghosts5','faces5','students-b','ghosts-b','faces-b','students-c','ghosts-c','students-d','ghosts-d'].map(n=>load('characters/'+n)))
+ const atlases=await Promise.all(pairedAtlases.map(x=>load(x.path))),cast=castSheets(legacy,atlases),fallback=castSheets(legacy,[atlases[0],atlases[1],null])
+ const sig=new Set()
+ for(let row=0;row<2;row++)for(let i=0;i<20;i++){
+  if(!!cast[row][i].paired!==(i<15)||!!fallback[row][i].paired!==(i<10))throw Error('pair/fallback mismatch')
+  if(i>=15)continue
+  const f=cast[row][i].frame,[x,y,w,h]=pairedAtlases[Math.floor(i/5)].rects[row][i%5],im=atlases[Math.floor(i/5)]
+  if(x<0||y<0||x+w>im.naturalWidth||y+h>im.naturalHeight||f.width!==w||f.height!==h)throw Error('crop bounds')
+  const pix=f.getContext('2d').getImageData(0,0,w,h).data;let fill=0;for(let j=3;j<pix.length;j+=4)if(pix[j]>127)fill++
+  if(fill/(w*h)<.20||fill/(w*h)>.95)throw Error('alpha')
+  sig.add(f.toDataURL())
+ }
+ if(sig.size!==30||cast[2].length!==15||!cast[2][14])throw Error('duplicates/closeup')
+ document.querySelector('#atlas').textContent='PASS: 15쌍 / 30개 전신 크롭, 고유 이미지, 투명도, 기존 이미지 대체 로딩, 변신 얼굴 15종'
+}catch(e){document.querySelector('#atlas').textContent='FAIL: '+e.message}
+async function test(frame,status,width){
+ const report=t=>document.querySelector(status).textContent=t;
+ try{
+  await until(()=>frame.contentDocument?.querySelector('#enter:is(:enabled)'),'loading');
+  const d=frame.contentDocument,w=frame.contentWindow;let x=11
+  const q=s=>d.querySelector(s);const phase=()=>q('main').dataset.phase;const click=s=>{const el=q(s);if(!el||el.disabled||el.hidden)throw Error('not clickable '+s);el.click()}
+  if(w.innerWidth!==width)throw Error('viewport '+w.innerWidth)
+  await until(()=>q('#splash').hidden,'splash')
+  click('#skip');q('#enter').addEventListener('click',()=>{w.Math.random=()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296)},{capture:true,once:true});click('#enter');click('#wing0')
+  await until(()=>q('#board').dataset.view==='hall','hall')
+  const room=[...d.querySelectorAll('#rooms button')].find(b=>b.textContent.includes('교무실'));if(!room)throw Error('room not found');room.click();click('#open')
+  await until(()=>phase()==='idle','idle')
+  const draws=new Set();const original=w.CanvasRenderingContext2D.prototype.drawImage;w.CanvasRenderingContext2D.prototype.drawImage=function(src,...args){if(src instanceof w.HTMLCanvasElement)draws.add(src.width+'x'+src.height);return original.call(this,src,...args)}
+  click('.target[aria-label="실루엣 30"]');await until(()=>phase()==='walk','walk');await until(()=>draws.has('150x470'),'new student drawn');await until(()=>q("#count").textContent.includes("1/20"),"rescued")
+  if(!q('#count').textContent.includes('1/20'))throw Error('rescue count')
+  await until(()=>phase()==='idle','idle after rescue');draws.clear();click('.target[aria-label="실루엣 29"]')
+  await until(()=>phase()==='rush','ghost reveal');await until(()=>draws.has('170x462'),'new ghost drawn');click('#close');await until(()=>phase()==='pause','blocked')
+  if(!q('#count').textContent.includes('1/20'))throw Error('block count')
+  report('PASS: '+width+'px · 신규 학생 구조 / 신규 모방자 변신 / 문 닫기 방어')
+ }catch(e){report('FAIL: '+e.message)}
+}
+test(document.querySelector('#desktop'),'#pc',1280);test(document.querySelector('#phone'),'#mob',390);
+</script></html>

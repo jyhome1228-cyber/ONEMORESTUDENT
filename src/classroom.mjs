@@ -415,7 +415,7 @@ function frame(now){
  if(mode==='caught'){
   const size=Math.min(h*1.25,w*1.48)*(1+(calm.matches?0:.15*Math.min(1,time/135)))
   ctx.fillStyle='#090404';ctx.fillRect(0,0,w,h)
-  figure(ctx,cast[2][ghost%10],w*.5,h*.47+size*.5,size,1)
+  figure(ctx,cast[2][ghost]??cast[2][ghost%10],w*.5,h*.47+size*.5,size,1)
   if(time>570)end()
  }
  if(mode==='pause'&&time>1150){
