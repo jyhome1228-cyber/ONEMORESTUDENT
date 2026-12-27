@@ -23,7 +23,7 @@ with sync_playwright() as p:
    press('#start')
    continue
   if kind=='search':
-   target=t.locator('#lesson button:enabled').first
+   target=t.locator('#lesson .sunk') if t.locator('#lesson .sunk').count() else t.locator('#lesson button:enabled').first
    print(t.locator('#lesson').get_attribute('data-spot'),flush=True)
    (target.tap if m else target.click)()
    continue
@@ -31,6 +31,7 @@ with sync_playwright() as p:
    options=t.locator('#row button:enabled')
    (options.first.tap if m else options.first.click)()
   else:
+   if kind=='rush' and '복도 · 뒤' in t.inner_text('#place'):print('transformed',flush=True)
    if kind=='rush' and '다시' in t.inner_text('#msg'):print('ambush',flush=True)
    press()
   if kind=='found':

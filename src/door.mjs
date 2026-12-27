@@ -1,6 +1,7 @@
+import {wings,explore} from './wing.mjs?v=11'
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
 import {approach,clearStride} from "./stride.mjs?v=6"
-import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=door6'
+import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=11'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const rooms=['main-2f-classroom','hd/r01','hd/r00','hd/r03','hd/r02']
@@ -109,10 +110,28 @@ for(let i=0;i<3;i++){
  $('row').append(b)
 }
 // Fixed 16:9 art coordinates. Keep each search target in view on tall screens.
-let lesson='',seat=0
+let lesson='',seat=0,wing='',following=false
 const view=document.createElement('div')
 view.id='lesson';view.hidden=true;fx.before(view)
 function searchRoom(token){
+ view.classList.toggle('wing',!!wing)
+ view.style.backgroundSize=''
+ if(wing){
+  view.hidden=false;view.replaceChildren();view.dataset.spot=wing
+  view.style.backgroundImage=$('inside').style.backgroundImage
+  action.hidden=true;state('search',null,wings[wing][2])
+  explore(view,wing,async()=>{
+   if(phase!=='search')return
+   state('reveal',null)
+   for(const b of view.querySelectorAll('button'))b.disabled=true
+   await wait(460)
+   if(stamp!==token)return
+   view.hidden=true;action.hidden=false
+   if(round===final)runStudent(token)
+   else rush()
+  })
+  return
+ }
  const desk=lesson==='desk',glass=lesson==='glass'
  const hint=desk?'책상 밑에서 숨소리가 난다. 두 곳을 살펴보세요.':glass?'창문에 낀 김을 문질러 보세요.':'칠판을 오른쪽으로 밀어 보세요.'
  state('search',null,desk?hint:hint+' 두 번 눌러도 됩니다.')
@@ -198,7 +217,8 @@ function searchRoom(token){
 }
 
 function stage(){
- lesson=""
+ lesson="";following=false
+ wing=({3:'curtain',6:'locker',9:'piano',12:'stairs'})[rescued]||''
  bath=rescued%3===1
  round=0;checked.clear();ambushed=false
  const others=shuffle(roster.filter(n=>n!==roster[rescued]))
@@ -209,6 +229,12 @@ function stage(){
   const r=Math.random()
   if(r<(bath?.28:.10))deck[i]=null
   else if(r<.76)disguises.add(i)
+ }
+ if(wing){
+  final=Math.random()<.5?0:1
+  deck=[others[0],roster[rescued]];deck[final]=roster[rescued]
+  disguises=new Set([final])
+  if(wing==='stairs')preload('backgrounds/up')
  }
  if(rescued%3===2){
   lesson=rescued%6===2?'glass':'board'
@@ -230,33 +256,55 @@ function rescue(){
  if(rescued===20){roster=[];rescued=0;result(true);return}
  scene.classList.remove('open');runner.hidden=true;doorCue('slide')
  state('moving',null,rescued+'명 구조 완료')
- setTimeout(stage,650)
+ const chance=Math.random()
+ if([4,7,10,13,16,19].includes(rescued)&&(rescued===7||chance<.72)){
+  follow(++stamp,rescued===7||chance<.44)
+ }else setTimeout(stage,650)
 }
-function runStudent(token){
+async function follow(token,turns){
+ following=true;wing='';lesson='';bath=false
+ scene.classList.remove('bath')
+ const hall=preload('backgrounds/hall')
+ try{await Promise.all([hall.decode(),wait(780)])}catch{stage();return}
+ $('inside').style.backgroundImage='url('+hall.src+')'
+ $('inside').style.backgroundPosition='center'
+ $('place').textContent='복도 · 뒤에서 들리는 발소리'
+ scene.classList.add('open');doorCue('step',-.7)
+ runStudent(token,turns)
+}
+function runStudent(token,turns=false){
  const [normal,changed]=sheet.rects.map(row=>frameFrom(atlas,row[id%5]))
  const w=runner.width=innerWidth,h=runner.height=innerHeight
- const start=performance.now(),duration=2450+Math.random()*600
- const turn=.46+Math.random()*.34,real=round===final
+ const start=performance.now(),duration=following?4200:2450+Math.random()*600
+ const turn=.46+Math.random()*.34,real=following?!turns:round===final
  const lane=round===0?.16:(Math.random()-.5)*.34
  const pace=3.25+Math.random()*.65
  let last=0
  runner.hidden=false
- state('student','문 닫기')
+ if(following){state('following',null,'방금 구한 학생이 뒤따라온다. 변하면 문을 닫으세요.');action.hidden=true}
+ else state('student','문 닫기')
  function tick(now){
-  if(token!==stamp||phase!=='student')return
+  if(token!==stamp||!['student','following'].includes(phase))return
   const t=Math.max(0,(now-start)/duration),p=Math.min(t,real?1:turn)
-  const beat=p*duration*pace/1000
+  const beat=p*duration*(following?1.92:pace)/1000
   const H=h*(.22+.65*p**1.6),x=w*(.5+lane*(1-p))+H*.018*Math.sin(beat*Math.PI)
   const y=h*.465+H*.58
   ctx.clearRect(0,0,w,h)
   if(!real&&t>=turn){
    figure(ctx,changed,x,y,H,.81)
    runner.style.filter='contrast(1.4) brightness(.78)'
+   action.hidden=false
    rush({lane:(x/w-.5),})
    return
   }
   if(Math.floor(beat)>last){
    last=Math.floor(beat);foot(1,p*.65,lane)
+  }
+  if(t>=1&&following){
+   runner.hidden=true;scene.classList.remove('open');doorCue('slide')
+   state('moving',null,'학생이 무사히 지나갔다.')
+   setTimeout(()=>{action.hidden=false;stage()},650)
+   return
   }
   if(t>=1){
    figure(ctx,normal,w/2,h*.97,H,.94)
@@ -274,7 +322,7 @@ function state(next,label,msg=''){
  action.textContent=label||'잠시만요'
  $('msg').textContent=msg
 }
-function backdrop(){if(lesson)return lesson==='desk'?rooms[0]:'hd/r00';return bath?'hd/r31':rooms[quick?round:(rescued+round)%rooms.length]}
+function backdrop(){if(wing)return wings[wing][1];if(lesson)return lesson==='desk'?rooms[0]:'hd/r00';return bath?'hd/r31':rooms[quick?round:(rescued+round)%rooms.length]}
 function prepare(){
  id=deck[round];runner.hidden=true;runner.style.transform='';runner.style.filter=''
  sheet=id<5?refreshedPair01:pairedAtlases[Math.floor(id/5)]
@@ -285,8 +333,9 @@ function prepare(){
  $('inside').style.backgroundImage='url('+bg.src+')'
  $('place').textContent='본관 2층 · 20'+(round+1)+'호'
  if(!quick)$('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · '+(bath?'화장실 '+(round+1)+'번 칸':(1+Math.floor(rescued/4))*100+1+(rescued%4)*3+(lesson?0:round)+'호')
+ if(wing)$('place').textContent='본관 '+(1+Math.floor(rescued/4))+'층 · '+wings[wing][0]
  progress()
- state('closed','문 열기',lesson?'교실 안에서 들리는 소리를 따라가세요.':round?'':'학생이 달려오면 기다리세요. 변하는 순간 문을 닫으세요.')
+ state('closed','문 열기',wing?'안쪽을 확인하세요.':lesson?'교실 안에서 들리는 소리를 따라가세요.':round?'':'학생이 달려오면 기다리세요. 변하는 순간 문을 닫으세요.')
 }
 function result(win){
  runner.hidden=true;state('end',null);fx.hidden=true;mix(.72)
@@ -302,7 +351,7 @@ async function openDoor(){
  catch{assets.clear();prepare();$('msg').textContent='장소를 불러오지 못했습니다. 다시 열어 주세요.';return}
  g.style.backgroundImage='url('+foe.src+')'
  scene.classList.add('open');doorCue('slide')
- if(lesson){searchRoom(token);return}
+ if(lesson||wing){searchRoom(token);return}
  state('inspect','문 닫기')
  if(bath&&Math.random()<.68)neighbor(token)
  const roll=Math.random()
@@ -414,6 +463,8 @@ async function closeDoor(){
   await wait(360)
  }
  mix(.32)
+ if(following){stage();return}
+ if(wing&&saved){round=final;prepare();$('msg').textContent='막았다. 다시 열어 학생을 찾으세요.';return}
  if(bath){
   if(saved||next)checked.add(round)
   choose(saved||next);return
@@ -434,7 +485,7 @@ function act(){
 action.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();act()}}
 action.onclick=e=>{if(!e.detail&&e.pointerType!=='touch')act()}
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'&&$('intro').hidden){e.preventDefault();if(!e.repeat){if(phase==='search')view.querySelector('button:enabled')?.click();else act()}}
+ if(e.code==='Space'&&$('intro').hidden){e.preventDefault();if(!e.repeat){if(phase==='search')(view.querySelector('.sunk')||view.querySelector('button:enabled'))?.click();else act()}}
 })
 function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}
 $('sound').onclick=()=>{on=!on;enable()}

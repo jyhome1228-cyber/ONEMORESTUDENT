@@ -218,3 +218,7 @@ export function lastBreath(id,pan){
  hit('noise',430+id*24,2200,.19,.27,0,pan,.08)
  hit('triangle',102,56,.17,.18,.022,pan)
 }
+export function keyStrike(){
+ hit('noise',1100,180,.13,.19)
+ for(const hz of [110,111.5,221,442])hit('sine',hz,hz*.996,1.65,.075)
+}
