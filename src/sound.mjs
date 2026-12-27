@@ -1,4 +1,3 @@
-// Filtered noise and short impact envelopes, no music or external samples.
 let ac,out,air,noise,introDucked=false
 // Keep the existing ambient bed and game effects silent during the cinematic.
 export function duckIntro(active){
@@ -7,6 +6,7 @@ export function duckIntro(active){
 }
 export async function setEnabled(enabled){
  if(!enabled){
+  musicEnabled=false;mixMusic()
   hush()
   if(ac?.state==='running')await ac.suspend()
   return false
@@ -25,7 +25,11 @@ export async function setEnabled(enabled){
   air=ac.createGain();air.gain.value=.075
   wind.connect(f).connect(air).connect(out);wind.start()
  }
- if(ac.state!=='running')await ac.resume();return true
+ musicEnabled=true
+ const resumed=ac.resume()
+ mixMusic()
+ await resumed
+ return true
 }
 export function toggle(){return setEnabled(ac?.state!=='running')}
 function burst(freq,end,duration,volume,delay=0,pan=0,tone=false){
@@ -136,3 +140,32 @@ export function breachSound(name,id,pan=0){
   burst(550,1280*pitch,.17,.12,.07,side)
  }
 }
+
+let musicEnabled=false,track,bus,loading,phase='title',level=.55
+export function musicMix(scene,volume=level){
+ phase=scene||'title'
+ level=volume
+ mixMusic()
+}
+function mixMusic(){
+ if(!ac)return
+ const audible=musicEnabled&&!document.hidden&&level>0
+ if(audible&&!track&&!loading){
+  loading=true
+  fetch(new URL('../assets/last-roll-call.mp3',import.meta.url))
+   .then(r=>{if(!r.ok)throw Error('Music unavailable');return r.arrayBuffer()})
+   .then(data=>ac.decodeAudioData(data))
+   .then(buffer=>{
+    bus=ac.createGain();bus.gain.value=0;bus.connect(ac.destination)
+    track=ac.createBufferSource();track.buffer=buffer;track.loop=true
+    track.connect(bus);track.start();mixMusic()
+   }).catch(e=>console.warn('Background music',e)).finally(()=>loading=false)
+ }
+ if(!bus)return
+ const weight=({title:.88,intro:.44,map:.48,end:.62,grapple:.08,rush:0,breach:0,caught:0})[phase]??.24
+ const t=ac.currentTime
+ bus.gain.cancelScheduledValues(t)
+ if(!audible)bus.gain.setValueAtTime(0,t)
+ else bus.gain.setTargetAtTime(weight*level,t,weight<.1?.04:.42)
+}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',mixMusic)

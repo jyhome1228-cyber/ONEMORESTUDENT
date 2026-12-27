@@ -25,7 +25,7 @@ const params=new URLSearchParams(location.search),practice=params.has('practice'
 const practiceId=practice&&params.has('identity')?Math.max(0,Math.min(19,Math.trunc(Number(params.get('identity')))||0)):null
 const practicePattern=practice&&['direct','freeze','blackout','crawl','vanish'].includes(params.get('pattern'))?params.get('pattern'):null
 let room='2F/201',list=[]
-import {breachSound,fx,setEnabled,plead,hush} from './sound.mjs?v=29a'
+import {musicMix,breachSound,fx,setEnabled,plead,hush} from './sound.mjs?v=30music'
 import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
@@ -33,9 +33,32 @@ import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBo
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
-const set=m=>{idlePainted=false;mode=main.dataset.phase=m;time=0;beat=-1}
+const set=m=>{idlePainted=false;mode=main.dataset.phase=m;musicMix(m);time=0;beat=-1}
 // Sound is activated by a real click; the menu needs no video playback.
 let soundWanted=!practice
+const slider=$('#musicVolume')
+try{
+ const saved=localStorage.getItem('oms.music')
+ if(saved!==null)slider.value=saved
+}catch{}
+function applyMusic(){
+ $('#musicValue').textContent=slider.value+'%'
+ musicMix(mode,Number(slider.value)/100)
+}
+applyMusic()
+slider.oninput=()=>{
+ applyMusic()
+ try{localStorage.setItem('oms.music',slider.value)}catch{}
+ if(soundWanted)chooseSound(true)
+}
+function unlockMusic(event){
+ if(event.target.closest?.('#startAudio,#sound,#mapAudio')||!soundWanted)return
+ chooseSound(true)
+ document.removeEventListener('click',unlockMusic)
+ document.removeEventListener('keydown',unlockMusic)
+}
+document.addEventListener('click',unlockMusic)
+document.addEventListener('keydown',unlockMusic)
 function updateSoundButtons(){
  for(const button of [$('#sound'),$('#startAudio'),$('#mapAudio')]){
   button.textContent=soundWanted?'소리 끄기':'소리 켜기'
@@ -48,7 +71,7 @@ function chooseSound(wanted,activate=true){
  return Promise.resolve(false)
 }
 $('#sound').onclick=$('#mapAudio').onclick=()=>chooseSound(!soundWanted)
-$('#startAudio').onclick=()=>chooseSound(!soundWanted,soundWanted)
+$('#startAudio').onclick=()=>chooseSound(!soundWanted,true)
 updateSoundButtons()
 const impacts=[470,750,1030,1720,1960]
 let pounding=false,hits=0

@@ -80,6 +80,7 @@ main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
 <span class="title-line">살아 있는 학생들을 구해 돌아오세요.</span>
 <strong class="title-line title-warning">모든 목소리를 믿지는 마세요.</strong></p>
 <div class="entry"><button id="enter" disabled>게임 시작</button><button id="startAudio" aria-pressed="true">소리 끄기</button></div>
+<label style="display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:#d9d2ca;margin-top:6px">배경음악<input id="musicVolume" type="range" min="0" max="100" value="55" step="5" style="width:min(32vw,140px);height:30px;accent-color:#bfa99b"><output id="musicValue" style="width:4ch">55%</output></label>
 <p id="note">갑작스러운 공포 연출이 있습니다.</p>
 </div><div class="title-curtain" aria-hidden="true"></div></section>
 <section id="board" hidden>
@@ -97,4 +98,4 @@ main[data-phase=opening] canvas{animation:enter 1.1s ease-out}
 <button id="leave">수색 종료 · 귀환</button>
 </section>
 <section id="result" hidden><div class="story"><small id="stamp">야간 수색 기록</small><h1></h1><p></p><dl id="record"></dl><button id="again">다시 수색</button> <button id="home">처음으로</button></div></section></main>
-<script type="module" src="./src/classroom.mjs?v=29a"></script></html>
+<script type="module" src="./src/classroom.mjs?v=30music"></script></html>
