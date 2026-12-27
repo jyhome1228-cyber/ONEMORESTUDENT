@@ -1,3 +1,4 @@
+import {escapeSequence} from './escape.mjs?v=12'
 import {wings,explore} from './wing.mjs?v=11'
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
 import {approach,clearStride} from "./stride.mjs?v=6"
@@ -21,15 +22,16 @@ const ctx=runner.getContext('2d')
 let disguises,atlas,sheet
 const quick=new URLSearchParams(location.search).has('quick')
 const stalls=$('stalls'),key='oms.roll20.v1'
+let pending=false
 let roster=[],rescued=0,bath=false,checked=new Set()
 if(quick){
- $('mode').href='./';$('mode').textContent='20명 구조'
+
  $('story').textContent='마지막 학생 한 명을 찾으세요. 귀신이 덮쳐 오면 문을 닫으세요.'
 }else{
  try{
   const data=JSON.parse(localStorage.getItem(key))
-  if(data?.order?.length===20&&new Set(data.order).size===20&&data.order.every(n=>Number.isInteger(n)&&n>=0&&n<20)&&Number.isInteger(data.count)&&data.count>0&&data.count<20){
-   rescued=data.count;roster=data.order;$('start').textContent='이어서 수색 · '+rescued+'/20'
+  if(data?.order?.length===20&&new Set(data.order).size===20&&data.order.every(n=>Number.isInteger(n)&&n>=0&&n<20)&&Number.isInteger(data.count)&&data.count>0&&data.count<=20){
+   rescued=data.count;roster=data.order;pending=rescued===20||([10,15,18].includes(rescued)&&data.pending===true);$('start').textContent=(rescued===20?'탈출 이어하기':'이어서 수색')+' · '+rescued+'/20'
   }
  }catch{}
 }
@@ -217,6 +219,8 @@ function searchRoom(token){
 }
 
 function stage(){
+ document.body.classList.toggle('blackout',rescued>=10)
+
  lesson="";following=false
  wing=({3:'curtain',6:'locker',9:'piano',12:'stairs'})[rescued]||''
  bath=rescued%3===1
@@ -246,14 +250,34 @@ function stage(){
  if(bath)choose()
  else prepare()
 }
+function saveRun(){
+ try{localStorage.setItem(key,JSON.stringify({order:roster,count:rescued,pending}))}catch{}
+}
+async function milestone(){
+ ++stamp;state('event',null);runner.hidden=true;fx.hidden=true;action.hidden=true
+ scene.classList.remove('open');stalls.hidden=true;scene.classList.remove('bath')
+ const ok=await escapeSequence(rescued,preload)
+ action.hidden=false
+ if(!ok){
+  result(false)
+  $('title').textContent=rescued===20?'현관에서 붙잡혔다':'복도에서 붙잡혔다'
+  $('story').textContent=rescued+'명 구조 기록은 그대로 남아 있다.'
+  $('start').textContent=rescued===20?'탈출 다시 시도':'추격 다시 시도'
+  return
+ }
+ pending=false
+ if(rescued===20){
+  try{localStorage.removeItem(key)}catch{}
+  roster=[];rescued=0;result(true);return
+ }
+ saveRun();mix(.32);stage()
+}
 function rescue(){
  if(quick)return result(true)
  rescued++;progress()
- try{
-  if(rescued===20)localStorage.removeItem(key)
-  else localStorage.setItem(key,JSON.stringify({order:roster,count:rescued}))
- }catch{}
- if(rescued===20){roster=[];rescued=0;result(true);return}
+ pending=[10,15,18,20].includes(rescued)
+ saveRun()
+ if(pending){milestone();return}
  scene.classList.remove('open');runner.hidden=true;doorCue('slide')
  state('moving',null,rescued+'명 구조 완료')
  const chance=Math.random()
@@ -338,6 +362,8 @@ function prepare(){
  state('closed','문 열기',wing?'안쪽을 확인하세요.':lesson?'교실 안에서 들리는 소리를 따라가세요.':round?'':'학생이 달려오면 기다리세요. 변하는 순간 문을 닫으세요.')
 }
 function result(win){
+ document.body.classList.remove('blackout')
+
  runner.hidden=true;state('end',null);fx.hidden=true;mix(.72)
  scene.classList.remove('open')
  $('title').textContent=win?'전원 귀가':'문이 늦게 닫혔다'
@@ -485,7 +511,7 @@ function act(){
 action.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();act()}}
 action.onclick=e=>{if(!e.detail&&e.pointerType!=='touch')act()}
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'&&$('intro').hidden){e.preventDefault();if(!e.repeat){if(phase==='search')(view.querySelector('.sunk')||view.querySelector('button:enabled'))?.click();else act()}}
+ if(e.code==='Space'&&$('intro').hidden&&phase!=='event'){e.preventDefault();if(!e.repeat){if(phase==='search')(view.querySelector('.sunk')||view.querySelector('button:enabled'))?.click();else act()}}
 })
 function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}
 $('sound').onclick=()=>{on=!on;enable()}
@@ -494,7 +520,7 @@ $('start').onclick=()=>{
  if(!quick){
   preload('backgrounds/womens-stalls');preload(refreshedPair01.path)
   if(!roster.length)roster=shuffle(Array.from({length:20},(_,i)=>i))
-  stage();return
+  progress();if(pending)milestone();else stage();return
  }
  final=2+Math.floor(Math.random()*3)
  deck=Array.from({length:20},(_,i)=>i)
@@ -517,3 +543,9 @@ slider.oninput=()=>{
  enable()
 }
 $('intro').addEventListener('click',e=>{if(e.target!==$('start'))enable()})
+
+document.addEventListener('pointermove',e=>{
+ if(!document.body.classList.contains('blackout'))return
+ document.body.style.setProperty('--beamX',e.clientX+'px')
+ document.body.style.setProperty('--beamY',e.clientY+'px')
+})

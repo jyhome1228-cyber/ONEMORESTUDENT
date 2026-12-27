@@ -37,6 +37,10 @@ with sync_playwright() as p:
   t.wait_for_function("['warning','rush','choose'].includes(document.body.dataset.phase)")
   if t.locator('body').get_attribute('data-phase')!='choose':phase('rush');press()
   phase('choose')
+ phase('event')
+ for _ in range(5):
+  target=t.locator('.choices button:enabled').first
+  (target.tap if m else target.click)()
  phase('end')
  assert '20명' in t.inner_text('#story')
  assert not t.evaluate("localStorage.getItem('oms.roll20.v1')")

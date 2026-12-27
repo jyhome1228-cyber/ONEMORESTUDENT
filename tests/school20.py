@@ -15,10 +15,18 @@ with sync_playwright() as p:
  press('#start')
  count=0
  for i in range(175):
-  t.wait_for_function("['search','choose','closed','rush','empty','found','end'].includes(document.body.dataset.phase)",timeout=30000)
+  t.wait_for_function("['event','search','choose','closed','rush','empty','found','end'].includes(document.body.dataset.phase)",timeout=30000)
   kind=t.locator('body').get_attribute('data-phase')
+  if kind=='event':
+   t.wait_for_function("document.body.dataset.phase!=='event'||document.querySelector('.choices button:not(:disabled)')")
+   if t.locator('body').get_attribute('data-phase')!='event':continue
+   btn=t.locator('.choices button:enabled').first
+   if t.locator('.choices .lit').count():btn=t.locator('.choices .lit')
+   print(btn.inner_text(),flush=True)
+   (btn.tap if m else btn.click)()
+   continue
   if kind=='end':
-   if count==20:break
+   if count==20 and '전원 귀가' in t.inner_text('h1'):break
    print('retry',count,flush=True)
    press('#start')
    continue
@@ -39,4 +47,5 @@ with sync_playwright() as p:
    assert str(count)+' / 20' in t.inner_text('#goal')
    print(count,flush=True)
  assert count==20 and '전원 귀가' in t.inner_text('h1') and not errors,(count,errors)
+ assert not t.evaluate("localStorage.getItem('oms.roll20.v1')")
  print('PASS',m,flush=True)

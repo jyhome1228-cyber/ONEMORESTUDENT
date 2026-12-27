@@ -91,3 +91,23 @@ body[data-phase=search] #shade{opacity:.55}
 [data-spot=stairs] button{padding:16px!important}
 body[data-phase=search] #shade{pointer-events:none}
 @media(prefers-reduced-motion:reduce){.prop button{transition:none}}
+#title img{display:block;width:min(76vw,390px,64vh);height:auto}
+#intro:has(#title img) :is(p,#start){animation:explain .42s .64s both}
+@keyframes explain{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.blackout:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at var(--beamX,50%) var(--beamY,48%),transparent 10vmin,#0006 43vmin,#000c 90vmin)}
+.blackout:is([data-phase=rush],[data-phase=search],[data-phase=choose],[data-phase=student],[data-phase=following]):after{opacity:.46}
+#escape{position:fixed;inset:0;z-index:6;background:#040606;isolation:isolate;overflow:hidden}
+.path,.pursuer{position:absolute;background:center/cover no-repeat;pointer-events:none}
+.path{inset:0;filter:brightness(.76)}
+.dark .path{filter:brightness(.13)}
+.pursuer{left:50%;top:40%;width:min(94vw,90vh);aspect-ratio:1;background-size:300% auto;mask-image:linear-gradient(black 74%,transparent)}
+.route{position:absolute;inset:auto 0 0;text-align:center;padding:13vh 4vw max(7vh,env(safe-area-inset-bottom));background:linear-gradient(transparent,#040506ee 45%);text-shadow:0 2px 6px #000}
+.route h2{font:normal clamp(22px,4vw,40px) school;margin:12px 0}
+.route p{font-size:15px;line-height:1.5}
+.choices{display:flex;gap:8px;justify-content:center}
+.choices button{min-height:52px;padding:10px clamp(9px,3vw,30px);touch-action:manipulation}
+.choices .lit{background:#c4efce;color:#112116;box-shadow:0 0 18px #8fdeac66}
+.choices button:disabled{opacity:.4}
+.route meter{width:min(70vw,380px);height:9px;margin-top:18px;accent-color:#a33728}
+@media(max-height:500px){.route{padding:6vh 4vw 3vh}.route h2,.route p{margin:5px}#title img{width:40vh}#intro{overflow:auto}}
+@media(prefers-reduced-motion:reduce){#intro:has(#title img) :is(p,#start){animation:none}}
