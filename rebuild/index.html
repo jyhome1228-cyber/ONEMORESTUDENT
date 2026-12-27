@@ -185,7 +185,7 @@ const roomId=i=>special(i)?.title||level+'0'+i+'호'
 let unlocked=false,gate=0
 let mask=15
 const seatMap=Array.from({length:4},()=>[])
-const desks14=new WeakSet()
+const desks14=new WeakMap()
 function classroom14(f,id){
  const key=(f-1)*6+id-1
  const plans=[[3.29,4.34,7.12,8.17],[3.43,5.1,6.83,8.5],[3.52,5.85,8.18],
@@ -829,7 +829,7 @@ for(let j=0;j<3;j++){
   for(let n=0;n<5;n++)box(x+.16,.81,q-.17+.021*n,.14,.002,.003,0x56574d)
  }
 
- for(let i=first;i<blocks.length;i++)desks14.add(blocks[i])
+ for(let i=first;i<blocks.length;i++)desks14.set(blocks[i],z)
  }
  // Paper left in the back corners, clear of walking and hiding routes.
  for(let k=0;k<(number+f*3)%5;k++){
@@ -1628,16 +1628,28 @@ function distance6(){
   obj.visible=enabled(mask)&&bounds.distanceToPoint(cam.position)<limit
  }
 }
+// Desks behind solid partition walls don't need material or shadow passes.
+const classroomSets=new Map()
+function updateClassroomVisibility(){
+ const {x,z}=cam.position
+ for(const room of classroomSets.values()){
+  const {mask,left,top}=room.userData
+  const inWing=x>=left-2.18&&x<left+10.17
+  const inRoom=x>left+2.07&&z> -23.96&&z<2.96
+  const sameBay=z>top-6.12&&z<top+3.12
+  room.visible=enabled(mask)&&inWing&&z>=-28.2&&z<=7.1&&(!inRoom||sameBay)
+ }
+}
 const groups=new Map(),variants3D=[]
 for(const b of blocks){
- const key=detail6(b)+(desks14.has(b)?"desk":"")+b[7]+":"+profileOf(b).id+":"+Math.floor((b[0]+2)/8)+','+Math.floor((3-b[2])/9)
+ const key=detail6(b)+(desks14.has(b)?"desk":"")+b[7]+":"+profileOf(b).id+":"+(desks14.has(b)?Number(b[0]>16):Math.floor((b[0]+2)/8))+','+Math.floor((3-(desks14.get(b)??b[2]))/9)
  if(!groups.has(key))groups.set(key,[])
  groups.get(key).push(b)
 }
 for(const batch of groups.values()){
 const mesh=new T.InstancedMesh(profileOf(batch[0]),!desks14.has(batch[0])&&batch[0][7]!==15&&batch[0][2]>-24&&!cpu6?propMaterial:mat,batch.length)
 batch.forEach(([x,y,z,w,h,d,c],i)=>{mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c))})
-mesh.matrixAutoUpdate=false;mesh.layers.enable(3);scene.add(mesh)
+mesh.matrixAutoUpdate=false;mesh.layers.enable(3)
 const category6=detail6(batch[0])
 if(category6){
  mesh.computeBoundingBox()
@@ -1645,10 +1657,23 @@ if(category6){
  distant6.push([mesh,mesh.boundingBox,(tiny?5:9)*(cpu6?1:1.65),batch[0][7]])
  if(tiny||cpu6)mesh.layers.disable(3)
 }
+if(desks14.has(batch[0])){
+ const first=batch[0],mask=first[7],left=first[0]>16?16:0,top=desks14.get(first)
+ const id=mask+':'+left+':'+top
+ if(!classroomSets.has(id)){
+  const group=new T.Group()
+  group.userData={mask,left,top}
+  classroomSets.set(id,group);scene.add(group)
+ }
+ classroomSets.get(id).add(mesh)
+ continue
+}
+scene.add(mesh)
 if(batch[0][7]!==15){
  mesh.userData.mask=batch[0][7];mesh.visible=enabled(mesh.userData.mask);variants3D.push(mesh)
 }
 }
+groups.clear()
 const $=id=>document.getElementById(id)
 const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
@@ -2865,7 +2890,7 @@ function frame(now){
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
- distance6();leaks6();cast10(dt);reflectRoom();gl.render(scene,cam);requestAnimationFrame(frame)
+ updateClassroomVisibility();distance6();leaks6();cast10(dt);reflectRoom();gl.render(scene,cam);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 }
