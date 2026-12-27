@@ -52,7 +52,7 @@ const current=()=>floors[level-1],boards=[]
 const rooms=[
  {floor:1,id:1,title:'보건실',who:'유진',line:'발소리를 들어요. 앉아서 천천히 가세요.'},
  {floor:1,id:4,title:'교무실',who:'도현',line:'북쪽 계단 위에서 다음 층으로 갈 수 있어요.'},
- {floor:2,id:2,title:'과학실',who:'소연',line:'눈이 마주치기 전에 책상 아래로 숨어요.'},
+ {floor:2,id:2,title:'과학실',who:'소연',line:'복도로 나갈 때 뛰지 마세요. 그 애가 들어요.'},
  {floor:3,id:5,title:'음악실',who:'지호',line:'불빛을 따라와요. 손전등을 꺼요.'},
  {floor:4,id:3,title:'폐쇄 방송실',who:'은서',line:'그 애를 똑바로 보면 멈춰요. 등 돌리지 마요.'}
 ]
@@ -72,6 +72,9 @@ function furnish(r,z){
   B(x,.84,q,.31,.032,.18,dark);B(x,.98,q,.056,.29,.06,steel)
   B(x,1.16,q,.65,.39,.064,dark);B(x,1.16,q+.034,.59,.332,.008,0x182a2b)
   B(x,.84,q+.32,.45,.025,.16,dark)
+  B(x+.33,.85,q+.31,.072,.052,.117,0x252933)
+  B(x+.27,1.003,q+.035,.018,.005,.004,0x6da796)
+  for(let j=0;j<8;j++)B(x,1.16,q-.04+j*.009,.24,.004,.009,dark)
   for(let j=0;j<5;j++)B(x,.856,q+.26+j*.03,.42,.006,.018,steel)
  }
  if(r.title==='보건실'){
@@ -81,15 +84,20 @@ function furnish(r,z){
     B(x+a*.5,.08,-1+b*1.04,.09,.13,.09,dark)
    }
    for(let b of [-1,1])for(let h of [.7,.96])B(x,h,-1+b*1.04,1.03,.038,.041,steel)
-   B(x,.5,-1,1.08,.16,2.1,ivory,true);B(x,.63,-1.7,.71,.12,.44,0x799299)
+   B(x,.5,-1,1.08,.16,2.1,ivory,true);B(x,.65,-1.7,.71,.16,.44,0x799299)
    B(x,.63,-.6,1.1,.12,1.25,0x72837b)
-   for(let i=0;i<14;i++)B(x+.57,.4+i*.17,-1.85,.04,.018,.04,steel)
+   for(let i=0;i<3;i++)B(x+.58,.1+i*.035,-1.85,.44-i*.12,.026,.04,steel)
    B(x+.58,1,-1.85,.026,2,.026,steel);B(x+.58,1.99,-1.85,.36,.027,.03,steel)
    B(x+.7,1.77,-1.85,.14,.32,.085,ivory)
   }
   B(8.65,1,-2.35,1.32,2,.52,ivory,true)
   for(let a of [0,1])B(8.65,1.47,-2.08,a?.36:.12,a?.12:.36,.024,0x98251b)
-  for(let i=0;i<18;i++)B(5.14,1.8,-2.4+i*.083,.065+.052*(i%2),2.25,.09,0x799299,true)
+  B(5.14,2.98,-1.67,.041,.042,1.85,steel)
+  for(let i=0;i<38;i++){
+   const q=-2.4+i*.042
+   B(5.14+.061*Math.cos(i*.84),1.8,q,.067,2.25+.014*Math.sin(i),.063,0x799299,true)
+   if(i%4===0)B(5.14,2.94,q,.016,.12,.016,steel)
+  }
  }else if(r.title==='교무실'){
   for(let x of [4,7])for(let q of [-2.8,.2]){
    table(x,q,2.16,1.02);display(x-.33,q-.1)
@@ -105,7 +113,7 @@ function furnish(r,z){
    for(let i=0;i<6;i++){
     const a=x+.04+i*.15,h=.13+(i%3)*.055
     B(a,.82+h/2,q,.102,h,.102,[0x50717b,0x98251c,0xbbb292][i%3])
-    B(a,.84+h,q,.055,.066,.055,dark);B(a,.91,q+.05,.071,.051,.006,ivory)
+    B(a,.83+h,q,.063,.042,.063,0x50717b);B(a,.868+h,q,.06,.038,.06,dark);B(a,.91,q+.05,.071,.051,.006,ivory)
    }
   }
  }else if(r.title==='음악실'){
@@ -116,7 +124,14 @@ function furnish(r,z){
    B(x,.79,-2.31,.028,.022,.29,ivory)
    if(![1,4].includes(i%7)&&i<51)B(x+.014,.82,-2.38,.016,.038,.16,dark)
   }
-  B(5.9,.26,-1.43,.83,.52,.41,0x382719,true)
+  B(5.9,.485,-1.43,.83,.095,.41,0x252933,true)
+  for(let side of [-1,1]){
+   for(let a of [-1,1])B(5.9+.35*side,.22,-1.43+a*.156,.058,.45,.058,wood)
+   B(5.9+side*.77,.38,-2.25,.078,.75,.078,0x31251f)
+  }
+  for(let n=-1;n<=1;n++)B(5.9+n*.095,.067,-2.32,.055,.028,.21,0x97753e)
+  B(5.9,1.24,-2.68,1.72,.036,.55,0x382719)
+  B(5.9,.94,-2.442,.26,.044,.021,0x9b824c)
   for(let x of [3.75,5.5,7.25])for(let q of [.28,1.92]){
    B(x,.59,q,.038,1.18,.038,steel);B(x,1.16,q,.55,.36,.04,dark,true)
    B(x,1.16,q+.022,.38,.28,.007,ivory)
@@ -138,6 +153,7 @@ function furnish(r,z){
     for(let k=0;k<5;k++)B(x-.26+.044*k,.17+i*.15,-3.078,.018,.027,.01,k===i%5?0xb6442a:trim)
    }
   }
+  for(let i=0;i<12;i++)for(let j=0;j<3;j++)B(4.89+.15*i,.873,-1.76-.072*j,.045,.061,.045,[0x526d75,0x8b4539,0x72837b][j])
   B(5.7,1.12,-1.92,.03,.61,.03,steel);B(5.7,1.46,-1.92,.085,.18,.085,0x252933)
  }
 }
@@ -682,42 +698,42 @@ for(let x of [4,12]){
  partition(x,-28,4.2,.16)
  sign(x,1.76,-27.87,3.67,.46,x===4?'← 서쪽 비상계단     중앙계단 →':'← 중앙계단     동쪽 비상계단 →')
 }
-for(let x of [0,8,16]){
- sign(x,2.94,-27.93,3.28,.42,()=>level+'F  '+current().zone+(level>1?'   ↓ '+(level-1)+'F':'   ↑ 2F'))
- const name=x===8?'중앙계단':x?'동쪽 비상계단':'서쪽 비상계단'
- for(let side of [-1,1]){
-  sign(x+side*1.79,2.58,-29.37,1.85,.39,name,-side*Math.PI/2,x===8?'#314760':'#126443')
-  for(let n=0;n<20;n+=4)box(x+side*1.69,(n+1)*.17+.43,-28.15-n*.3,.05,.86,.05,trim)
+// Each stairwell has two physically separate runs. Terminal floors use both
+// runs for the only available destination.
+const laneAt=a=>Math.round(a/8)*8
+const flightAt=a=>level===1?1:level===4?-1:a-laneAt(a)>.26?1:-1
+const stairHint=()=>level===1?'양쪽 모두 2층으로 올라갑니다':level===4?'양쪽 모두 3층으로 내려갑니다':'왼쪽 하행 · 오른쪽 상행'
+for(const lane of [0,8,16]){
+ for(const dx of [-1.9,.26,1.9])box(lane+dx,1.65,-31.62,.12,10.65,7.24,wall)
+ box(lane,1.65,-35.24,3.84,10.65,.13,green)
+ for(const side of [-1,1]){
+  const cx=lane+(side<0?-.82:1.08),w=side<0?2.05:1.53
+  sign(cx,2.61,-27.93,w-.06,.4,()=>{
+   const d=flightAt(cx)
+   return (d<0?'↓  하행   ':'↑  상행   ')+(level+d)+'층'
+  })
+  box(cx,2.66,-28,w,.54,.098,trim)
+  for(const d of [-1,1]){
+   mask=side<0?(d<0?14:1):(d<0?8:7)
+   for(let n=0;n<20;n++){
+    const h=d*(n+1)*.17,q=-28.15-n*.30
+    box(cx,h-.135,q,w,.27,.301,0x838982)
+    box(cx,h+.004,q+.089,w-.025,.011,.048,0x343a36)
+    box(cx,h-.017,q+.15,w-.016,.033,.013,0xb6a675)
+    if(n%4===0)for(const s of [-1,1])box(cx+s*(w/2-.092),h+.45,q,.034,.91,.034,trim)
+   }
+   for(const s of [-1,1]){
+    const g=new T.CylinderGeometry(.037,.037,6.89,12).rotateX(Math.PI/2+Math.atan2(3.4*d,6))
+    formed(cx+s*(w/2-.092),.92+d*1.78,-31,1,1,1,wood,g)
+   }
+   box(cx,d*3.4-.1,-34.62,w,.2,1.26,0x838982)
+   box(cx,d*3.4+2.74,-35.13,w*.48,.083,.06,0xf3ffdf)
+   for(let j=0;j<8;j++)box(cx,3.38+d*(j+.5)*.425,-28.38-j*.75,w,.45,.76,wall)
+   mask=15
+  }
+  for(const d of [-1,1])sign(cx,3.4*d+1.6,-35.16,w-.17,.43,()=>flightAt(cx)===d?(level+d)+'F   '+(lane===8?'중앙':lane?'동관':'서관'):'')
  }
- for(let side of [-1,1]){
-  partition(x+side*1.9,-31,.15,6)
-  box(x+side*1.9,5.1,-31,.15,3.4,6,wall)
- }
- box(x,5.1,-28,3.8,3.4,.1,green)
- box(x,6.92,-31,4,.24,6,green)
- for(let n=0;n<20;n++){
-  const y=(n+1)*.17,z=-28.15-n*.3
-  box(x,y/2,z,3.8,y,.3,0x828883)
-  box(x,y+.005,z+.059,3.68,.012,.013,0x37392f)
-  box(x,y-.012,z+.151,3.72,.024,.008,0x928e7e)
-  box(x,y,z+.12,3.75,.014,.05,trim)
- 
- }
- for(let side of [-1,1]){
-  const rail=new T.Mesh(new T.CylinderGeometry(.043,.043,6.88,14).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:0x745037,roughness:.46}))
-  rail.position.set(x+side*1.69,2.65,-31)
-  rail.rotation.x=Math.atan2(3.4,6)
-  scene.add(rail)
- }
- sign(x,5.12,-37.88,2.8,.56,()=>level===4?'옥상 출입 금지':(level+1)+'F   '+name)
-
 }
-box(8,3.3,-36,20,.2,4,0x909487)
-box(8,6.92,-36,20,.24,4,green)
-box(8,5.1,-38,20,3.4,.16,green,true)
-for(let x of [-1.9,17.9])box(x,5.1,-36,.16,3.4,4,wall,true)
-for(let x of [4,12])box(x,5.1,-34,4.2,3.4,.15,wall,true)
-for(let x=0;x<=16;x+=4)box(x,6.63,-36,.21,.07,1.65,0xf3ffdf)
 // Two-way wayfinding at intersections
 for(const [x,str] of [[0,'화장실  →'],[16,'←  화장실']]){
  sign(x,1.73,6.89,1.65,.39,str,Math.PI)
@@ -801,6 +817,11 @@ const bevel=rounded(.064),soft=rounded(.25),pipe=new T.CylinderGeometry(.5,.5,1,
 const profileOf=b=>{
  if(detailTypes.has(b))return detailTypes.get(b)
  const [x,y,z,w,h,d,c]=b
+ if(b[7]!==15&&z> -24){
+  if(c===0x799299||c===0x252933)return soft
+  if(w===d&&w<.16&&h>.03)return pipe
+  if(w>.045&&d>.042&&h>.023)return bevel
+ }
  if((c===0xbbb292||w<.09)&&w===d&&d<.26&&h>.1&&Math.abs(w-d)<.009)return pipe
  if(c===0xbbb292||c===0x98251c||c===0x50717b)return pipe
  if([0x252933,0x4c3733,0x303e47,0x20262c].includes(c))return soft
@@ -1016,6 +1037,31 @@ mat.onBeforeCompile=s=>{
  }
  #include <opaque_fragment>`)
 }
+// Dedicated finish shader keeps the shared light and depth maps.
+const propMaterial=new T.MeshBasicMaterial()
+propMaterial.customProgramCacheKey=()=>'special-room-surface-3'
+propMaterial.onBeforeCompile=s=>{
+ mat.onBeforeCompile(s)
+ s.fragmentShader=s.fragmentShader.replace('outgoingLight*=lit;', `
+ vec2 tileUV=abs(N.y)>.6?p.xz:vec2(p.x+p.z,p.y);
+ float marks=texture2D(plaster,tileUV*1.75).r;
+ float scratch=texture2D(grainMap,tileUV*vec2(.19,1.9)).r;
+ float varnish=texture2D(timber,tileUV*vec2(.42,1.25)).r;
+ float edge=pow(1.-clamp(dot(N,eye),0.,1.),3.);
+ bool textile=diffuseColor.b>diffuseColor.r*1.38&&diffuseColor.b>.21;
+ if(textile){
+  float weave=sin(tileUV.x*660.)*sin(tileUV.y*710.);
+  outgoingLight*=.77+.39*marks+.08*weave*(1.-smoothstep(.25,1.5,length(p-cameraPosition)));
+ }else if(oak){
+  outgoingLight*=.69+.65*varnish;
+  lit+=.13*glint*power;
+ }else{
+  float enamel=pow(max(0.,dot(N,halfDir)),48.);
+  outgoingLight*=.83+.29*marks+.064*scratch;
+  outgoingLight+=vec3(.075,.082,.088)*(edge*.49+enamel)*(1.-.58*marks);
+ }
+ outgoingLight*=lit;`)
+}
 // Cull groups outside the camera instead of drawing both wings every frame.
 const groups=new Map(),variants3D=[]
 for(const b of blocks){
@@ -1024,7 +1070,7 @@ for(const b of blocks){
  groups.get(key).push(b)
 }
 for(const batch of groups.values()){
-const mesh=new T.InstancedMesh(profileOf(batch[0]),mat,batch.length)
+const mesh=new T.InstancedMesh(profileOf(batch[0]),batch[0][7]!==15&&batch[0][2]>-24?propMaterial:mat,batch.length)
 batch.forEach(([x,y,z,w,h,d,c],i)=>{mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c))})
 mesh.layers.enable(3);scene.add(mesh)
 if(batch[0][7]!==15){
@@ -1036,7 +1082,7 @@ const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-const help='학생 5명 구조 · 2층 서쪽 과학실부터 수색<br>북쪽 계단 입구에서 하행 · 계단 위에서 상행<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제')
+const help='학생 5명 구조 · 2층 서쪽 과학실부터 수색<br>북쪽 계단 왼쪽 하행 · 오른쪽 상행<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제')
 hint.innerHTML=help
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
@@ -1236,10 +1282,10 @@ function target(){
   if(circuit(x,z)===i&&Math.hypot(dx,dz)<1.15&&-(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.72*Math.hypot(dx,dz))return {switchId:i}
  }
  for(const h of helpers)if(h.root.visible&&Math.hypot(x-h.x,z-h.z)<1.65&&x<h.x+1.03&&z<h.z+1.65)return {person:h.person}
- const lane=Math.round(x/8)*8
+ const lane=laneAt(x)
+ if(z<=-25&&level>1&&level<4&&Math.abs(x-lane-.26)<.195&&lane<=16)return null
  if(lane<=16&&Math.abs(x-lane)<1.65){
-  if(z<=-34&&level<4)return {travel:1,lane}
-  if(z>=-28&&z<=-25&&level>1)return {travel:-1,lane}
+  if(z<=-25&&z>=-34.45)return {travel:flightAt(x),lane}
  }
  let best=null,score=-Infinity
  for(const o of [...doors,...spots,...clues]){
@@ -1275,7 +1321,7 @@ function use(lock=false){
  if(o.person){
   const resident=o.person
   if(lock)return
-  if(!resident.spoken){resident.spoken=true;notify(resident.who+' · '+resident.line);return}
+  if(!resident.spoken){resident.spoken=true;notify(resident.who+' · '+resident.line);noticeUntil=performance.now()+3600;return}
   resident.safe=true;notify(rooms.every(r=>r.safe)?'학생 5명 전원 구조 완료':resident.who+' 구조 완료');selectRoom();progress();return
  }
  if(o.travel){
@@ -1335,7 +1381,7 @@ function updateUse(dt){
  }
  if(performance.now()>noticeUntil){
   const near=!refuge&&clues.some(c=>!c.taken&&Math.hypot(x-c.x,z-c.z)<2&&z>=c.z)
-  const tip=!o&&z< -24&&z> -28?'계단 입구에서 하행 · 계단 위에서 상행':near&&!o?.lit?(active(torch)?'교탁 위를 비춰 보세요':'손전등으로 교탁을 살펴보세요'):''
+  const tip=!o&&z< -24&&z> -28?stairHint():near&&!o?.lit?(active(torch)?'교탁 위를 비춰 보세요':'손전등으로 교탁을 살펴보세요'):''
   if(note.textContent!==tip)note.textContent=tip
  }
 }
@@ -1409,12 +1455,12 @@ function free(a,b){
  if(a< -1.55||a>25.55||b< -37.6||b>12.6)return false
  if(b>7&&(a<.35||a>15.65))return false
  if(b< -28&&a>17.55)return false
- if(b< -28&&b> -34&&Math.abs(a-8*Math.round(a/8))>1.55)return false
+ if(b< -28&&(Math.abs(a-laneAt(a))>1.56||Math.abs(a-laneAt(a)-.26)<.195))return false
  return !helpers.some(h=>h.root.visible&&Math.hypot(a-h.x,b-h.z)<.39)&&!blocked(a,b)&&!walls.some(([l,r,f,g,m=15])=>enabled(m)&&a>l&&a<r&&b>f&&b<g)
 }
 function locationName(x,z){
- if(z<=-34)return level===4?'옥상 출입 금지':'계단참 · '+(level+1)+'층 방향'
- if(z< -28)return x<4?'서쪽 비상계단':x<12?'중앙계단':'동쪽 비상계단'
+ if(z< -28)return (level+flightAt(x))+'층으로 '+(flightAt(x)<0?'내려가는 중':'올라가는 중')
+ 
  if(z>7)return x<8?'남자 화장실':'여자 화장실'
  if(z>3)return '본관 '+level+'층 · 남쪽 연결 복도'
  if(z< -24)return '본관 '+level+'층 · 북쪽 연결 복도'
@@ -1612,14 +1658,34 @@ function buildStudent(profile,index){
  }
  const trail=[]
  if(profile.helper){
-  root.position.set(0,0,0)
-  root.rotation.y=-2.22
-  for(const l of limbs){l.arm.rotation.z=l.s*.16;l.elbow.rotation.x=-1.17}
-  return t=>{
-   actorLight.value=.2+.68*(levels[circuit(profile.x,profile.z)]??1)+beam.value*.25
-   body.rotation.x=.13+.012*sin(t*3)
-   neck.rotation.y=T.MathUtils.clamp(Math.atan2(x-profile.x,z-profile.z)-root.rotation.y,-.68,.68)
-   neck.rotation.x=.12+.049*sin(t*1.83)
+  const role=profile.role
+  hips.position.y=.935
+  root.rotation.y=-2.1
+  hair.color.setHex([0x231a17,0x151315,0x241b14,0x36211b,0x13181b][role])
+  tie.color.setHex([0x364b52,0x613237,0x243941,0x4d4032,0x413250][role])
+  let response=0
+  return (t,dt)=>{
+   const dx=x-profile.x,dz=z-profile.z,near=Math.hypot(dx,dz)<3.6
+   const wave=sin(t*(2.3+role*.3)+role),panic=sin(t*18)*.022
+   const damp=1-Math.exp(-dt*5)
+   response+=((profile.person.spoken?1:0)-response)*damp
+   const target=near?Math.atan2(dx,dz):-2.1+.23*wave
+   const delta=Math.atan2(sin(target-root.rotation.y),cos(target-root.rotation.y))
+   root.rotation.y+=damp*delta*.43
+   actorLight.value=.18+.69*(levels[circuit(profile.x,profile.z)]??1)+beam.value*Math.max(0,-forward.value.x*dx-forward.value.z*dz)/Math.max(.1,Math.hypot(dx,dz))
+   body.rotation.set([.23,.05,.13,.08,.19][role]+wave*.017-response*.065,.05*wave,role===0?.12:0)
+   neck.rotation.set((near?-.1:.23)+wave*.036+response*.095*sin(t*5),T.MathUtils.clamp(delta,-.67,.67)+(role===1&&!near?.52*wave:0),[.12,0,-.11,.05,-.15][role])
+   for(const {s,arm,elbow,hand} of limbs){
+    let reach=-.05,bend=-.34,spread=.13
+    if(role===0){reach=-.42;bend=-1.56;spread=-.16}
+    if(role===1&&s===1){reach=near?-1.42:-.6;bend=near?-.35:-1.3;spread=.26}
+    if(role===2){reach=-.42+panic;bend=-2.02;spread=-.15}
+    if(role===3){reach=s===-1?-1.55+wave*.24:-.26;bend=s===-1?-1.13:-.65;spread=.24+wave*.11}
+    if(role===4){reach=-.68+panic;bend=-2.31;spread=-.06}
+    arm.rotation.set(reach*(1-response*.62),s*.1,s*spread)
+    elbow.rotation.x=bend*(1-response*.54)
+    hand.rotation.z=s*(.11+wave*.082)
+   }
   }
  }
  const route=profile.route
@@ -1634,7 +1700,7 @@ function buildStudent(profile,index){
   if(next==='caught'){hit(95,.21,.61,0,0,true);hit(620,.21,.44)}
  }
  function resetGhost(){
-  root.position.set([16,.35,12,0][index],0,[-14,-8.35,-12,-19][index]);waypoint=0;angle=pi;velocity=morph=twist=0
+  root.position.set([16,.35,12,0][index],0,[-14,-12.35,-12,-16][index]);waypoint=0;angle=pi;velocity=morph=twist=0
   switchTo('patrol')
  }
  resetGhost()
@@ -1664,6 +1730,7 @@ function buildStudent(profile,index){
    else if(seen>1.45||age>9)switchTo('return')
   }
   if(state==='caught'&&age>.72){
+   trail.length=0;refuge=null
    x=0;z=2.25;yaw=0;pitch=-.06;grace=5;resetGhost();notify('붙잡혔습니다 · 단서는 유지됩니다')
   }
   let tx=goalX,tz=goalZ,speed=0
@@ -1735,22 +1802,18 @@ function buildStudent(profile,index){
  profile.resume=()=>{trail.length=0;grace=3;resetGhost()}
  return update
 }
-const helpers=[0,1].map(i=>{
- const h={helper:true,scale:i?.97:.93,coat:i?0x314355:0x4e5657}
- h.idle=buildStudent(h,i?2:4)
+const helpers=rooms.map((person,i)=>{
+ const h={helper:true,person,role:i,scale:[.94,1.02,.96,1,.92][i],coat:[0x475b59,0x324259,0x553c41,0x433f32,0x3d3854][i]}
+ h.x=person.id>3?24.65:8.65;h.z=1.23-9*((person.id-1)%3)
+ h.idle=buildStudent(h,[1,2,3,4,0][i])
+ h.root.name='Survivor-'+person.who
+ h.root.position.set(h.x,0,h.z)
  return h
 })
 function selectRoom(){
  if(atlas.dataset.level!==String(level)){ctx.drawImage(backdrop,0,0);shadows(false);ao.needsUpdate=true;atlas.dataset.level=level}
  for(const mesh of variants3D)mesh.visible=enabled(mesh.userData.mask)
- for(const [i,h] of helpers.entries()){
-  h.person=rooms.filter(r=>r.floor===level)[i]
-  h.root.visible=!!h.person&&!h.person.safe
-  if(h.root.visible){
-   h.x=h.person.id>3?24.65:8.65;h.z=1.23-9*((h.person.id-1)%3)
-   h.root.position.set(h.x,0,h.z)
-  }
- }
+ for(const h of helpers)h.root.visible=h.person.floor===level&&!h.person.safe
 }
 selectRoom()
 const itemSets=[
@@ -1786,7 +1849,7 @@ function travel(direction,lane){
  })
  boards.forEach(paint=>paint());selectRoom()
  next.root.visible=true;next.resume()
- x=lane;z=direction>0?-26.8:-35.2;yaw=Math.PI;pitch=direction>0?-.04:-.38
+ x=lane;z=-24.86;yaw=Math.PI;pitch=-.055
  storey.value=level;levels.set(next.power);progress();hit(235,.13,.34);notify(level+'층 · '+rooms.filter(r=>r.floor===level).map(r=>r.title).join(' · '))
 }
 progress()
@@ -1811,8 +1874,9 @@ function frame(now){
  const ox=x,oz=z
  for(let i=0;i<5;i++){if(free(x+dx/5,z))x+=dx/5;if(free(x,z+dz/5))z+=dz/5}
  const distance=Math.hypot(x-ox,z-oz)
+ if(z<=-34.38)travel(flightAt(x),laneAt(x))
  current().tick(dt,distance,running,crouch)
- for(const h of helpers)if(h.root.visible)h.idle(now*.001)
+ for(const h of helpers)if(h.root.visible)h.idle(now*.001,dt)
  steps(distance,running,crouch)
  step+=distance*(running?3.3:4.1)
  bob=ease(bob,distance>.0001?(running?.042:crouch?.012:.024):0,12)
@@ -1820,7 +1884,7 @@ function frame(now){
  const fov=(cam.aspect<1?88:73)+sprint*6
  if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
  if(distance>0&&step>1)hint.style.opacity=0
- y=T.MathUtils.clamp((-28-z)*3.4/6,0,3.4)
+ y=flightAt(x)*T.MathUtils.clamp((-28-z)*3.4/6,0,3.4)
  cam.position.set(x,1.59+y-.61*low+bob*Math.sin(step),z)
  if(refuge)cam.position.set(refuge.x,refuge.locker?1.415:.354,refuge.z)
  cam.rotation.set(pitch,yaw+glance+offset,0,'YXZ')
