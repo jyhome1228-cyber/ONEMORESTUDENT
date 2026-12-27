@@ -12,7 +12,8 @@ export function studentView(id){
   await image.decode()
   if(src)return
   const col=id%5
-  const {frame}=frameFrom(image,sheet.rects[1][col])
+  view.pair=sheet.rects.map(row=>frameFrom(image,row[col]))
+  const {frame}=view.pair[1]
   const canvas=document.createElement('canvas')
   const size=480
   canvas.width=size*3;canvas.height=size

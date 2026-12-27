@@ -1,8 +1,8 @@
-import {studentView} from './student-views.mjs'
+import {studentView} from './student-views.mjs?v=motion20'
 import {escapeSequence} from './escape.mjs?v=students2'
 import {wings,explore} from './wing.mjs?v=11'
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
-import {approach,clearStride} from "./stride.mjs?v=students1"
+import {pursuit} from './pursuit.mjs?v=20'
 import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=11'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -76,7 +76,7 @@ async function returnAttack(){
  round=[...checked][Math.floor(Math.random()*checked.size)]
  const b=$('row').children[round]
  id=deck[round]??Math.floor(Math.random()*20)
- const img=studentView(id)
+ const img=foe=studentView(id)
  state('warning',null,'확인한 칸에서 소리가 난다.')
  doorCue('latch',(round-1)*.8)
  try{await Promise.all([img.decode(),wait(550+Math.random()*540)])}
@@ -318,10 +318,8 @@ function runStudent(token,turns=false){
   const y=h*.465+H*.58
   ctx.clearRect(0,0,w,h)
   if(!real&&t>=turn){
-   figure(ctx,changed,x,y,H,.81)
-   runner.style.filter='contrast(1.4) brightness(.78)'
    action.hidden=false
-   rush({lane:(x/w-.5),})
+   rush({lane:x/w-.5,H,beat})
    return
   }
   if(Math.floor(beat)>last){
@@ -399,6 +397,7 @@ async function openDoor(){
 }
 const paths=[-.21,.24,0,.02,.37,-.14,.32,-.22,.09,.23,-.31,.27,0,-.12,.17,-.24,.09,.29,-.28,.12]
 let lastLane=-1,side=0,attackPitch=1
+let activeTake
 function rush(mimic=null,returning=false){
  const time=(returning?1560:1300)+Math.random()*320,dir=Math.random()<.5?1:-1
  let lane=Math.floor(Math.random()*5)
@@ -408,32 +407,25 @@ function rush(mimic=null,returning=false){
  side=x*1.9
  const pitch=.93+Math.random()*.14
  attackPitch=pitch
- const render=approach(id,x,dir,innerWidth,innerHeight,reduced.matches,round)
- fx.dataset.id=id;fx.hidden=false
+ if(!mimic){runner.width=innerWidth;runner.height=innerHeight}
+ runner.hidden=false;runner.style.filter='';runner.style.transform=''
+ g.hidden=true;fx.dataset.id=id;fx.hidden=true
+ activeTake=pursuit(ctx,id,foe.pair,mimic,x,dir,time,reduced.matches)
+ const render=activeTake.draw
  mix(0);doorCue('bang',side);scare(id,0,side,pitch)
  const start=performance.now();deadline=start+time
  if(mimic)fx.hidden=true
  state('rush','문 닫기!',returning?(round+1)+'번 칸에서 다시 나왔다!':'')
  let pose=-1,step=0,breath=false
  function tick(){
-  if(phase==='closing'&&!fx.hidden){
-   const q=Math.min(1,(performance.now()-start)/time);render(mimic ? .68+(q-.42)*.32/.58:q)
+  if(phase==='closing'&&!runner.hidden){
+   const q=Math.min(1,(performance.now()-start)/time);render(q)
    requestAnimationFrame(tick);return
   }
   if(phase!=='rush')return
   const p=Math.min(1,(performance.now()-start)/time)
   if(p>=1){die();return}
-  if(mimic&&p<.42){
-   runner.style.transformOrigin=(50+mimic.lane*100)+'% 48%'
-   runner.style.transform=reduced.matches?'none':'scale('+(1+p*1.2)+') rotate('+(dir*Math.sin(p*15)*5)+'deg)'
-   if(step===0&&p>.22){foot(id,.4,x);step=1}
-   requestAnimationFrame(tick);return
-  }
-  if(mimic&&runner.hidden===false){
-   runner.hidden=true;runner.style.transform='';fx.hidden=false
-  }
-  const progress=mimic ? .68+(p-.42)*.32/.58:p
-  const {pose:n,beat,pan}=render(progress,impactLead()/time)
+  const {pose:n,beat,pan}=render(p,impactLead()/time)
   if(n!==pose){
    pose=n;g.style.backgroundPosition=n*50+'% 0'
    if(n)scare(id,n===1?1:3,pan,pitch)
@@ -452,18 +444,24 @@ function rush(mimic=null,returning=false){
  tick()
 }
 async function die(){
- runner.hidden=true;fx.hidden=false;clearStride();state('death',null);g.style.backgroundPosition='100% 0';g.style.opacity=1
- const face=.31
- const pose=(z,angle)=>'translateY('+((.5-face)*z*100)+'%) rotate('+angle+'deg) scale('+z+')'
- const z=1.09+(id%4)*.048,angle=(side<0?-1:1)*(4+id%6)
- const end=pose(z,0)
- if(!reduced.matches){
-  const snap=g.animate([{transform:g.style.transform},{transform:pose(z+.11,angle),offset:.49},{transform:end}],{duration:166,easing:'linear'})
-  const until=performance.now()+105
-  while((snap.currentTime||0)<81-impactLead()&&performance.now()<until)await new Promise(requestAnimationFrame)
- }
- g.style.transform=end
- scare(id,2,0,attackPitch);await wait(860+id%4*55);result(false)
+ state('death',null)
+ const {draw,snap}=activeTake
+ runner.style.zIndex='6'
+ const begin=performance.now()
+ let sounded=false
+ await new Promise(resolve=>{
+  function impact(){
+   const elapsed=performance.now()-begin
+   draw(1,0,elapsed)
+   if(!sounded&&elapsed>=snap-impactLead()){scare(id,2,0,attackPitch);sounded=true}
+   if(elapsed<snap+365)requestAnimationFrame(impact)
+   else resolve()
+  }
+  impact()
+ })
+ await wait(345+id%4*55)
+ runner.style.zIndex='1'
+ result(false)
 }
 async function closeDoor(){
  if(phase==='rush'&&performance.now()>=deadline){die();return}
@@ -471,7 +469,7 @@ async function closeDoor(){
  const saved=phase==='rush',next=phase==='empty'
  ++stamp;state('closing',null);scene.classList.remove('open');doorCue('shut')
  await wait(170);doorCue('latch');fx.hidden=true;runner.hidden=true;runner.style.transform=''
- g.getAnimations().forEach(anim=>anim.cancel());clearStride()
+ g.getAnimations().forEach(anim=>anim.cancel());activeTake=null
  if(saved){
   // Continue the approach behind the door instead of hitting immediately.
   const near=Math.max(0,1-remaining/650)

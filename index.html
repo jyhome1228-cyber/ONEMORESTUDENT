@@ -9,6 +9,9 @@
 .modes{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}.modes a{display:grid;place-items:center;padding:0 14px;min-height:44px;border:1px solid #ffffff50;background:#090b0baa;color:#e3dacf;text-decoration:none;font:14px sans-serif}.modes a:hover{border-color:#deb8a5}
 @media(max-height:500px){#intro{overflow:auto;justify-content:safe center;padding-block:18px}#intro p{margin-bottom:8px;line-height:1.45}#intro h1{margin:6px 0}}
 #fx:is([data-id="11"],[data-id="12"]) #ghost{mask-image:radial-gradient(ellipse 50% 50% at center,#000 61%,transparent 100%);filter:url(#shadowKey) brightness(.85) contrast(1.12)}
+body[data-phase=death] :is(header,#sound,footer){visibility:hidden}
+body[data-phase=death] #inside{filter:brightness(.24);transition:filter 100ms}
+body[data-phase=rush] #inside{filter:brightness(.64);transition:filter .46s}
 </style><link rel="stylesheet" href="./door.css?v=12">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="shadowKey" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.68 -0.68 -0.68 1.68 0"/></filter></svg>
 <main id="scene"><div id="inside"></div><div id="fx" hidden><div id="ghost"></div></div><div id="left" class="panel"></div><div id="right" class="panel"></div><div id="shade"></div></main>
@@ -16,4 +19,4 @@
 <footer><div id="msg" role="status"></div><button id="action">문 열기</button></footer>
 <section id="intro"><h1 id="title"><img src="./assets/brand/logo-title.svg" alt="마지막 출석 · ONE MORE STUDENT"></h1><p id="story">학교에 남은 학생 20명을 찾아 함께 탈출하세요.<br>학생이 다가오면 기다렸다가 구조하세요.<br>귀신이 덮치면 즉시 문을 닫으세요.</p><button id="start">수색 시작</button><label hidden>배경음악 <input type="range" id="volume" value="55"><output id="pct"></output></label><p style="font:12px sans-serif;color:#bbb;margin-top:18px">갑작스러운 공포 장면과 소리가 나옵니다.</p></section>
 <button id="sound">소리 켜짐</button>
-<script type="module" src="./src/door.mjs?v=students2"></script></html>
+<script type="module" src="./src/door.mjs?v=motion20"></script></html>
