@@ -143,3 +143,21 @@ export function installRefreshedPairs(cast,atlas){
  }
  return true
 }
+
+// Revision of M01–M05 only. Keep every pixel in the already approved ST01–ST05
+// atlas; this higher-resolution row contains the eyeless supernatural forms.
+export const eyelessPair01={
+ path:'characters/paired-refresh-01-eyeless',
+ rects:[[119,28,240,691],[526,37,246,681],[927,7,282,711],[1347,17,271,701],[1789,55,263,663]],
+ faces:[[128,28,150,150],[573,37,150,150],[976,7,150,150],[1399,17,150,150],[1847,68,160,160]]
+}
+export function installEyelessPairs(cast,atlas){
+ if(atlas?.naturalWidth!==2172||atlas?.naturalHeight!==724)return false
+ for(let i=0;i<5;i++){
+  const monster=eyelessPair01.rects[i],face=eyelessPair01.faces[i]
+  cast[1][i]={...frameFrom(atlas,monster),paired:true,pairSet:1,authoredPose:true,eyeless:true,
+   head:[face[0]+face[2]/2-monster[0],face[1]+face[3]/2-monster[1],face[2]]}
+  cast[2][i]=frameFrom(atlas,face)
+ }
+ return true
+}

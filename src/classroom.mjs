@@ -10,7 +10,7 @@ import {inspect} from './discovery.mjs?v=30a'
 import {campus} from './campus.mjs?v=30a'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
-import {installNightmares,installOmens,installRefreshedPairs,refreshedPair01,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=30a'
+import {installNightmares,installOmens,installRefreshedPairs,refreshedPair01,installEyelessPairs,eyelessPair01,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=30b'
 let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
 function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
@@ -714,6 +714,10 @@ try{
  installNightmares(cast,sets)
  const refreshed=await load(refreshedPair01.path)
  main.dataset.pairRefresh=installRefreshedPairs(cast,refreshed)?'01-ready':'fallback'
+ if(main.dataset.pairRefresh==='01-ready'){
+  const eyeless=await load(eyelessPair01.path)
+  main.dataset.ghostRefresh=installEyelessPairs(cast,eyeless)?'01-eyeless':'fallback'
+ }
  const omens=await load('characters/omens');if(omens)installOmens(cast,omens)
  artRoom=await load('backgrounds/art-room')
  try{intrusionArt=await loadIntrusionArt()}catch{intrusionArt=null}

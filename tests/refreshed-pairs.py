@@ -18,10 +18,16 @@ def run(mobile):
    page.goto(URL+f'?practice&identity={i}&pattern=direct',wait_until='domcontentloaded')
    phase('idle')
    assert page.locator('main').get_attribute('data-pair-refresh')=='01-ready'
+   assert page.locator('main').get_attribute('data-ghost-refresh')=='01-eyeless'
    data=page.evaluate('''async i=>{
-    const {installRefreshedPairs,refreshedPair01}=await import('./src/cast.mjs?v=30a');
+    const {installRefreshedPairs,refreshedPair01,installEyelessPairs,eyelessPair01}=await import('./src/cast.mjs?v=30b');
     const atlas=new Image();atlas.src='./assets/'+refreshedPair01.path+'.webp';await atlas.decode();
     const cast=[[],[],[]];if(!installRefreshedPairs(cast,atlas))throw Error('install');
+    const normals=cast[0].map(o=>o.frame.toDataURL()),oldGhosts=cast[1].map(o=>o.frame.toDataURL());
+    const ghostAtlas=new Image();ghostAtlas.src='./assets/'+eyelessPair01.path+'.webp';await ghostAtlas.decode();
+    if(!installEyelessPairs(cast,ghostAtlas))throw Error('eyeless install');
+    if(cast[0].some((o,i)=>o.frame.toDataURL()!==normals[i]))throw Error('normal sprites changed');
+    if(cast[1].some((o,i)=>!o.eyeless||o.frame.toDataURL()===oldGhosts[i]))throw Error('ghost revision missing');
     const signatures=new Set();
     for(let row=0;row<2;row++)for(let j=0;j<5;j++){
       const o=cast[row][j],f=o.frame,{width:w,height:h}=f;
