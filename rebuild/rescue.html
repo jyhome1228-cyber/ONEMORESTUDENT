@@ -48,7 +48,7 @@ body.escape #count{color:#d8efd9;border-left:2px solid #8aab97}
 @media(prefers-reduced-motion:reduce){#hint,#note.signal,#actions button,#finish[open],#veil.impact{animation:none}}
 :root{--paper:#e3e4da;--light:#a6b2b1;--line:#9eaead38;--ember:#db8771;--glass:#080e11ed;--edge:clamp(16px,3.2vw,54px)}
 body{background:#05090c;letter-spacing:-.03em;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
-body>canvas{filter:brightness(var(--screen,1))}
+body>canvas{filter:var(--screen,none)}
 #veil:not(.inside){background:radial-gradient(ellipse at 50% 47%,transparent 30%,#01040935 64%,#010309c2 105%),linear-gradient(#01050845,transparent 20% 82%,#0203056e)}
 body.reviewing>:is(header,aside,#count,#dot,#actions,#note,#pad,button){visibility:hidden}
 #sheet,#finish{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at 85% 0,#2130335c,transparent 58%),linear-gradient(120deg,#101719f7,#070c0ffb);color:var(--paper);border:1px solid var(--line);border-radius:0;box-shadow:0 28px 100px #000b;padding:0;width:min(740px,92vw);max-width:none;max-height:94dvh;outline:0;word-break:keep-all;touch-action:pan-y;overflow:auto;scrollbar-width:thin;scrollbar-color:#62716b #0b1115}
@@ -157,7 +157,7 @@ function load(n=0){
  document.head.append(s)
 }
 function school(T){
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.04,65),gl=new T.WebGLRenderer({antialias:false})
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.04,65),gl=new T.WebGLRenderer({antialias:false,powerPreference:"high-performance"})
 document.body.prepend(gl.domElement)
 // Limit raster load on software WebGL and high density displays.
 const gpu6=gl.getContext(),debug6=gpu6.getExtension('WEBGL_debug_renderer_info')
@@ -1214,8 +1214,12 @@ const atlas=document.createElement('canvas')
 atlas.width=896;atlas.height=1312
 const ctx=atlas.getContext('2d')
 ctx.fillStyle='white';ctx.fillRect(0,0,atlas.width,atlas.height)
+// Keep just the contact casters for later floors, not every decorative part.
+const contacts23=blocks.filter(([x,y,z,w,h,d,c])=>
+ (x>=-2&&x<=26&&y>0&&z>=-28&&y-h/2<=.8&&w<=10&&(y-h/2<=.05||w>=.36))||
+ (y===.44&&w===.49)||c===0x111514||c===0x151715||c===0xb6804b||(y>.98&&h>1.8&&w<5))
 function shadows(common){
-for(let [x,y,z,w,h,d,,m] of blocks){
+for(let [x,y,z,w,h,d,,m] of contacts23){
  if(common?m!==15:m===15||!enabled(m))continue
  if(x< -2||x>26||y<=0||z< -28||y-h/2>.8||w>10)continue
  if(y-h/2>.05&&w<.36)continue
@@ -1232,7 +1236,7 @@ function contact(x,z,w,d,opacity){
  a.addColorStop(0,'rgba(0,0,0,'+opacity+')');a.addColorStop(1,'#0000')
  ctx.fillStyle=a;ctx.fillRect(-1,-1,2,2);ctx.restore()
 }
-for(const [x,y,z,w,h,d,c,m] of blocks){
+for(const [x,y,z,w,h,d,c,m] of contacts23){
  if(common?m!==15:m===15||!enabled(m))continue
  if(c===0x111514||c===0x151715)contact(x,z,.132,.113,.9)
  if(c===0xb6804b){
@@ -1738,6 +1742,8 @@ if(batch[0][7]!==15){
  mesh.userData.mask=batch[0][7];mesh.visible=enabled(mesh.userData.mask);variants3D.push(mesh)
 }
 }
+groups.clear()
+detailTypes.clear();blocks.length=0
 const $=id=>document.getElementById(id)
 const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
@@ -1925,9 +1931,18 @@ for(let u of [4.1,11.9]){
  g.add(door10)
  spots.push({x:u,z:6.68,locker:true,door10})
 }
+// Panel sweeps are confined to the two door lines and the washroom stalls.
+const panels23=[],stalls23=[]
+for(const o of doors)(o.stall?stalls23:panels23).push(o)
 function blocked(a,b){
- return doors.some(o=>{
-  if(!o.stall)return Math.abs(a-o.g.position.x)<.29&&Math.abs(b-o.g.position.z)<1.11
+ if(b<9){
+  if(b< -25||b>3||Math.abs(a-1.9)>.45&&Math.abs(a-17.9)>.45)return false
+  for(const o of panels23)if(Math.abs(a-o.g.position.x)<.29&&Math.abs(b-o.g.position.z)<1.11)return true
+  return false
+ }
+ if(b>12.35)return false
+ return stalls23.some(o=>{
+  if(Math.abs(a-o.x)>1.12)return false
   const dx=a-o.x+.765,dz=b-o.z,c=Math.cos(o.g.rotation.y),s=-Math.sin(o.g.rotation.y)
   for(const u of [dx,1.53*c-dx]){
    const t=T.MathUtils.clamp(u*c+dz*s,0,.765)
@@ -2160,22 +2175,85 @@ function reset(){
  for(const el of [rear,duck,run])mark(el,false)
 }
 onblur=()=>{if(started&&!won&&!paused)showSheet()}
+// A single submitted frame at a time prevents a GPU backlog across windows.
+let fence23=null,pending23=0,waiting23=false,poll23=0,lastSubmit23=-1
+function cancel23(){
+ if(pending23)cancelAnimationFrame(pending23)
+ pending23=0;clearTimeout(poll23);poll23=0
+ if(fence23&&!gpu6.isContextLost())gpu6.deleteSync(fence23)
+ fence23=null;waiting23=false
+}
+let ready23=false,building23=false
+// Batch program preparation before the clock starts, leaving the page responsive.
+async function prepare23(){
+ if(building23||ready23||document.hidden||gpu6.isContextLost())return
+ building23=true
+ try{
+  if(gl.compileAsync&&gpu6.getExtension('KHR_parallel_shader_compile')){
+   const stage=new T.Group(),seen=new Set()
+   scene.traverseVisible(m=>{
+    if(!m.isMesh||seen.has(m.material)||!m.layers.test(cam.layers))return
+    seen.add(m.material);stage.children.push(m)
+   })
+   const jobs=stage.children.splice(0)
+   for(let k=0;k<jobs.length;k+=18){
+    if(document.hidden||gpu6.isContextLost())return
+    stage.children=jobs.slice(k,k+18)
+    await gl.compileAsync(stage,cam,scene)
+    await new Promise(done=>setTimeout(done,0))
+   }
+  }
+  ready23=true
+ }catch{ready23=true}
+ finally{
+  building23=false
+  if(ready23){last=performance.now();schedule23()}
+ }
+}
+function schedule23(){
+ if(paused||won||document.hidden||pending23||waiting23||gpu6.isContextLost())return
+ if(!ready23){prepare23();return}
+ pending23=requestAnimationFrame(frame)
+}
+function submit23(){
+ if(won||paused)return
+ const count=gl.info.render.frame
+ if(!gpu6.fenceSync||!count||lastSubmit23===count){schedule23();return}
+ lastSubmit23=count
+ fence23=gpu6.fenceSync(gpu6.SYNC_GPU_COMMANDS_COMPLETE,0)
+ if(!fence23){schedule23();return}
+ waiting23=true
+ gpu6.flush()
+ const check=()=>{
+  poll23=0
+  if(!fence23||paused||won||document.hidden||gpu6.isContextLost()){cancel23();return}
+  if(gpu6.clientWaitSync(fence23,0,0)===gpu6.TIMEOUT_EXPIRED){
+   poll23=setTimeout(check,cpu6?25:4);return
+  }
+  gpu6.deleteSync(fence23);fence23=null;waiting23=false;schedule23()
+ }
+ poll23=setTimeout(check,cpu6?32:0)
+}
 function park10(){
  if(parked10||!paused||gpu6.isContextLost())return
- parked10=true
+ parked10=true;cancel23()
  gl.setSize(2,2,false)
- reflection.dispose()
+ reflection.dispose();roof.buffer.dispose();handheld.buffer.dispose()
+ lit22=null;level22=0;lampTime22=shadowTime22=1
  gl.renderLists.dispose()
 }
 function wake10(){
+ if(document.hidden)return
  if(!parked10)return
  parked10=false;resize();samples10=cost10=0
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){onblur();park10()}else wake10()
+ if(document.hidden){onblur();park10()}else if(!paused){wake10();schedule23()}
 })
 window.addEventListener('blur',()=>{if(started&&paused)park10()})
-window.addEventListener('focus',wake10)
+window.addEventListener('pagehide',()=>{onblur();park10()})
+window.addEventListener('pageshow',()=>{if(!paused)schedule23()})
+window.addEventListener('focus',()=>{if(!paused){wake10();schedule23()}})
 document.onpointerlockchange=()=>{
  mouseFallback=false;edge=0;firstMove=!!document.pointerLockElement
  if(!firstMove&&started&&!paused&&!won)showSheet()
@@ -2206,7 +2284,14 @@ function free(a,b){
   if(a>17.55||Math.abs(u)>1.53)return false
   if(b> -31.5&&(Math.abs(u-.21)<.19||level+flightAt(a)<1||level+flightAt(a)>4))return false
  }
- return !helpers.some(h=>h.root.visible&&Math.hypot(a-h.x,b-h.z)<.39)&&!blocked(a,b)&&!wallBins14[level-1].get(Math.floor(a/2)*64+Math.floor(b/2))?.some(w=>a>w[0]&&a<w[1]&&b>w[2]&&b<w[3])
+ if(blocked(a,b))return false
+ for(const h of helpers)if(h.root.visible&&(a-h.x)**2+(b-h.z)**2<.1521)return false
+ const bin=wallBins14[level-1].get(Math.floor(a/2)*64+Math.floor(b/2))
+ if(bin)for(let i=0;i<bin.length;i++){
+  const w=bin[i]
+  if(a>w[0]&&a<w[1]&&b>w[2]&&b<w[3])return false
+ }
+ return true
 }
 function locationName(x,z){
  if(z<=-31.2)return '계단참 · '+(flightAt(x)>0?'왼쪽 '+(level+1)+'층　오른쪽 '+level+'층':'왼쪽 '+level+'층　오른쪽 '+(level-1)+'층')
@@ -2289,6 +2374,7 @@ function lose19(wall){
  $('recordCaught').textContent='교실 안에서 문을 닫거나 몸을 숨기세요.'
  $('count').textContent='수색 실패';$('finish').showModal()
 }
+const ball23=new T.SphereGeometry(1,24,18)
 function buildStudent(profile,index){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos
  function joint(parent,x=0,y=0,z=0){
@@ -2306,7 +2392,7 @@ function buildStudent(profile,index){
  const hair=new T.MeshStandardMaterial({color:0x171619})
  const tie=new T.MeshStandardMaterial({color:0x502631})
  const metal=new T.MeshStandardMaterial({color:0xb09970,metalness:.28})
- const ball=new T.SphereGeometry(1,24,18)
+ const ball=ball23
  function part(parent,geo,mat,x=0,y=0,z=0){
   const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m
  }
@@ -2581,18 +2667,18 @@ function buildStudent(profile,index){
   const legs=bridge21.slice()
   for(const p of path19)legs.push({x:p.x,z:p.z,h:stairHeight(p.x,p.z)})
   legs.push({x,z,h:floorY()+direction*1.7})
-  return {legs,p:root.position.clone(),base:floorY(),angle,phase,velocity,age,twist,bank21}
+  return {legs,p:root.position.clone(),base:floorY(),angle,phase,velocity,age,twist,bank21,commit23}
  }
  profile.receive21=q=>{
   root.visible=true;root.position.copy(q.p);root.position.y+=q.base-floorY()
   angle=root.rotation.y=q.angle;phase=q.phase;velocity=q.velocity;morph=1
   switchTo('rush');age=Math.max(.33,q.age);twist=q.twist;bank21=q.bank21
-  bridge21=q.legs;root.scale.setScalar(profile.scale)
+  bridge21=q.legs;commit23=q.commit23??commit23;root.scale.setScalar(profile.scale)
  }
  profile.wait21=o=>{
   if(!hunt19()||!root.visible)return
   profile.path18=null
-  watch21=visit22(o)
+  guard23=o;watch21=visit22(o)
   switchTo('listen21')
   notify('문 너머에서 발소리가 들린다')
  }
@@ -2603,9 +2689,11 @@ function buildStudent(profile,index){
   root.scale.setScalar(profile.scale)
   switchTo('retreat19');notify('발소리가 멀어진다')
  }
- let search22=null
+ let search22=null,commit23=0,guard23=null
  function switchTo(next){
   search22=null
+  if(next==='rush')commit23=elapsed+10
+  if(next==='hidden'||next==='patrol'){guard23=null;commit23=0}
   if(next!=='listen21'&&watch21){still22(watch21.o);watch21=null}
   if(next==='hidden'||next==='patrol'){root.scale.setScalar(profile.scale);watch21=null;bridge21.length=0;bank21=0}
   if(!hunt19()&&['turn','change','rush'].includes(next)){
@@ -2640,7 +2728,12 @@ function buildStudent(profile,index){
   const pos=root.position,dist=Math.hypot(x-pos.x,z-pos.z),aim=Math.atan2(x-pos.x,z-pos.z)
   const ease=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k))
   age+=dt;clock+=dt
-  if((hunt19()||watch21)&&refuge){profile.safe19();return}
+  // A real shelter breaks contact. Opening it again too soon exposes the player.
+  if(state==='retreat19'&&elapsed<commit23&&!refuge&&guard23?.open>.88&&dist<7&&clear(x,z)){
+   guard23=null;root.scale.setScalar(profile.scale);shade.visible=true
+   goalX=x;goalZ=z;switchTo('rush')
+  }
+  if((hunt19()||watch21)&&refuge){guard23=null;profile.safe19();return}
   if(state==='rush'&&impact19>.055){hit(92,.27,.4);lose19(true);return}
   if((hunt19()&&!bridge21.length)||state==='retreat19'){
    pos.y=stairHeight(pos.x,pos.z)-floorY()
@@ -2704,10 +2797,11 @@ function buildStudent(profile,index){
   const routing21=hunting||!!watch21
   if(routing21){
    const last=path19[path19.length-1]
-   if(!last||Math.hypot(last.x-targetX21,last.z-targetZ21)>.095)path19.push({x:targetX21,z:targetZ21})
+
    const line=clear(targetX21,targetZ21)
    if(line){search22=null;path19.length=0;goalX=targetX21;goalZ=targetZ21}
    else{
+    if(!last||(last.x-targetX21)**2+(last.z-targetZ21)**2>.009025)path19.push({x:targetX21,z:targetZ21})
     // Follow the last reachable bend. If a door moved, route around the obstruction.
     for(let k=Math.min(48,path19.length-1);k>0;k-=k>8?4:1)if(clear(path19[k].x,path19[k].z)){path19.splice(0,k);break}
     const h=path19[0]
@@ -2716,8 +2810,10 @@ function buildStudent(profile,index){
      if(!search22)search22={nodes:[{x:pos.x,z:pos.z,i:0,j:0}],visited:new Set([0]),cursor:0}
      const task=search22,{nodes,visited}=task,base=nodes[0]
      // Time-slice a blocked-route search instead of stalling a render frame.
-     const stop=Math.min(9000,task.cursor+112)
+     const stop=Math.min(9000,task.cursor+(elapsed<commit23?112:80))
+     const deadline23=performance.now()+1.1
      while(task.cursor<nodes.length&&task.cursor<stop){
+      if((task.cursor&15)===0&&performance.now()>=deadline23)break
       const q=nodes[task.cursor++]
       if(Math.hypot(q.x-targetX21,q.z-targetZ21)<.31&&free((q.x+targetX21)/2,(q.z+targetZ21)/2)){
        path19.length=0
@@ -3112,7 +3208,7 @@ function drawPlan(){
 }
 function showSheet(){
  if(sheet5.open||won)return
- paused=true
+ paused=true;cancel23()
  if(started){reset();ac?.suspend().catch(()=>{})}
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.add('reviewing')
@@ -3129,19 +3225,20 @@ $('pause').onclick=showSheet
 $('exposure').onclick=e=>{
  const b=e.currentTarget,v=b.getAttribute('aria-pressed')!=='true'
  b.setAttribute('aria-pressed',v);b.textContent=v?'밝기 · 밝게':'밝기 · 기본'
- document.body.style.setProperty('--screen',v?'1.32':'1')
+ document.body.style.setProperty('--screen',v?'brightness(1.32)':'none')
 }
 $('resume').onclick=()=>{
  sheet5.close();document.body.classList.remove('reviewing')
- started=true;paused=false;last=performance.now();wake()
+ started=true;paused=false;wake10();last=performance.now();wake();schedule23()
  if(!touch){try{view.requestPointerLock()?.catch(fallback)}catch{fallback()}}
 }
 gl.domElement.addEventListener('webglcontextlost',e=>{
- e.preventDefault()
+ e.preventDefault();cancel23()
+ ready23=false
  if(!won){showSheet();$('guideText').textContent='화면을 복구하고 있습니다. 잠시 기다려 주세요.';$('resume').disabled=true}
 })
 gl.domElement.addEventListener('webglcontextrestored',()=>{
- resize();$('resume').disabled=false
+ level22=0;lit22=null;shadowTime22=lampTime22=1;resize();$('resume').disabled=false
  if(!won)$('guideText').textContent='화면을 복구했습니다. 현재 위치에서 계속하세요.'
 })
 // One shared apparition draw, no extra cameras, lights or shadow passes.
@@ -3665,13 +3762,22 @@ const hide9=(()=>{
  }
  return {tick,reset}
 })()
+// One transform pass for the shadow cameras, mirror and main view.
+scene.matrixWorldAutoUpdate=false
+scene.matrixAutoUpdate=false
+scene.updateMatrixWorld(true)
+for(const f of [...floors,...helpers]){
+ const rig=f.root,update=rig.updateMatrixWorld
+ rig.updateMatrixWorld=function(force){if(this.visible)update.call(this,force)}
+}
 let last=performance.now()
 showSheet()
+prepare23()
 const held=k=>+!!keys[k]
 $('restart').onclick=()=>location.reload()
 function frame(now){
- if(won)return
- if(paused||gl.getContext().isContextLost()){last=now;requestAnimationFrame(frame);return}
+ pending23=0
+ if(won||paused||document.hidden||gpu6.isContextLost())return
  wake10();adapt10(now-last)
  const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
  const back=keys.KeyQ||active(rear)
@@ -3721,9 +3827,8 @@ function frame(now){
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
- distance6();leaks6();cast10(dt);if(!refuge)reflectRoom();gl.render(scene,cam);requestAnimationFrame(frame)
+ distance6();leaks6();scene.updateMatrixWorld();cast10(dt);if(!refuge)reflectRoom();gl.render(scene,cam);submit23()
 }
-requestAnimationFrame(frame)
 }
 load()
 </script></html>
