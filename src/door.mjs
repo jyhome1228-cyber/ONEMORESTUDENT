@@ -1,5 +1,5 @@
-import {approach,clearStride} from "./stride.mjs?v=2"
-import {foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=door2'
+import {approach,clearStride} from "./stride.mjs?v=5"
+import {foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=door5'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const rooms=['main-2f-classroom','hd/r01','hd/r00','hd/r03','hd/r02']
@@ -41,7 +41,13 @@ async function openDoor(){
  g.style.backgroundImage='url('+foe.src+')'
  scene.classList.add('open');doorCue('slide')
  state('inspect','문 닫기')
- await wait(980+Math.random()*1740)
+ const delay=950+Math.random()*1650
+ await wait(delay-220)
+ if(token!==stamp)return
+ // Quiet decoys also occur in empty rooms, so silence doesn't always signal danger.
+ mix(Math.random()<.35?.09:.19)
+ await wait(220)
+ if(token===stamp&&(round===final||id===null))mix(.32)
  if(token!==stamp)return
  if(round===final){state('found','서윤과 나가기','“선생님… 저 여기 있어요.”');return}
  if(id===null){state('empty','다음 교실','아무도 없다.');return}
@@ -65,12 +71,12 @@ function rush(){
   if(phase!=='rush')return
   const p=Math.min(1,(performance.now()-start)/time)
   if(p>=1){die();return}
-  const {pose:n,beat,pan}=render(p)
+  const {pose:n,beat,pan}=render(p,impactLead()/time)
   if(n!==pose){
    pose=n;g.style.backgroundPosition=n*50+'% 0'
    if(n)scare(id,n===1?1:3,pan,pitch)
   }
-  const contact=Math.floor(beat+Math.min(.22,impactLead()*.004))
+  const contact=Math.floor(beat)
   if(contact>step){
    step=contact
    foot(id,p,Math.max(-1,Math.min(1,pan+(step%2?.12:-.12))))
@@ -83,7 +89,7 @@ function rush(){
 async function die(){
  clearStride();state('death',null);g.style.backgroundPosition='100% 0';g.style.opacity=1
  g.style.transform='translateY(16vh) scale(1.1)'
- scare(id,2,0,1);await wait(780);result(false)
+ scare(id,2,0,1);await wait(860+id%4*55);result(false)
 }
 async function closeDoor(){
  if(phase==='rush'&&performance.now()>=deadline){die();return}
@@ -93,7 +99,7 @@ async function closeDoor(){
  await wait(170);doorCue('latch');fx.hidden=true
  g.getAnimations().forEach(anim=>anim.cancel());clearStride()
  if(saved&&remaining<320&&!reduced.matches)scene.animate([{transform:'none'},{transform:'translateX(-4px)'},{transform:'translateX(2px)'},{transform:'none'}],{duration:155})
- if(saved){await wait(Math.max(35,Math.min(245,remaining-125)));doorCue('pound');await wait(300);doorCue('pound',-.28);await wait(390)}
+ if(saved){await wait(Math.max(35,Math.min(245,remaining-170)));doorCue('pound');await wait(210+id%5*42);doorCue('pound',paths[id]);await wait(390)}
  mix(.32)
  if(saved||next){round++;prepare();if(saved)$('msg').textContent='막았다. 다음 교실을 확인하자.'}
  else state('closed','다시 열기','아직 안쪽을 확인하지 못했다.')
