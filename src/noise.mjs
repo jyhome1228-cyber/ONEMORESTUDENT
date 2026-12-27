@@ -180,3 +180,14 @@ export function mix(w=weight){
  bus.gain.setTargetAtTime(active?w*document.getElementById('volume').value/100:0,t,!active?.005:w===0?.019:.62)
 }
 document.addEventListener('visibilitychange',()=>mix())
+
+export function doorCue(kind,pan=0){
+ const thud=(hz,v,t=0)=>hit('triangle',hz,41,.39,v,t,pan)
+ const scrape=(hz,lo,len,v,t=0)=>hit('noise',hz,lo,len,v,t,pan)
+ if(kind==='slide'){scrape(340,1450,.64,.56);thud(182,.26,.49)}
+ if(kind==='bang'){thud(213,.81);scrape(2700,130,.65,.85);thud(112,.5,.068)}
+ if(kind==='step'){thud(145,.46);scrape(840,230,.21,.5)}
+ if(kind==='shut')scrape(380,2400,.24,.67)
+ if(kind==='latch'){thud(186,.86);scrape(3900,290,.38,.92);thud(320,.29,.04)}
+ if(kind==='pound'){thud(103,.65);scrape(470,170,.46,.48)}
+}

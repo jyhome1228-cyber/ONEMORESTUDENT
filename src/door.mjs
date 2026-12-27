@@ -1,0 +1,119 @@
+import {mix,audio,doorCue,scare} from './noise.mjs?v=door1'
+const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const rooms=['main-2f-classroom','hd/r01','hd/r00','hd/r03','hd/r02']
+const assets=new Map()
+function preload(path){
+ if(!assets.has(path)){const img=new Image();img.src='./assets/'+path+'.webp';assets.set(path,img)}
+ return assets.get(path)
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let phase,on=true,round,final,deck,id,stamp=0,deadline,foe
+function state(next,label,msg=''){
+ phase=document.body.dataset.phase=next
+ action.disabled=!label
+ action.textContent=label||'잠시만요'
+ $('msg').textContent=msg
+}
+function prepare(){
+ id=deck[round]
+ foe=preload('scares/'+(id??0))
+ const bg=preload('backgrounds/'+rooms[round])
+ $('inside').style.backgroundImage='url('+bg.src+')'
+ $('place').textContent='본관 2층 · 20'+(round+1)+'호'
+ $('goal').textContent='한서윤 수색 중'
+ state('closed','문 열기',round?'':'돌진하면 클릭 또는 스페이스바로 문을 닫으세요.')
+}
+function result(win){
+ state('end',null);fx.hidden=true;mix(.72)
+ scene.classList.remove('open')
+ $('title').textContent=win?'전원 귀가':'문이 늦게 닫혔다'
+ $('story').textContent=win?'마지막 학생 한서윤과 함께 학교를 빠져나왔다.':(round+1)+'번째 교실에서 붙잡혔다. 쾅 소리가 나면 바로 문을 닫으세요.'
+ $('start').textContent='다시 수색';$('intro').hidden=false
+}
+async function openDoor(){
+ const token=++stamp
+ state('loading',null)
+ try{await Promise.all([foe.decode(),preload('backgrounds/'+rooms[round]).decode()])}
+ catch{assets.clear();prepare();$('msg').textContent='교실을 불러오지 못했습니다. 다시 열어 주세요.';return}
+ g.style.backgroundImage='url('+foe.src+')'
+ scene.classList.add('open');doorCue('slide')
+ state('inspect','문 닫기')
+ await wait(980+Math.random()*1740)
+ if(token!==stamp)return
+ if(round===final){state('found','서윤과 나가기','“선생님… 저 여기 있어요.”');return}
+ if(id===null){state('empty','다음 교실','아무도 없다.');return}
+ rush()
+}
+const paths=[-.21,.24,0,.02,.37,-.14,.32,-.22,.09,.23,-.31,.27,0,-.12,.17,-.24,.09,.29,-.28,.12]
+function rush(){
+ const time=1300,dir=Math.random()<.5?1:-1,x=paths[id]*dir
+ const w=innerWidth,h=innerHeight,s=Math.min(w*(id===14?1.52:1.9),h*1.8)
+ const pitch=.93+Math.random()*.14
+ g.style.width=s+'px';g.style.left=(w-s)/2+'px';g.style.top=(h-s)/2+'px'
+ fx.dataset.id=id;fx.hidden=false
+ mix(0);doorCue('bang',x);scare(id,0,x,pitch)
+ const start=performance.now();deadline=start+time
+ state('rush','문 닫기!')
+ let pose=-1,step=0
+ function tick(){
+  if(phase!=='rush')return
+  const p=Math.min(1,(performance.now()-start)/time)
+  if(p>=1){die();return}
+  const n=p<.31?0:p<.78?1:2
+  if(n!==pose){pose=n;g.style.backgroundPosition=n*50+'% 0';if(n)scare(id,n===1?1:3,x,pitch)}
+  if(p>=[.13,.36,.55,.7,.82,.91][step]){doorCue('step',step++%2?.25:-.25)}
+  const depth=.13/(1-.87*p),wave=Math.sin(p*Math.PI*(6+id%4))
+  const size=reduced.matches?[.22,.45,.82][pose]:depth
+  const low=[0,10,12].includes(id)
+  const y=id===2?Math.min(.08,-.5+s*size*.48/h):(low?.19:.025)*(1-p)+size*.13+(reduced.matches?0:.018*Math.abs(wave))
+  const dx=reduced.matches?0:(x*(1-p)+.035*wave*(1-p))
+  g.style.transform='translate3d('+dx*w+'px,'+y*h+'px,0) scale('+size+')'
+  g.style.opacity=.68+.32*p
+  requestAnimationFrame(tick)
+ }
+ tick()
+}
+async function die(){
+ state('death',null);g.style.backgroundPosition='100% 0';g.style.opacity=1
+ g.style.transform='translateY(16vh) scale(1.1)'
+ scare(id,2,0,1);await wait(780);result(false)
+}
+async function closeDoor(){
+ if(phase==='rush'&&performance.now()>=deadline){die();return}
+ const saved=phase==='rush',next=phase==='empty'
+ ++stamp;state('closing',null);scene.classList.remove('open');doorCue('shut')
+ await wait(170);doorCue('latch');fx.hidden=true
+ if(saved){await wait(145);doorCue('pound');await wait(300);doorCue('pound',-.28);await wait(390)}
+ mix(.32)
+ if(saved||next){round++;prepare();if(saved)$('msg').textContent='막았다. 다음 교실을 확인하자.'}
+ else state('closed','다시 열기','아직 안쪽을 확인하지 못했다.')
+}
+function act(){
+ if(phase==='closed')openDoor()
+ else if(phase==='found')result(true)
+ else if(['inspect','rush','empty'].includes(phase))closeDoor()
+}
+action.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();act()}}
+action.onclick=e=>{if(!e.detail&&e.pointerType!=='touch')act()}
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&$('intro').hidden){e.preventDefault();if(!e.repeat)act()}
+})
+function enable(){try{audio(on)}catch{on=false}$('sound').textContent=on?'소리 켜짐':'소리 꺼짐'}
+$('sound').onclick=()=>{on=!on;enable()}
+$('start').onclick=()=>{
+ enable();mix(.32);$('intro').hidden=true;round=0;final=2+Math.floor(Math.random()*3)
+ deck=Array.from({length:20},(_,i)=>i)
+ for(let k=19;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}
+ for(let k=1;k<final;k++)if(Math.random()<.32)deck[k]=null
+ prepare()
+}
+const slider=$('volume')
+try{slider.value=localStorage.getItem('oms.music')??55}catch{}
+$('pct').value=slider.value+'%'
+slider.oninput=()=>{
+ $('pct').value=slider.value+'%'
+ try{localStorage.setItem('oms.music',slider.value)}catch{}
+ enable()
+}
+$('intro').addEventListener('click',e=>{if(e.target!==$('start'))enable()})
