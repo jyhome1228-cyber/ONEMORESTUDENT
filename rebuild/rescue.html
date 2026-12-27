@@ -46,11 +46,104 @@ body.escape #count{color:#d8efd9;border-left:2px solid #8aab97}
 @keyframes whisper{0%{opacity:.1;filter:blur(3px)}39%{text-shadow:3px 0 #722b26;opacity:.7}100%{opacity:1}}
 @media(max-height:500px){.touch #hint{top:25%;width:65%;font-size:11px;padding:6px;line-height:1.5}.touch #note{top:37%}#finish{padding:17px 22px}}
 @media(prefers-reduced-motion:reduce){#hint,#note.signal,#actions button,#finish[open],#veil.impact{animation:none}}
+:root{--paper:#e3e4da;--light:#a6b2b1;--line:#9eaead38;--ember:#db8771;--glass:#080e11ed;--edge:clamp(16px,3.2vw,54px)}
+body{background:#05090c;letter-spacing:-.03em;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+body>canvas{filter:brightness(var(--screen,1))}
+#veil:not(.inside){background:radial-gradient(ellipse at 50% 47%,transparent 30%,#01040935 64%,#010309c2 105%),linear-gradient(#01050845,transparent 20% 82%,#0203056e)}
+body.reviewing>:is(header,aside,#count,#dot,#actions,#note,#pad,button){visibility:hidden}
+#sheet,#finish{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at 85% 0,#2130335c,transparent 58%),linear-gradient(120deg,#101719f7,#070c0ffb);color:var(--paper);border:1px solid var(--line);border-radius:0;box-shadow:0 28px 100px #000b;padding:0;width:min(740px,92vw);max-width:none;max-height:94dvh;outline:0;word-break:keep-all;touch-action:pan-y;overflow:auto;scrollbar-width:thin;scrollbar-color:#62716b #0b1115}
+#sheet *,#finish *{touch-action:pan-y}
+#sheet::backdrop,#finish::backdrop{background:linear-gradient(100deg,#010304b5,#05080b61);backdrop-filter:blur(2px)}
+#sheet[open],#finish[open]{animation:reveal .38s ease-out}
+#sheet::before,#finish::before{content:"";display:block;width:68px;height:2px;background:var(--ember)}
+.filebar,.footbar,.record,.planhead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.filebar,.footbar{padding:16px 28px;border-bottom:1px solid var(--line)}
+.filebar,.planhead,.record,#finish small{font:11px ui-monospace,monospace;letter-spacing:.12em;color:var(--light)}
+.filebar strong{font-weight:500;color:#d3dad4;letter-spacing:.23em}
+.filebar span:before,#clock:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:8px;vertical-align:2px;background:var(--ember);box-shadow:0 0 10px #cf573f88}
+.filegrid{display:grid;grid-template-columns:1fr 286px;gap:32px;padding:27px 28px}
+.brief{display:flex;flex-direction:column}
+#chapter{color:var(--ember);font-weight:600;font-size:12px;letter-spacing:.1em}
+#sheet h1,#finish h2{font-size:clamp(26px,3vw,36px);font-weight:600;letter-spacing:-.055em;margin:9px 0 12px;line-height:1.16}
+#goal,#finish p{margin:0;color:#c6cecb;font-size:14px;line-height:1.72}
+#guideText{margin:8px 0 14px;font-size:12px;line-height:1.6;color:var(--light)}
+#keys{font-size:12px;display:flex;gap:7px 12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 0 18px;margin-top:auto;line-height:1.7;color:#c4ceca}
+#keys kbd{font:11px monospace;border:1px solid #95aaa54d;color:#dbe2dc;padding:2px 5px;margin-right:5px;background:#bccfc709}
+#sheet button,#finish button,#sheet a,#finish a{display:flex;align-items:center;justify-content:center;position:static;inset:auto;transform:none;backdrop-filter:none;width:auto;height:auto;padding:0;margin:0;color:var(--paper);background:none;border:0;border-radius:0;text-decoration:none;font:inherit;cursor:pointer;letter-spacing:-.02em}
+#sheet #resume,#finish #restart{width:100%;min-height:46px;font-weight:650;font-size:14px;color:#12191a;background:#d3d8cd;gap:10px}
+#sheet #resume:hover,#finish #restart:hover{background:#eef2e8}
+#sheet :focus-visible,#finish :focus-visible,#pause:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+#sheet #resume:focus:not(:focus-visible){outline:none}
+.mapcard{display:flex;flex-direction:column;padding:16px 17px 11px;border:1px solid var(--line);background:linear-gradient(#96c2c409 1px,transparent 1px),linear-gradient(90deg,#96c2c409 1px,transparent 1px),#060e10;background-size:17px 17px}
+.planhead{color:#acc1be;font-size:10px}
+#plan{display:block;width:100%;height:236px;margin:3px auto;font:10px system-ui,sans-serif;letter-spacing:-.035em}
+#plan text{fill:#b4c1bf;text-anchor:middle}
+#plan .marker{fill:#ffa086;stroke:#321e18;stroke-width:1}
+#here{font-size:12px;text-align:center;color:#d5ded9}
+#here:before{content:"";display:inline-block;width:6px;height:6px;margin:0 7px 2px 0;background:var(--ember);border-radius:50%}
+.footbar{border-bottom:none;border-top:1px solid var(--line);padding:8px 28px;color:#b1bfbb;font-size:12px}
+#sheet .footbar a,#sheet #exposure{min-height:38px;color:#bccac5}
+#sheet .footbar a:hover,#sheet #exposure:hover,#finish a:hover{color:#fff}
+#sheet #exposure[aria-pressed=true]{color:#efd2a9}
+header,aside{top:max(20px,env(safe-area-inset-top))}
+header{left:var(--edge);max-width:calc(100vw - 164px);text-shadow:0 2px 8px #000}
+header small{font-size:9px;color:#9fb4b4;letter-spacing:.2em;margin-bottom:5px}
+#room{font-size:15px;font-weight:600;letter-spacing:-.035em}
+aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4ddda}
+#pause{position:fixed;display:grid;place-items:center;top:max(18px,env(safe-area-inset-top));right:var(--edge);width:40px;height:40px;background:#090e11ae;border:1px solid var(--line);border-radius:0;cursor:pointer}
+#pause:after{content:"";height:14px;width:4px;border-inline:3px solid #d0d7d1}
+#count{left:var(--edge);top:calc(max(20px,env(safe-area-inset-top)) + 43px);background:linear-gradient(90deg,#040809d9,#04080950);color:#c3ceca;padding:5px 10px;font-size:12px;line-height:1.5;border-left:2px solid #768e8a}
+#power{right:var(--edge);top:calc(max(20px,env(safe-area-inset-top)) + 47px);height:36px}
+#note:not(:empty){top:auto;bottom:24%;padding:10px 16px;background:linear-gradient(90deg,transparent,#060b0eee 14% 86%,transparent);border:0;box-shadow:none;font-size:14px;letter-spacing:-.015em;line-height:1.55;text-shadow:0 1px 4px #000,0 0 12px #000}
+#note[data-alert="true"]{color:#ffb9a5}
+#actions{bottom:13%;gap:7px}
+#actions button,#power{border:1px solid var(--line);background:#080e12df;letter-spacing:-.015em}
+#actions button:first-child{border-left:2px solid #afc2b5}
+#actions #latch{color:#e9baa6}
+#finish{width:min(404px,91vw);padding:0 26px 24px}
+#finish:before{margin-left:-26px}
+#finish small{margin-top:24px;color:var(--ember)}
+#finish h2{font-size:27px}
+.record{margin:18px 0;padding:15px 0;line-height:1.65;letter-spacing:0;border-block:1px solid var(--line);font-size:12px}
+#finish a{font-size:12px;min-height:30px;margin-top:9px;color:#bdc7c0}
+.touch #actions{bottom:32%;top:auto}
+.touch #note:not(:empty){bottom:auto;top:22%;max-width:87vw}
+.touch #pad,.touch :is(#rear,#duck,#run,#torch){background:#09101499;border:1px solid #c4d8d447}
+.touch :is(#run,#torch,#duck,#rear).on{background:#cdd9cecc;color:#101717}
+@keyframes reveal{from{opacity:.1;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:650px) and (orientation:portrait){
+ .filegrid{display:flex;flex-direction:column;gap:15px;padding:19px}
+ .filebar,.footbar{padding:12px 19px}.footbar{padding-block:4px;font-size:11px}
+ .mapcard{padding:10px 12px}.planhead{font-size:9px}
+ #plan{height:clamp(132px,25dvh,220px)}
+ #keys{padding:11px 0;gap:4px 10px}
+ #goal{font-size:13px}#guideText{margin:5px 0 11px}
+ #sheet h1{margin:6px 0 8px}#sheet{max-height:96dvh}
+ #room{font-size:13px}header small{font-size:8px}
+ .touch #actions{bottom:34%}.touch #count{font-size:11px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #sheet{width:min(760px,96vw);max-height:98dvh}
+ .filebar{padding:9px 18px}.footbar{padding:0 18px}
+ .filegrid{grid-template-columns:1fr 34%;padding:12px 18px;gap:17px}
+ #sheet h1{font-size:22px;margin:5px 0 6px}
+ #keys{padding:6px 0;gap:4px 9px;font-size:11px}
+ #sheet #resume{min-height:38px}
+ #goal,#guideText{font-size:12px;line-height:1.5}#guideText{margin:4px 0 7px}
+ .mapcard{padding:9px}#plan{height:clamp(112px,43dvh,185px)}
+ .touch #note:not(:empty){top:auto;bottom:24%;max-width:52vw}.touch #actions{bottom:6%}
+ #finish{padding-bottom:10px}#finish small{margin:12px 0}#finish h2{font-size:22px}#finish p{font-size:13px}
+ .record{padding:6px 0;margin:9px 0}
+}
+@media(prefers-reduced-motion:reduce){#sheet[open],#finish[open]{animation:none}}
 </style>
-<div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
+<dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span>23:47</span></div>
+<div class=filegrid><section class=brief><div id=chapter></div><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
+<section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
+<div class=footbar><button id=exposure aria-pressed=false>밝기 · 기본</button><a href="./index.html">실루엣 수색 모드</a></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
 <div id=count>학생 5명 구조</div><div id=note></div><div id=actions><button id=action hidden></button><button id=latch hidden></button></div>
-<dialog id="finish" aria-labelledby="clearTitle"><small>01 F　/　운동장　·　23 59</small><h2 id="clearTitle">미션 클리어</h2><p>다섯 명 모두 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><button id=restart>다시 수색하기</button></dialog>
+<dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>다섯 명 모두 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button><a href="./index.html">실루엣 수색 모드</a></dialog>
 <button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint')
@@ -66,7 +159,7 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.04,65),gl=new T.WebG
 document.body.prepend(gl.domElement)
 function resize(){cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?88:73;cam.updateProjectionMatrix();gl.setPixelRatio(Math.min(devicePixelRatio,1.25));gl.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
-scene.background=new T.Color(0x122438);scene.fog=new T.FogExp2(0x0b131e,.044)
+scene.background=new T.Color(0x122438);scene.fog=new T.FogExp2(0x060c11,.049)
 const blocks=[],walls=[],cube=new T.BoxGeometry(),wood=0x80593b,trim=0x273332,wall=0xb9b8a4,green=0x547169
 let shift=0,level=2
 const floors=[
@@ -189,7 +282,8 @@ function furnish(r,z){
 
 const power=document.getElementById('power')
 const levels=new Float32Array(13).fill(1), indicators=[], blooms=[], printed=[]
-for(const f of floors)f.power=Array(13).fill(true)
+floors.forEach((f,i)=>f.power=Array.from({length:13},(_,j)=>j===(2*i+1)%6))
+levels.set(current().power)
 function circuit(a,b){
  if(b< -28)return -1
  if(b>7)return a<8?11:12
@@ -213,7 +307,7 @@ function lightControl(){
 }
 power.onpointerdown=e=>{e.preventDefault();lightControl()}
 power.onclick=e=>{if(!e.pointerType&&!e.detail)lightControl()}
-document.addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)lightControl()})
+document.addEventListener('keydown',e=>{if(!paused&&!won&&e.code==='KeyG'&&!e.repeat)lightControl()})
 function updateLighting(dt){
  const id=circuit(x,z)
  power.hidden=id<0||!!refuge
@@ -1148,12 +1242,13 @@ mat.onBeforeCompile=s=>{
  }
  if(p.y>3.12 && diffuseColor.r>.83)lit=mix(vec3(.058,.075,.086),vec3(2.1)*blink,power);
  
+ lit*=mix(.65,.8,power);
  if(beam>.001){
  vec3 ray=p-eyeLight;
  float range=length(ray);
  float cone=dot(ray/range,forward);
- float core=smoothstep(.948,.991,cone);
- float spill=smoothstep(.78,.98,cone);
+ float core=smoothstep(.956,.992,cone);
+ float spill=smoothstep(.81,.98,cone);
  float incidence=max(.08,dot(-ray/range,N));
  lit+=vec3(1.,.94,.78)*beam*(1.-.93*blocked10(torchDepth,torchVP,p,N,.94))*(core*2.5+spill*.36)*incidence/(1.+range*range*.055);
  }
@@ -1207,8 +1302,8 @@ const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
 let won=false
-const help='학생 5명을 구해 1층 운동장으로 탈출하세요<br>계단참에서 돌아 나머지 계단을 걸으세요<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제') + '<br><a href="./index.html">실루엣 수색 모드</a>'
-hint.innerHTML=help
+hint.hidden=true
+let paused=true,started=false,elapsed=0,caughtCount=0
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
 const active=el=>el.classList.contains('on')
@@ -1222,12 +1317,14 @@ for(const el of [run,duck,torch]){
  el.onpointerdown=e=>{e.preventDefault();toggle(el)}
  el.onclick=e=>{if(!e.pointerType&&!e.detail)toggle(el)}
 }
+mark(torch,true)
 rear.onpointerdown=e=>{rear.setPointerCapture(e.pointerId);mark(rear,true)}
 rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
 // Doors, desks and evidence use the same world coordinates as the collision map.
 const doors=[],spots=[],clues=[],action=$('action'),latch=$('latch'),note=$('note')
 let refuge=null,found=0,noticeUntil=0,stride=0,foot=1
 function notify(msg){
+ note.dataset.alert=/귀신|도망|쫓|위험|숨으|쾅/.test(msg)
  note.classList.remove('signal');void note.offsetWidth;note.classList.add('signal');note.textContent=msg;noticeUntil=performance.now()+2100
 }
 // Sample the same circuit for moving hardware as for walls and floors.
@@ -1375,7 +1472,7 @@ function wake(){
  }
  if(ac.state==='suspended')ac.resume().catch(()=>{})
 }
-for(const e of ['pointerdown','keydown','touchend'])document.addEventListener(e,wake,true)
+for(const e of ['pointerdown','keydown','touchend'])document.addEventListener(e,()=>{if(!paused)wake()},true)
 function hit(hz,vol,len,delay=0,pan=0,tone=false){
  if(!ac||ac.state!=='running')return
  const s=tone?ac.createOscillator():ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter()
@@ -1505,6 +1602,8 @@ function updateUse(dt){
 }
 
 onkeydown=e=>{
+ if(won||paused)return
+ if(e.code==="Escape"||e.code==="KeyP"){e.preventDefault();showSheet();return}
  if(!e.repeat&&['KeyE','KeyL'].includes(e.code))use(e.code==='KeyL')
 
  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggle(torch)
@@ -1562,13 +1661,12 @@ function reset(){
  pad.onlostpointercapture();look=null;edge=0;mouseFallback=false
  for(const el of [rear,duck,run])mark(el,false)
 }
-onblur=reset
+onblur=()=>{if(started&&!won&&!paused)showSheet()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur()})
 document.onpointerlockchange=()=>{
  mouseFallback=false;edge=0;firstMove=!!document.pointerLockElement
- if(!document.pointerLockElement&&!won){reset();hint.innerHTML=help;hint.style.opacity=1}
- else hint.style.opacity=0
+ if(!firstMove&&started&&!paused&&!won)showSheet()
 }
-document.addEventListener('keydown',e=>{if(e.code==='Escape'&&mouseFallback)reset()})
 function free(a,b){
  if(a< -1.55||a>25.55||b< -33.87||b>14.3)return false
  if(b>6.66&&a>17){
@@ -1824,6 +1922,7 @@ function buildStudent(profile,index){
  let goalX=0,goalZ=0,homeX=0,homeZ=0,grace=0
  const wrap=a=>Math.atan2(sin(a),cos(a))
  function switchTo(next){
+  if(next==='caught')caughtCount++
   state=next;age=0;root.userData.phase=state
   document.getElementById('dot').style.opacity=next==='rush'||next==='caught'?'0':'1'
   if(next==='turn'){hit(660,.13,.09);hit(1200,.095,.09,.095)}
@@ -2066,6 +2165,9 @@ function finishRun(){
  won=true;reset();hint.hidden=true;action.hidden=latch.hidden=true;note.textContent=''
  $('count').textContent='운동장 도착 · 미션 클리어'
  if(document.pointerLockElement)document.exitPointerLock()
+ document.body.classList.add('reviewing')
+ $('recordTime').textContent='수색 시간　'+duration5()
+ $('recordCaught').textContent='붙잡힌 횟수　'+caughtCount+'회'
  $('finish').showModal()
  hit(340,.12,.36);hit(145,.15,.85,.12,0,true)
 }
@@ -2161,12 +2263,55 @@ function washTick(dt){
 $('veil').onanimationend=()=>$('veil').classList.remove('impact')
 progress()
 
+const sheet5=$('sheet'),fiveMode=true
+function duration5(){return [Math.floor(elapsed/60),Math.floor(elapsed%60)].map(n=>String(n).padStart(2,'0')).join(':')}
+function drawPlan(){
+ let svg='<rect x="16" y="51" width="224" height="187" fill="#202c30" stroke="#536365"/>'
+ function box(a,b,w,h,label,color='#111a1e'){
+  svg+='<rect x="'+a+'" y="'+b+'" width="'+w+'" height="'+h+'" fill="'+color+'" stroke="#536365"/><text x="'+(a+w/2)+'" y="'+(b+h/2+4)+'">'+label+'</text>'
+ }
+ for(let i=0;i<6;i++)box(i<3?48:176,169-i%3*48,63,48,roomId(i+1))
+ for(const a of [16,80,144])box(a,19,32,32,'계단','#324146')
+ for(const a of [16,80])box(a,238,64,32,'화장실')
+ if(level===1)box(176,238,64,32,'운동장',unlocked?'#30514b':'#382c2b')
+ $('plan').innerHTML=svg+'<g transform="translate('+(32+x*8)+' '+(201+z*5.35)+') rotate('+(-yaw*180/Math.PI)+')"><circle r="10" fill="#ff94653b"/><path class="marker" d="M0 -9 L6 6 L0 4 L-6 6Z"/></g>'
+ $('mapFloor').textContent=level+'F'
+ $('here').textContent='현재 위치　'+locationName(x,z)
+}
+function showSheet(){
+ if(sheet5.open||won)return
+ paused=true
+ if(started){reset();ac?.suspend().catch(()=>{})}
+ if(document.pointerLockElement)document.exitPointerLock()
+ document.body.classList.add('reviewing')
+ $('chapter').textContent=(fiveMode?'특별실 구조':'실루엣 수색')+(started?'　·　'+duration5():'')
+ $('title5').textContent=started?'일시정지':'마지막 하교'
+ $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':fiveMode?'특별실 다섯 곳에서 학생을 구하세요.':'숨어 있는 학생 한 명을 찾으세요.'
+ $('guideText').textContent=unlocked?guide():fiveMode?'남은 장소　'+rooms.filter(r=>!r.safe).map(r=>r.floor+'층 '+r.title).join(' · ')+'　구조 후 1층 운동장으로 나가세요.':'각 층 동쪽과 서쪽 교실에서 실루엣을 확인하세요. 귀신이면 달아나세요. 학생을 찾으면 1층 운동장으로 나가세요.'
+ $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 화면을 밀어 둘러보기<br>대상에 다가가 터치 · 우측 상단 일시정지':['WASD 이동','Shift 달리기','C 앉기','Q 뒤보기','F 손전등','G 조명','E 확인','L 잠금','P 지도'].map(k=>'<span><kbd>'+k.replace(' ','</kbd>')+'</span>').join('')
+ $('resume').textContent=started?'계속 수색하기':'수색 시작'
+ drawPlan();sheet5.showModal()
+}
+sheet5.oncancel=e=>e.preventDefault()
+$('pause').onclick=showSheet
+$('exposure').onclick=e=>{
+ const b=e.currentTarget,v=b.getAttribute('aria-pressed')!=='true'
+ b.setAttribute('aria-pressed',v);b.textContent=v?'밝기 · 밝게':'밝기 · 기본'
+ document.body.style.setProperty('--screen',v?'1.32':'1')
+}
+$('resume').onclick=()=>{
+ sheet5.close();document.body.classList.remove('reviewing')
+ started=true;paused=false;last=performance.now();wake()
+ if(!touch){try{view.requestPointerLock()?.catch(fallback)}catch{fallback()}}
+}
 let last=performance.now()
+showSheet()
 const held=k=>+!!keys[k]
 $('restart').onclick=()=>location.reload()
 function frame(now){
  if(won)return
- const dt=Math.min(.075,(now-last)/1000);last=now
+ if(paused){requestAnimationFrame(frame);return}
+ const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
  const back=keys.KeyQ||active(rear)
  const crouch=keys.ControlLeft||keys.ControlRight||keys.KeyC||active(duck)
  const running=!crouch&&(keys.ShiftLeft||keys.ShiftRight||active(run))
