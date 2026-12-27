@@ -138,13 +138,17 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 @media(prefers-reduced-motion:reduce){#sheet[open],#finish[open]{animation:none}}
 #veil.inside~#dot{visibility:hidden}
 @media(min-height:550px){.touch #veil.inside~#actions{top:auto;bottom:25%}}
+#actions #student11{border-left:2px solid #d9b999;color:#f5debf}
+.touch #actions:has(#student11:not([hidden])){display:grid;grid-template-columns:auto auto;max-width:96vw}
+.touch #actions #student11{grid-column:1/-1;justify-self:center}
+@media(max-width:500px){.touch #actions button{padding:0 9px;font-size:12px}}
 </style>
 <dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span>23:47</span></div>
 <div class=filegrid><section class=brief><div id=chapter></div><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
 <section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
 <div class=footbar><button id=exposure aria-pressed=false>밝기 · 기본</button><a href="./index.html">실루엣 수색 모드</a></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
-<div id=count>학생 5명 구조</div><div id=note></div><div id=actions><button id=action hidden></button><button id=latch hidden></button></div>
+<div id=count>학생 5명 구조</div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div>
 <dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>다섯 명 모두 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button><a href="./index.html">실루엣 수색 모드</a></dialog>
 <button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./ghost15.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
@@ -2000,6 +2004,21 @@ function react17(dt){
  p.spoken=true
  notify(p.who+' · '+p.line);noticeUntil=performance.now()+3600
 }
+const student11=$('student11')
+function studentTarget(){
+ if(tap17||refuge||won||z< -28)return null
+ for(const h of helpers){
+  const dx=h.x-x,dz=h.z-z,d=Math.hypot(dx,dz)
+  if(!h.root.visible||circuit(x,z)!==circuit(h.x,h.z)||-(dx*Math.sin(yaw)+dz*Math.cos(yaw))<=.24*d)continue
+  if(h.person.stall18){
+   if(Math.abs(dx)>.57||d>=1.76)continue
+   const panel=doors.find(o=>o.stall&&o.x===h.x)
+   if(!panel||panel.open!==1||panel.goal!==1||panel.locked)continue
+  }else if(d>=1.58)continue
+  return {person:h.person}
+ }
+ return null
+}
 function target(){
  if(tap17)return null
  if(refuge)return refuge
@@ -2007,7 +2026,6 @@ function target(){
   const dx=rocker.position.x-x,dz=rocker.position.z-z
   if(circuit(x,z)===i&&Math.hypot(dx,dz)<1.15&&-(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.72*Math.hypot(dx,dz))return {switchId:i}
  }
- for(const h of helpers)if(h.root.visible&&Math.hypot(x-h.x,z-h.z)<1.41&&circuit(x,z)===circuit(h.x,h.z)&&((x-h.x)*Math.sin(yaw)+(z-h.z)*Math.cos(yaw))>.4*Math.hypot(x-h.x,z-h.z))return {person:h.person}
  if(z< -28)return null
  let best=null,score=-Infinity
  for(const o of [...doors,...spots,...clues]){
@@ -2031,9 +2049,10 @@ function target(){
  }
  return best
 }
-function use(lock=false){
+function use(lock=false,student=false){
+ if(paused)return
  if(won||current().root.userData.phase==='caught')return
- const o=target()
+ const o=student?studentTarget():target()
  if(!o)return
  if(refuge){
   if(lock)return
@@ -2082,7 +2101,7 @@ function use(lock=false){
  yaw=0;pitch=o.locker?-.016:-.18
  note.textContent="";mark(torch,false);mark(run,false);hit(o.locker?610:320,.13,.26)
 }
-for(const b of [action,latch])b.onpointerdown=e=>{e.preventDefault();use(b===latch)}
+for(const b of [action,latch,student11])b.onpointerdown=e=>{e.preventDefault();use(b===latch,b===student11)}
 function updateUse(dt){
  for(const o of doors){
   if(o.open===o.goal)continue
@@ -2098,11 +2117,16 @@ function updateUse(dt){
   o.lit=!refuge&&active(torch)&&ray.length()<3.4&&ray.normalize().dot(forward.value)>.91&&z>o.z
   o.face.material.color.setHex(o.lit?0xffde87:0x807558)
  }
- const o=target()
+ const o=target(),person=studentTarget()?.person
+ student11.hidden=!person
+ if(person){
+  const label=(touch?'':'R  ')+(person.spoken?person.who+' 구조하기':'어깨 두드리기')
+  if(student11.textContent!==label)student11.textContent=label
+ }
  $('veil').classList.toggle('inside',!!refuge)
  action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
-  const msg=o.person?(o.person.spoken?o.person.who+' 구조하기':'어깨 두드리기'):o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'스위치 켜기'):refuge?'나오기':o.name?o.name+' 줍기':o.goal!=null?(o.stall?'칸 문 ':special(o.id)?special(o.id).title+' 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
+  const msg=o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'스위치 켜기'):refuge?'나오기':o.name?o.name+' 줍기':o.goal!=null?(o.stall?'칸 문 ':special(o.id)?special(o.id).title+' 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
   const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
   if(action.textContent!==a)action.textContent=a
   if(latch.textContent!==b)latch.textContent=b
@@ -2117,7 +2141,7 @@ function updateUse(dt){
 onkeydown=e=>{
  if(won||paused)return
  if(e.code==="Escape"||e.code==="KeyP"){e.preventDefault();showSheet();return}
- if(!e.repeat&&['KeyE','KeyL'].includes(e.code))use(e.code==='KeyL')
+ if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['KeyE','KeyL','KeyR'].includes(e.code))use(e.code==='KeyL',e.code==='KeyR')
 
  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggle(torch)
  if(e.code==='KeyQ'||e.code.startsWith('Arrow'))e.preventDefault()
@@ -2360,16 +2384,15 @@ function act22(w,t){
  return null
 }
 const pace19=4.9
-let impact19=0
-function lose19(wall){
+function lose19(){
  if(won)return
- won=true;reset();tap17=null;hint.hidden=action.hidden=latch.hidden=true
+ won=true;reset();tap17=null;hint.hidden=student11.hidden=action.hidden=latch.hidden=true
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.remove('caught15','pursuit16')
  document.body.classList.add('reviewing')
  $('finish').querySelector('small').textContent='본관 '+level+'층'
  $('clearTitle').textContent='수색 실패'
- $('finish').querySelector('p').textContent=wall?'앞이 막혔다. 바로 뒤에서 숨소리가 들렸다.':'뒤에서 차가운 손이 어깨를 움켜쥐었다.'
+ $('finish').querySelector('p').textContent='추격하던 귀신에게 붙잡혔다.'
  $('recordTime').textContent='수색 시간　'+duration5()
  $('recordCaught').textContent='교실 안에서 문을 닫거나 몸을 숨기세요.'
  $('count').textContent='수색 실패';$('finish').showModal()
@@ -2698,7 +2721,7 @@ function buildStudent(profile,index){
   if(next==='hidden'||next==='patrol'){root.scale.setScalar(profile.scale);watch21=null;bridge21.length=0;bank21=0}
   if(!hunt19()&&['turn','change','rush'].includes(next)){
    path19.length=back19.length=0;replan19=0
-   back19.push(root.position.clone());impact19=0
+   back19.push(root.position.clone())
   }
   if(next==='caught')caughtCount++
   state=next;age=0;root.userData.phase=state
@@ -2734,7 +2757,6 @@ function buildStudent(profile,index){
    goalX=x;goalZ=z;switchTo('rush')
   }
   if((hunt19()||watch21)&&refuge){guard23=null;profile.safe19();return}
-  if(state==='rush'&&impact19>.055){hit(92,.27,.4);lose19(true);return}
   if((hunt19()&&!bridge21.length)||state==='retreat19'){
    pos.y=stairHeight(pos.x,pos.z)-floorY()
    if(state==='retreat19'){
@@ -2836,10 +2858,10 @@ function buildStudent(profile,index){
    }
    if(routing21){
     if(pos.distanceTo(back19[back19.length-1])>.39){back19.push(pos.clone());if(back19.length>40)back19.shift()}
-    if(hunting&&state==='rush'&&!bridge21.length&&age>.15&&line&&dist<.84)switchTo('caught')
+    if(hunting&&state==='rush'&&!bridge21.length&&age>.15&&line&&dist<.84&&clear(x,z))switchTo('caught')
    }
   }
-  if(state==='caught'&&age>.82){lose19(false);return}
+  if(state==='caught'&&age>.82){lose19();return}
   let tx=goalX,tz=goalZ,speed=0
   if(state==='patrol'){
    ;[tx,tz]=route[waypoint]
@@ -3090,7 +3112,7 @@ function escapeObjective(){
 }
 function finishRun(){
  if(won)return
- won=true;reset();hint.hidden=true;action.hidden=latch.hidden=true;note.textContent=''
+ won=true;reset();hint.hidden=true;student11.hidden=action.hidden=latch.hidden=true;note.textContent=''
  $('count').textContent='운동장 도착 · 미션 클리어'
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.add('reviewing')
@@ -3216,7 +3238,7 @@ function showSheet(){
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':fiveMode?'특별실 다섯 곳에서 학생을 구하세요.':'숨어 있는 학생 한 명을 찾으세요.'
  $('guideText').textContent=unlocked?guide():fiveMode?'남은 장소　'+rooms.filter(r=>!r.safe).map(r=>r.floor+'층 '+r.title).join(' · ')+'　어깨를 두드려 말을 건 뒤 구조하고 1층 운동장으로 나가세요.':'교실에서 웅크린 사람을 찾으세요. 가까이 다가가 어깨를 두드리면 정체가 드러납니다. 귀신이면 달아나세요. 학생을 찾으면 1층 운동장으로 나가세요.'
- $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 화면을 밀어 둘러보기<br>대상에 다가가 터치 · 우측 상단 일시정지':['WASD 이동','Shift 달리기','C 앉기','Q 뒤보기','F 손전등','G 조명','E 확인','L 잠금','P 지도'].map(k=>'<span><kbd>'+k.replace(' ','</kbd>')+'</span>').join('')
+ $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 화면을 밀어 둘러보기<br>학생에게 다가가 어깨 두드리기 · 우측 상단 일시정지':['WASD 이동','Shift 달리기','C 앉기','Q 뒤보기','F 손전등','G 조명','E 문·사물','R 어깨 두드리기·구조','L 잠금','P 지도'].map(k=>'<span><kbd>'+k.replace(' ','</kbd>')+'</span>').join('')
  $('resume').textContent=started?'계속 수색하기':'수색 시작'
  drawPlan();sheet5.showModal()
 }
@@ -3801,7 +3823,6 @@ function frame(now){
   if(free(x,z+dz/5))z+=dz/5
  }
  const distance=Math.hypot(x-ox,z-oz)
- impact19=current().root.userData.phase==='rush'&&!refuge&&dt>0&&Math.hypot(dx,dz)>dt*.95&&distance<.19*Math.hypot(dx,dz)?impact19+dt:0
  washTick(dt)
  current().tick(dt,distance,running,crouch)
  for(const h of helpers)if(h.root.visible){
