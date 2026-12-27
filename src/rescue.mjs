@@ -4,7 +4,7 @@ export function grade(n){
  if(!Number.isInteger(n)||n<0||n>TOTAL)throw RangeError('Invalid count')
  return n===20?'S':n>=18?'A+':n>=16?'A':n>=14?'B+':n>=12?'B':n>=MIN?'C+':'F'
 }
-export function start(random=Math.random, classroom=false){
+export function start(random=Math.random, classroom=false,practiceId=null){
  function shuffle(list){
   const a=list.slice()
   for(let i=a.length-1;i>0;i--){
@@ -40,7 +40,7 @@ export function start(random=Math.random, classroom=false){
  }
  if(classroom){
   rooms.clear()
-  rooms.set("2F/201",shuffle(["ST01",null]).map((student,i)=>({id:i+1,student,turn:student?null:shuffle([.35,.5,.7])[0]})))
+  rooms.set("2F/201",shuffle(["ST01",null]).map((student,i)=>({id:i+1,student,look:student?undefined:practiceId??undefined,turn:student?null:shuffle([.35,.5,.7])[0]})))
  }
  if(!classroom){
   const spots=[],shades=[]

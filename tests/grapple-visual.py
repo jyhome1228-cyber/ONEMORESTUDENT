@@ -12,11 +12,7 @@ def run(mobile):
         t.on('pageerror',lambda err:errors.append(str(err)))
         def serve(route):
             name=route.request.url.split('game.test/')[1].split('?')[0] or 'index.html'
-            if name=='src/classroom.mjs':
-                # Select the newly illustrated mimic deterministically, no game logic changed.
-                src=Path(name).read_text().replace('ghost=actor.look;actor.revealed=true','ghost=12;actor.revealed=true')
-                route.fulfill(body=src,content_type='text/javascript')
-            else:route.fulfill(path=Path(name),content_type='text/javascript' if name.endswith('.mjs') else mimetypes.guess_type(name)[0])
+            route.fulfill(path=Path(name),content_type='text/javascript' if name.endswith('.mjs') else mimetypes.guess_type(name)[0])
         t.route('https://game.test/**',serve)
         t.add_init_script('Math.random=()=>.01')
         go=t.tap if mobile else t.click
@@ -26,7 +22,7 @@ def run(mobile):
                 t.locator('#close').dispatch_event('pointerdown' if on else 'pointerup',{'button':0,'pointerId':17,'pointerType':'touch','isPrimary':True})
             elif on:t.keyboard.down('Space')
             else:t.keyboard.up('Space')
-        t.goto('https://game.test/?practice')
+        t.goto('https://game.test/?practice&identity=12&pattern=direct')
         for fail in (False,True):
             phase('idle')
             go('.target[aria-label="실루엣 1"]')
@@ -55,7 +51,7 @@ def run(mobile):
                 hold(False);t.wait_for_timeout(120);hold(True)
                 phase('pause');hold(False)
                 assert '막았습니다' in t.locator('#msg').inner_text()
-                t.goto('https://game.test/?practice')
+                t.goto('https://game.test/?practice&identity=12&pattern=direct')
         assert not errors,errors
         print(f'PASS {mobile=} integrated sprite, hold/release, caught result, no browser errors',flush=True)
         b.close()

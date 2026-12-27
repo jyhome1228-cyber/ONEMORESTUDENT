@@ -1,10 +1,11 @@
 import {revealPoint,rhythm,chaseClock,breachFrame} from './tempo.mjs?v=27a'
+import {apparition,posture} from './posture.mjs?v=27b'
 import {signature,huntPath,reveal} from './hunt.mjs?v=26a'
 import {charge,chooseCharge} from './charge.mjs?v=25b'
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
-import {inspect} from './discovery.mjs?v=20261227-phase24'
+import {inspect} from './discovery.mjs?v=27b'
 import {campus} from './campus.mjs?v=20261227-phase24'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
@@ -15,17 +16,19 @@ function pick(deck,size){
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
 import {hauntRoom,ambient} from './haunt.mjs?v=20261227-phase24'
-import {start} from './rescue.mjs?v=20261227-phase25'
+import {start} from './rescue.mjs?v=27b'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
-const practice=location.search==='?practice'
+const params=new URLSearchParams(location.search),practice=params.has('practice')
+// Optional practice scenarios exercise the same production renderer and input path.
+const practiceId=practice&&params.has('identity')?Math.max(0,Math.min(19,Math.trunc(Number(params.get('identity')))||0)):null
+const practicePattern=practice&&['direct','freeze','blackout','crawl','vanish'].includes(params.get('pattern'))?params.get('pattern'):null
 let room='2F/201',list=[]
 import {fx,setEnabled,plead,hush} from './sound.mjs?v=20261227-phase24'
 import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
-import {frames} from './frames.mjs'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=27a'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=27b'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -101,7 +104,7 @@ let intruder=false
 const inside=$('#inside')
 function cleanup(){
  clearGrapple()
- hush();inside.hidden=true;intruder=false;delete main.dataset.roomWatch
+ hush();inside.hidden=true;intruder=false;delete main.dataset.roomWatch;delete main.dataset.posture;delete main.dataset.ghostIdentity
  openDoor.hidden=true
  document.querySelectorAll('.target').forEach(el=>el.remove())
  targets=[];actor=null;door.className='';close.disabled=true
@@ -109,7 +112,7 @@ function cleanup(){
 function begin(){
  cleanup();result.hidden=true;cover.hidden=true;delete board.dataset.titleArrival
  appearances=new Map()
- game=start(Math.random,practice)
+ game=start(Math.random,practice,practiceId)
  if(practice){reset();return}
  list=school.flatMap(z=>z.rooms.map(r=>({...r,zone:z.zone}))).filter(r=>game.locations().includes(r.id))
  navigation=campus(board,cast,list,id=>game.available(id),place=>{
@@ -195,18 +198,19 @@ function reset(){
   el.className='target';el.ariaLabel=stalls?(i+1)+'번 화장실 칸 문 열기':'실루엣 '+id;main.append(el)
   if(stalls){el.classList.add('stall-target');el.textContent='문 열기'}
   const trick=id===null?{}:game.mimic(room,id)
-  const item={id,i,el,...trick,spot:id===null?null:game.spot(room,id),look:id===null?0:trick.copy??appearances.get(id)??game.appearance(room,id)%20,stall:stalls}
+  const identity=id===null?0:game.appearance(room,id)%20
+  const item={id,i,el,...trick,identity,spot:id===null?null:game.spot(room,id),look:id===null?0:trick.copy??appearances.get(id)??identity,stall:stalls}
   if(id!==null)appearances.set(id,item.look)
   el.onclick=()=>{
    if(mode!=='idle'||item.spot)return
-   back.disabled=mapBack.disabled=true;delete main.dataset.panic;delete main.dataset.attack;actor=item
-   const rule=practice?{zone:'practice',pattern:['direct','freeze','blackout','crawl','vanish'][Math.floor(Math.random()*5)],tail:Math.random()>=.76,offset:1,side:1}:encounter(room.split('/')[0])
+   back.disabled=mapBack.disabled=true;delete main.dataset.panic;delete main.dataset.attack;delete main.dataset.posture;delete main.dataset.ghostIdentity;actor=item
+   const rule=practice?{zone:'practice',pattern:practicePattern??['direct','freeze','blackout','crawl','vanish'][Math.floor(Math.random()*5)],tail:Math.random()>=.76,offset:1,side:1}:encounter(room.split('/')[0])
    if(id!==null)game.call(room,id,practice&&rule.tail,stalls?.01:revealPoint(rule.turn))
    Object.assign(actor,rule,{panic:false,speed:.9+Math.random()*.35,hesitate:Math.random()<.3?250+Math.random()*550:0,stopAt:960+Math.random()*1350})
    if(stalls){actor.pattern='direct';actor.plea=false;actor.tail=false}
    actor.rhythm=rhythm()
    if(!stalls){
-    if(actor.pattern==='direct'&&Math.random()<.28)actor.pattern='freeze'
+    if(!practicePattern&&actor.pattern==='direct'&&Math.random()<.28)actor.pattern='freeze'
     actor.delay=actor.rhythm.delay+(actor.pattern==='vanish'?145:0)
    }
    main.dataset.zone=actor.zone
@@ -370,10 +374,9 @@ window.addEventListener('blur',()=>{if(holdSource!==null)releaseDoor(holdSource)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&holdSource!==null)releaseDoor(holdSource)})
 
 
-function crawlPose(col,x,y,H){
- const [u,v,a,b]=frames[3][col],W=H*a/b
+function ghostPose(look,x,y,H,light,id,phase,q=0,options={}){
  contact(ctx,x,y,H)
- ctx.drawImage(images[6],u,v,a,b,x-W/2,y-H,W,H)
+ apparition(ctx,look,x,y,H,light,id,phase,q,{...options,reduced:calm.matches})
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function rush(){
@@ -381,6 +384,7 @@ function rush(){
  actor.rhythm??=rhythm()
  if(practice)actor.duration=Math.max(1210,actor.duration)
  actor.hunt=signature(ghost)
+ main.dataset.ghostIdentity=String(ghost);main.dataset.posture=posture(ghost).name
  main.dataset.hunt=actor.hunt.route
  if(actor.style==='straight'&&!practice)actor.duration+=80
  actor.finalStep=false
@@ -498,7 +502,7 @@ function frame(now){
      const r=game.advance(.01)
      close.disabled=false
      if(r.event==='reveal'){
-      ghost=actor.look;actor.revealed=true;actor.turn=approachDepth(.01);actor.changeAt=now;rush()
+      ghost=actor.identity;actor.revealed=true;actor.turn=approachDepth(.01);actor.changeAt=now;rush()
      }else{set('walk');msg.textContent='다가오는 학생의 모습을 확인하세요.'}
     }
    }
@@ -524,7 +528,7 @@ function frame(now){
   const v=Math.min(1,(time-flashAt)/4900),track=roomTrack(room)
   const size=Math.min(bh*.22,w*.26),x=x0+bw*track.far,y=y0+bh*track.farY
   contact(ctx,x,y,size)
-  figure(ctx,cast[1][flash],x,y,size,.39,Math.min(1,v*11,(1-v)*6)*.8*(watchFade?Math.max(0,1-(time-watchFade)/440):1))
+  apparition(ctx,cast[1][flash],x,y,size,.39,flash,time*.001,0,{still:true,reduced:calm.matches,opacity:Math.min(1,v*11,(1-v)*6)*.8*(watchFade?Math.max(0,1-(time-watchFade)/440):1)})
  }
  if(mode==='idle')idlePainted=!anomaly&&!targets.some(t=>t.spot||!t.el.style.left)
  if(actor&&mode!=='stall'){
@@ -551,8 +555,9 @@ function frame(now){
    }
    if(r.event==='reveal'){
     hush()
-    ghost=actor.look;actor.revealed=true
+    ghost=actor.identity;actor.revealed=true
     actor.hunt=signature(ghost);actor.changeAt=now
+    main.dataset.ghostIdentity=String(ghost);main.dataset.posture=posture(ghost).name
     actor.lastStride=approachCadence(actor.clock,actor.panic)
     p=r.active.progress;actor.turn=p=approachDepth(p)
     if(!practice){
@@ -616,7 +621,7 @@ function frame(now){
    const y=y0+bh*py+reach*(crawl?.1:1.79)
    if(actor.tail&&!fast&&p>.68){
     const lean=Math.min(1,(p-.68)/.32)
-    figure(ctx,cast[1][ghost],x+H*(.04+.07*lean),y-H*.045,H*.88,.16+lean*.43)
+    apparition(ctx,cast[1][ghost],x+H*(.04+.07*lean),y-H*.045,H*.88,.16+lean*.43,ghost,time*.001,0,{reduced:calm.matches})
    }
    if(fast&&!calm.matches){
     ctx.save()
@@ -630,17 +635,20 @@ function frame(now){
    if(change<1){
     reveal(ctx,actor.hunt,change,x,y,H,
      ()=>stride(ctx,cast[0][actor.look],x,y,H,light*(1-change*.75),n,actor.panic),
-     level=>level<.3?figure(ctx,monster,x,y,H,.58,level):stride(ctx,monster,x,y,H,level,n,false))
-   }else if(crawl&&q<.72){
-    const rise=Math.max(0,(q-.5)/.22)
-    crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*(.46+.33*rise)))
-   }else if(!fast){
-    stride(ctx,actor.revealed?monster:cast[0][actor.look],x,y,H,light,n,actor.panic)
-   }else{
-    const lean=calm.matches?0:actor.hunt.direction*actor.path.tilt*Math.min(1,w/H)
-    ctx.save();ctx.translate(x,y);ctx.rotate(lean)
-    stride(ctx,monster,0,0,H,.64+.36*Math.min(1,q*3),n,true,true)
+     level=>{ctx.save();ctx.globalAlpha=level;ghostPose(monster,x,y,H,.82,ghost,time*.001,q,{still:mode==='freeze',crawl});ctx.restore()})
+   }else if(actor.revealed){
+    const lean=fast&&!calm.matches?actor.hunt.direction*actor.path.tilt*Math.min(1,w/H):0
+    // Anchor the body at the feet during the approach; keep its head in view
+    // at the final close range even when the creature is heavily crouched.
+    const pose=posture(ghost,time*.001,q,{crawl,still:mode==='freeze',reduced:calm.matches})
+    const settle=Math.max(0,(q-.55)/.45)
+    const anchorY=y-H*(1-pose.height)*settle
+    const frontY=anchorY+Math.max(0,H*pose.height+h*.035-anchorY)*settle
+    ctx.save();ctx.translate(x,frontY);ctx.rotate(lean)
+    ghostPose(monster,0,0,H,fast?.64+.36*Math.min(1,q*3):light,ghost,time*.001,q,{crawl,still:mode==='freeze'})
     ctx.restore()
+   }else{
+    stride(ctx,cast[0][actor.look],x,y,H,light,n,actor.panic)
    }
    if(fast&&!calm.matches)ctx.restore()
    
