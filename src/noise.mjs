@@ -191,3 +191,12 @@ export function doorCue(kind,pan=0){
  if(kind==='latch'){thud(186,.86);scrape(3900,290,.38,.92);thud(320,.29,.04)}
  if(kind==='pound'){thud(103,.65);scrape(470,170,.46,.48)}
 }
+export function foot(id,p,side){
+ const volume=.19+.55*p*p
+ const crawl=id===0||id===2
+ const weight=[.9,1,.65,1.25,.83,1,1.4,.86,1.1,1,.8,1.15,.85,1.42,1,1.08,1.32,.8,1.15,1.36][id]
+ hit('triangle',(crawl?240:167)/weight,53,.18,volume,0,side)
+ hit('noise',crawl?2600:1100,185,crawl?.24:.13,volume*.77,.013,side)
+ if([6,13,19].includes(id))hit('sine',1370/weight,870,.14,volume*.14,.032,side)
+ if([1,9,11].includes(id))hit('noise',3400,720,.16,volume*.54,.044,side)
+}

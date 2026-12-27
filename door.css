@@ -17,3 +17,8 @@ body[data-phase=death] footer,#msg:empty{visibility:hidden}
 body:has(#intro:not([hidden])) footer,body:has(#intro:not([hidden])) header{display:none}
 @media(min-aspect-ratio: 3/1){.panel{background-size:cover}}
 @media(prefers-reduced-motion:reduce){.panel{transition-duration:.05s}}
+#stride{position:absolute;transform-origin:50% 27.77778%;pointer-events:none}
+#scene #ghost{mask-image:linear-gradient(#000 64%,transparent 97%)}
+#scene #fx[data-id="0"] #ghost,#scene #fx[data-id="2"] #ghost{mask-image:none}
+body[data-phase=rush] #shade{box-shadow:inset 0 0 18vmin #49070099;transition:box-shadow 1.15s ease-in}
+body[data-phase=death] #scene #ghost{mask-image:none}

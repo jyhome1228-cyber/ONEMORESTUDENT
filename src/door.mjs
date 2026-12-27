@@ -1,4 +1,5 @@
-import {mix,audio,doorCue,scare} from './noise.mjs?v=door1'
+import {approach,clearStride} from "./stride.mjs?v=2"
+import {foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=door2'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const rooms=['main-2f-classroom','hd/r01','hd/r00','hd/r03','hd/r02']
@@ -19,6 +20,7 @@ function prepare(){
  id=deck[round]
  foe=preload('scares/'+(id??0))
  const bg=preload('backgrounds/'+rooms[round])
+ document.getElementById('inside').style.backgroundPosition=round===0?'68% center':'center'
  $('inside').style.backgroundImage='url('+bg.src+')'
  $('place').textContent='본관 2층 · 20'+(round+1)+'호'
  $('goal').textContent='한서윤 수색 중'
@@ -48,43 +50,50 @@ async function openDoor(){
 const paths=[-.21,.24,0,.02,.37,-.14,.32,-.22,.09,.23,-.31,.27,0,-.12,.17,-.24,.09,.29,-.28,.12]
 function rush(){
  const time=1300,dir=Math.random()<.5?1:-1,x=paths[id]*dir
- const w=innerWidth,h=innerHeight,s=Math.min(w*(id===14?1.52:1.9),h*1.8)
  const pitch=.93+Math.random()*.14
- g.style.width=s+'px';g.style.left=(w-s)/2+'px';g.style.top=(h-s)/2+'px'
+ const render=approach(id,x,dir,innerWidth,innerHeight,reduced.matches,round)
  fx.dataset.id=id;fx.hidden=false
  mix(0);doorCue('bang',x);scare(id,0,x,pitch)
  const start=performance.now();deadline=start+time
  state('rush','문 닫기!')
  let pose=-1,step=0
  function tick(){
+  if(phase==='closing'&&!fx.hidden){
+   render(Math.min(1,(performance.now()-start)/time))
+   requestAnimationFrame(tick);return
+  }
   if(phase!=='rush')return
   const p=Math.min(1,(performance.now()-start)/time)
   if(p>=1){die();return}
-  const n=p<.31?0:p<.78?1:2
-  if(n!==pose){pose=n;g.style.backgroundPosition=n*50+'% 0';if(n)scare(id,n===1?1:3,x,pitch)}
-  if(p>=[.13,.36,.55,.7,.82,.91][step]){doorCue('step',step++%2?.25:-.25)}
-  const depth=.13/(1-.87*p),wave=Math.sin(p*Math.PI*(6+id%4))
-  const size=reduced.matches?[.22,.45,.82][pose]:depth
-  const low=[0,10,12].includes(id)
-  const y=id===2?Math.min(.08,-.5+s*size*.48/h):(low?.19:.025)*(1-p)+size*.13+(reduced.matches?0:.018*Math.abs(wave))
-  const dx=reduced.matches?0:(x*(1-p)+.035*wave*(1-p))
-  g.style.transform='translate3d('+dx*w+'px,'+y*h+'px,0) scale('+size+')'
-  g.style.opacity=.68+.32*p
+  const {pose:n,beat,pan}=render(p)
+  if(n!==pose){
+   pose=n;g.style.backgroundPosition=n*50+'% 0'
+   if(n)scare(id,n===1?1:3,pan,pitch)
+  }
+  const contact=Math.floor(beat+Math.min(.22,impactLead()*.004))
+  if(contact>step){
+   step=contact
+   foot(id,p,Math.max(-1,Math.min(1,pan+(step%2?.12:-.12))))
+   if(p>.68&&!reduced.matches)scene.animate([{transform:'translateY(2px)'},{transform:'none'}],{duration:86})
+  }
   requestAnimationFrame(tick)
  }
  tick()
 }
 async function die(){
- state('death',null);g.style.backgroundPosition='100% 0';g.style.opacity=1
+ clearStride();state('death',null);g.style.backgroundPosition='100% 0';g.style.opacity=1
  g.style.transform='translateY(16vh) scale(1.1)'
  scare(id,2,0,1);await wait(780);result(false)
 }
 async function closeDoor(){
  if(phase==='rush'&&performance.now()>=deadline){die();return}
+ const remaining=deadline-performance.now()
  const saved=phase==='rush',next=phase==='empty'
  ++stamp;state('closing',null);scene.classList.remove('open');doorCue('shut')
  await wait(170);doorCue('latch');fx.hidden=true
- if(saved){await wait(145);doorCue('pound');await wait(300);doorCue('pound',-.28);await wait(390)}
+ g.getAnimations().forEach(anim=>anim.cancel());clearStride()
+ if(saved&&remaining<320&&!reduced.matches)scene.animate([{transform:'none'},{transform:'translateX(-4px)'},{transform:'translateX(2px)'},{transform:'none'}],{duration:155})
+ if(saved){await wait(Math.max(35,Math.min(245,remaining-125)));doorCue('pound');await wait(300);doorCue('pound',-.28);await wait(390)}
  mix(.32)
  if(saved||next){round++;prepare();if(saved)$('msg').textContent='막았다. 다음 교실을 확인하자.'}
  else state('closed','다시 열기','아직 안쪽을 확인하지 못했다.')
