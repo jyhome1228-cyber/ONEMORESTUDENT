@@ -509,8 +509,8 @@ function act(){
  else if(phase==='found')rescue()
  else if(['inspect','student','rush','empty'].includes(phase))closeDoor()
 }
-action.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();act()}}
-action.onclick=e=>{if(!e.detail&&e.pointerType!=='touch')act()}
+action.onpointerdown=e=>{if(phase!=='found'&&e.isPrimary&&e.button===0){e.preventDefault();act()}}
+action.onclick=e=>{if(phase==='found'||(!e.detail&&e.pointerType!=='touch'))act()}
 document.addEventListener('keydown',e=>{
  if(e.code==='Space'&&$('intro').hidden&&phase!=='event'){e.preventDefault();if(!e.repeat){if(phase==='search')(view.querySelector('.sunk')||view.querySelector('button:enabled'))?.click();else act()}}
 })
