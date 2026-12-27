@@ -537,10 +537,19 @@ function schoolNotice(z,k){
  })
  paper.rotateZ((k-1.6)*.023)
 }
+// Rolled cap above the painted dado, with a recessed base.
+const sash16=milled(.052,1.39,.041,.008,3),sill16=milled(.39,.076,2.9,.014,3)
+const latch16=frameTube([[1.385,.016],[1.4,.043],[1.477,.058],[1.505,.042]],.009)
 function partition(x,z,w,d){
  box(x,1.7,z,w,3.4,d,wall,true)
  box(x,.54,z,w+.018,1.08,d+.018,green)
- for(const y of [.09,1.08])box(x,y,z,w+.03,.1,d+.03,trim)
+ box(x,.071,z,w+.035,.142,d+.035,trim)
+ box(x,.017,z,w+.044,.034,d+.044,0x272c29)
+ box(x,1.065,z,w+.034,.041,d+.034,0x586359)
+ for(const side of [-1,1]){
+  if(w>d)formed(x,1.091,z+side*(d*.5+.014),w,.022,.022,0x818175,crossGeo)
+  else formed(x+side*(w*.5+.014),1.091,z,.022,.022,d,0x818175,barGeo)
+ }
 }
 const halo=document.createElement('canvas');halo.width=128;halo.height=128
 const hc=halo.getContext('2d'),hg=hc.createRadialGradient(64,64,0,64,64,64)
@@ -594,7 +603,17 @@ function windows(x,z){
  glass.position.set(x+shift,1.94,z);glass.rotation.y=Math.PI/2;scene.add(glass)
  const inward=x<0?1:-1
  for(let dz of [-1.3,1.3])box(x+inward*.11,1.94,z+dz,.038,2.04,.026,0x87918d)
- box(x+inward*.125,1.46,z,.07,.22,.045,0x868c83)
+ // Overlapping sliding sashes, rubber glazing beads and crescent catch.
+ for(const side of [-1,1]){
+  const a=x+inward*(.122+side*.014)
+  formed(a,1.666,z+side*.038,.052,1.39,.041,0x828982,sash16)
+  box(a,1.666,z+side*.063,.032,1.39,.011,0x202724)
+  box(a,2.344,z+side*.684,.04,.016,1.253,0x343b38)
+  formed(a,.951,z,.015,.015,2.633,0x929387,barGeo)
+ }
+ box(x+inward*.164,1.46,z,.025,.177,.049,0x575c58)
+ formed(x+inward*.184,1.47,z,.039,.041,.041,0x9a9a8a,crossGeo)
+ formed(x+inward*.2,0,z,1,1,1,0x8a8979,latch16)
  for(let y of [.965,2.9])box(x+inward*.11,y,z,.03,.026,2.66,trim)
  box(x,.44,z,.17,.88,3,green)
  box(x,.06,z,.21,.12,3,trim)
@@ -602,7 +621,9 @@ function windows(x,z){
  for(let side of [-1,1])box(x,1.9,z+side*1.43,.18,2.2,.16,wall)
  for(let dz of [-1.32,0,1.32])box(x,1.94,z+dz,.21,2.08,.065,trim)
  for(let y of [.91,2.38,2.96])box(x,y,z,.24,.07,2.79,trim)
- box(x,.87,z,.39,.09,2.9,wall)
+ formed(x,.875,z,.39,.076,2.9,0x84857b,sill16)
+ formed(x+inward*.184,.897,z,.026,.026,2.87,0x98978a,barGeo)
+ box(x+inward*.137,.827,z,.085,.019,2.82,0x333f3c)
 }
 
 // Panoramic projection shared across panes; height and lateral parallax follow the viewer.
@@ -1100,6 +1121,10 @@ stairMat.onBeforeCompile=shader=>{
    #include <opaque_fragment>`)
  }
 const stepGeo=new T.BoxGeometry()
+const stairPost16=new T.CylinderGeometry(.5,.5,1,10)
+const nose16=milled(1.62,.032,.051,.009,3)
+const tread16=milled(1.62,.286,.32,.009,3)
+const railEnd16=new T.SphereGeometry(.5,10,6)
 const railGeo=new T.CylinderGeometry(.5,.5,1,12).rotateX(Math.PI/2)
 function solidStep(x,y,z,w,h,d,color,angle=0,geo=stepGeo){
  const group=stairBatches.get(geo)||[]
@@ -1143,12 +1168,29 @@ for(const lane of [0,8,16]){
    const x=lane+(s<0?-.82:1.03),w=s<0?2.03:1.61
    for(let n=0;n<10;n++){
     const y=base+(s>0?n+1:19-n)*.17,z=-28.16-n*.32
-    solidStep(x,y-.143,z,w,.286,.321,n%2?0x454b49:0x404746)
+    solidStep(x,y-.143,z,w,.286,.321,n%2?0x454b49:0x404746,0,tread16)
     solidStep(x,y+.004,z+s*.11,w-.05,.01,.045,0x1b201e)
-    solidStep(x,y-.012,z+s*.16,w-.025,.025,.009,0x8d8364)
-    if(n%3===0)for(const a of [-1,1])solidStep(x+a*(w/2-.09),y+.45,z,.033,.91,.033,0x252e2e)
+    solidStep(x,y-.014,z+s*.14,w-.025,.032,.051,0x91836b,0,nose16)
+    for(const k of [.071,.096])solidStep(x,y+.01,z+s*k,w-.11,.004,.008,0x626459)
+    
+    if(n%3===0)for(const a of [-1,1]){
+     const post=x+a*(w/2-.09)
+     solidStep(post,y+.45,z,.037,.91,.037,0x525953,0,stairPost16)
+     solidStep(post,y+.018,z,.092,.036,.092,0x77756b,0,stairPost16)
+     solidStep(post,y+.86,z,.055,.047,.055,0x868679,0,stairPost16)
+    }
    }
-   for(const a of [-1,1])solidStep(x+a*(w/2-.09),base+2.60-s*.765,-29.6,.074,.074,3.63,0x503a29,s*Math.atan2(1.7,3.2),railGeo)
+   for(const a of [-1,1]){
+    const rx=x+a*(w/2-.09),ry=base+2.60-s*.765,slope=s*Math.atan2(1.7,3.2)
+    solidStep(rx,ry,-29.6,.068,.068,3.624,0x60432f,slope,railGeo)
+    solidStep(rx,ry-.43,-29.6,.023,.023,3.624,0x59605c,slope,railGeo)
+    for(const end of [-1,1]){
+     const ey=ry-s*end*.85,ez=-29.6+1.6*end
+     solidStep(rx,ey,ez,.069,.069,.069,0x624532,0,railEnd16)
+     solidStep(rx,ey,ez+end*.094,.068,.068,.188,0x60432f,0,railGeo)
+     solidStep(rx,ey,ez+end*.188,.069,.069,.069,0x624532,0,railEnd16)
+    }
+   }
   }
  }
 }
@@ -1789,6 +1831,16 @@ function timberDoor(g,dir){
   for(let z of [-.7,-.06,.06,.7])piece(g,inset,side*.039,1.715,z,.016,.912,.016)
   for(let h of [1.28,2.146])piece(g,inset,side*.039,h,0,.016,.015,1.42)
   piece(g,brass,side*.051,.084,0,.006,.097,1.58)
+  // Routed bottom panels, narrow glazing seals and countersunk fasteners.
+  for(const q of [-.383,.383]){
+   for(const a of [-1,1]){
+    piece(g,joinery,side*.031,.652,q+a*.333,.013,.835,.019)
+    piece(g,joinery,side*.031,.652+a*.416,q,.013,.018,.685)
+    piece(g,shoePlate,side*.016,1.712,q+a*.314,.012,.878,.011)
+    piece(g,shoePlate,side*.016,1.712+a*.44,q,.012,.011,.64)
+   }
+  }
+  for(const y of [.905,1.125])piece(g,shoePlate,side*.062,y,-dir*.783,.006,.01,.01)
   for(let height of [.195,1.099,1.257,2.174])piece(g,joinery,side*.052,height,0,.024,.023,1.48)
   for(let a of [-.721,.721])piece(g,joinery,side*.052,.65,a,.02,.91,.023)
  }
@@ -2551,12 +2603,13 @@ function buildStudent(profile,index){
    return
   }
   const sight=!refuge&&z>=-28&&dist<profile.vision&&clear(x,z)
-  if(state==='turn'&&age>[.51,.37,.64,.45][index])switchTo('change')
+  const turnTime16=[.51,.37,.64,.45][index]
+  if(state==='turn'&&age>turnTime16)switchTo('change')
   if(state==='change'&&age>.57)switchTo('rush')
   const hunting=['turn','change','rush'].includes(state)
   if(hunting){
    if(sight){goalX=x;goalZ=z;seen=0}else seen+=dt
-   if(state==='rush'&&sight&&dist<.84)switchTo('caught')
+   if(state==='rush'&&age>.15&&sight&&dist<.84)switchTo('caught')
    else if(seen>1.65||age>10){profile.dismiss();notify('발소리가 멎었습니다');return}
   }
   if(state==='caught'&&age>.72){
@@ -2566,11 +2619,15 @@ function buildStudent(profile,index){
   let tx=goalX,tz=goalZ,speed=0
   if(state==='rush')speed=[4.35,5.05,age%1.7<.42?1.65:5.9,5.3][index]
   const desired=Math.atan2(tx-pos.x,tz-pos.z),err=wrap(desired-angle)
-  if(state==='turn'&&age>.17)angle+=err*(1-Math.exp(-dt*2.8))
+  if(state==='turn'&&age>.13)angle+=err*(1-Math.exp(-dt*5.4*T.MathUtils.smoothstep(age/turnTime16,.27,.86)))
   else if(state!=='turn')angle+=err*(1-Math.exp(-dt*(state==='change'?6:state==='rush'?17:4)))
   const look=state==='turn'||state==='change'||state==='rush'
   twist=ease(twist,look&&(state!=='turn'||age>.083)?T.MathUtils.clamp(wrap(desired-angle),-1.34,1.34):0,12)
-  velocity=ease(velocity,speed,state==='rush'?5:14)
+  // Plant one foot, transfer weight, then drive out of the turn.
+  const pivot16=state==='turn'?Math.sin(pi*Math.min(1,age/turnTime16)):0
+  const push16=state==='rush'?Math.sin(pi*Math.min(1,age/.31)):0
+  if(state==='rush')speed*=.68+.32*T.MathUtils.smoothstep(age,0,.19)
+  velocity=ease(velocity,speed,state==='rush'?8:14)
   const ox=pos.x,oz=pos.z
   const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-.12))
   const nx=ox+sin(angle)*travel,nz=oz+cos(angle)*travel
@@ -2589,10 +2646,15 @@ function buildStudent(profile,index){
   const drive=Math.min(1,distance/Math.max(.001,dt)/.65)
   const swing=sin(phase)*drive,beat=Math.abs(swing)
   root.rotation.y=angle
-  hips.position.set(.022*swing,.932-.055*beat+.028*run-.068*run*beat-.073*tension,0)
-  hips.rotation.y=-.1*swing
+  const planted16=twist*pivot16
+  hips.position.set(.022*swing+.035*planted16,.932-.055*beat+.028*run-.068*run*beat-.073*tension-.036*pivot16-.045*push16,0)
+  hips.rotation.y=-.1*swing-.15*planted16
   body.rotation.set(.055+.44*run+.32*tension+.18*contact+.016*sin(clock*3),.24*swing+.26*twist,-.046*swing+.14*tension)
   neck.rotation.set(-.38*run-.35*tension-.18*contact+.18*(1-drive),twist*.78,morph*(.94-.48*run+.062*sin(phase*2))+.26*tension)
+  body.rotation.x+=.077*pivot16+.135*push16
+  body.rotation.z-=.074*planted16
+  neck.rotation.x+=.13*pivot16-.17*push16
+  neck.rotation.z+=.19*planted16
   neck.rotation.z*= [.72,-.56,.27,-.84][index]
   if(index===0)neck.rotation.y+=.14*sin(clock*2)*(1-drive)
   if(index===2)neck.rotation.x+=.3*morph*sin(clock*12)
@@ -2603,8 +2665,8 @@ function buildStudent(profile,index){
   knot.rotation.z+=(.27*swing+.06*sin(clock*3)-knot.rotation.z)*tieLag
   for(const l of limbs){
    const {s,hip,knee,foot}=l
-   const lift=Math.max(0,s*cos(phase))*drive
-   const stride=s*swing*(.29+.153*run)
+   const lift=Math.max(0,s*cos(phase))*drive+.39*Math.max(0,s*planted16)
+   const stride=s*swing*(.29+.153*run)+.117*s*planted16
    const height=hips.position.y-.085-lift*(.112+.36*run)
    const bend=Math.acos(T.MathUtils.clamp((height*height+stride*stride-.435**2-.425**2)/(2*.435*.425),-1,1))
    hip.rotation.x=-Math.atan2(stride,height)-bend*.49
