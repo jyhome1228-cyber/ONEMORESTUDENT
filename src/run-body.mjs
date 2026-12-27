@@ -1,5 +1,5 @@
 // Rig the original uniform and limbs once per student. Coordinates are in body heights.
-const cache=new WeakMap()
+const cache=new Map()
 const skirts=new Set([1,3,6,8,11,13,16,18])
 const widths=[.205,.207,.215,.194,.205,.235,.193,.227,.188,.195,.215,.184,.194,.203,.228,.212,.196,.218,.192,.228]
 function rig(look,id){
@@ -23,6 +23,11 @@ function rig(look,id){
  piece([[-w,0],[w,0],[w,.22],[half+.012,.26],[half,.48],[half+.008,hem+.012],[-half-.008,hem+.012],[-half,.48],[-half-.012,.26],[-w,.22]])
  for(const s of [-1,1])piece([[s*(half-.015),armStart],[s*w,armStart],[s*w,.646],[s*half,.646],[s*(half-.008),.43]])
  const value={parts,w,half,hem}
+ if(cache.size>=3){
+  const oldest=cache.keys().next().value
+  for(const surface of cache.get(oldest).parts)surface.width=0
+  cache.delete(oldest)
+ }
  cache.set(look,value);return value
 }
 export function runBody(c,look,id,x,y,H,beat,lean,drive,light,shift,twist,plants){

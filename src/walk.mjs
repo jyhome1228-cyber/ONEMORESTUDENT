@@ -52,7 +52,7 @@ export async function walkHall(host,image,from,to,reverse,step,short=false){
    c.fillStyle='rgba(0,3,4,'+(.19*weight)+')';c.fillRect(0,0,w,h)
    frame.style.opacity=String(Math.min(1,Math.min(p,1-p)*10))
    if(t<1)requestAnimationFrame(draw)
-   else{frame.remove();resolve()}
+   else{frame.remove();frame.width=source.width=0;resolve()}
   }
   requestAnimationFrame(draw)
  })

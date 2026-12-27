@@ -1,16 +1,17 @@
-import {walkHall} from './walk.mjs?v=walk1'
-import {runBody} from './run-body.mjs?v=1'
-import {studentView} from './student-views.mjs?v=motion20'
+import {walkHall} from './walk.mjs?v=walk2'
+import {runBody} from './run-body.mjs?v=2'
+
 import {escapeSequence} from './escape.mjs?v=students2'
 
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
-import {pursuit} from './pursuit.mjs?v=walk1'
+import {pursuit} from './pursuit.mjs?v=walk2'
 import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=11'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const rooms=['main-2f-classroom','hd/r01','hd/r00','hd/r03','hd/r02']
 const assets=new Map()
 function preload(path){
+ if(!assets.has(path)&&assets.size>=7)assets.delete(assets.keys().next().value)
  if(!assets.has(path)){const img=new Image();img.src='./assets/'+path+'.webp';assets.set(path,img)}
  return assets.get(path)
 }
@@ -22,7 +23,21 @@ runner.hidden=true
 fx.before(runner)
 runner.style.zIndex=1
 const ctx=runner.getContext('2d')
-let disguises,atlas,sheet
+let disguises
+// Only the current character needs articulated frames. The escape scene
+// separately builds its close-up strip when needed.
+function studentView(n){
+ const sheet=n<5?refreshedPair01:pairedAtlases[Math.floor(n/5)]
+ return {async decode(){
+  const image=preload(sheet.path)
+  await image.decode()
+  this.pair=sheet.rects.map(row=>frameFrom(image,row[n%5]))
+ }}
+}
+function sizeRunner(){
+ if(runner.width!==innerWidth)runner.width=innerWidth
+ if(runner.height!==innerHeight)runner.height=innerHeight
+}
 const quick=new URLSearchParams(location.search).has('quick')
 const stalls=$('stalls'),key='oms.roll20.v1'
 let pending=false
@@ -299,8 +314,9 @@ async function follow(token,turns){
  runStudent(token,turns)
 }
 function runStudent(token,turns=false){
- const [normal,changed]=sheet.rects.map(row=>frameFrom(atlas,row[id%5]))
- const w=runner.width=innerWidth,h=runner.height=innerHeight
+ const [normal]=foe.pair
+ sizeRunner()
+ const w=runner.width,h=runner.height
  const start=performance.now(),duration=following?4200:2450+Math.random()*600
  const turn=.46+Math.random()*.34,real=following?!turns:round===final
  const startAt=bath||atDoor()?origin():null
@@ -363,12 +379,12 @@ function state(next,label,msg=''){
 function backdrop(){return quick?rooms[round]:places[selected][1]}
 function prepare(){
  id=deck[round];runner.hidden=true;runner.style.transform='';runner.style.filter=''
- sheet=id<5?refreshedPair01:pairedAtlases[Math.floor(id/5)]
- atlas=disguises.has(round)?preload(sheet.path):null
  foe=studentView(id??0)
- const bg=preload('backgrounds/'+backdrop())
- document.getElementById('inside').style.backgroundPosition=round===0?'68% center':'center'
- $('inside').style.backgroundImage='url('+bg.src+')'
+ if(quick){
+  const bg=preload('backgrounds/'+backdrop())
+  document.getElementById('inside').style.backgroundPosition=round===0?'68% center':'center'
+  $('inside').style.backgroundImage='url('+bg.src+')'
+ }
  $('place').textContent='본관 2층 · 20'+(round+1)+'호'
  if(!quick)$('place').textContent=roomName()
  progress()
@@ -387,7 +403,7 @@ function result(win){
 async function openDoor(){
  const token=++stamp
  state('loading',null)
- try{await Promise.all([atlas?.decode(),foe.decode(),preload('backgrounds/'+backdrop()).decode()])}
+ try{await Promise.all([foe.decode(),preload('backgrounds/'+backdrop()).decode()])}
  catch{assets.clear();if(bath){choose();return}if(atDoor()){stage();return}prepare();$('msg').textContent='장소를 불러오지 못했습니다. 다시 열어 주세요.';return}
  if(bath){
   const b=$('row').children[round]
@@ -405,9 +421,9 @@ async function openDoor(){
  // Quiet decoys also occur in empty rooms, so silence doesn't always signal danger.
  mix(Math.random()<.32?.32:.07+Math.random()*.14)
  await wait(hush)
- if(token===stamp&&(atlas||id===null))mix(.32)
+ if(token===stamp&&(disguises.has(round)||id===null))mix(.32)
  if(token!==stamp)return
- if(atlas){runStudent(token);return}
+ if(disguises.has(round)){runStudent(token);return}
  if(id===null){state('empty',bath?'다른 칸 확인':'다음 교실','아무도 없다.');return}
  rush()
 }
@@ -423,7 +439,7 @@ function rush(mimic=null,returning=false){
  side=x*1.9
  const pitch=.93+Math.random()*.14
  attackPitch=pitch
- if(!mimic){runner.width=innerWidth;runner.height=innerHeight}
+ if(!mimic)sizeRunner()
  runner.hidden=false;runner.style.filter='';runner.style.transform=''
  g.hidden=true;fx.dataset.id=id;fx.hidden=true
  activeTake=pursuit(ctx,id,foe.pair,mimic||(bath||atDoor()?{...origin(),beat:0,monster:true}:null),x,dir,time,reduced.matches)

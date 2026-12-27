@@ -1,4 +1,4 @@
-import {runBody} from './run-body.mjs?v=1'
+import {runBody} from './run-body.mjs?v=2'
 // Lateral feint, shoulder roll, reveal and reach phases, stride count.
 const styles=[
  [-.13,8,.32,.74,7],[.12,5,.24,.76,6],[0,12,.41,.81,5],
