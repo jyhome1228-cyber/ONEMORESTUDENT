@@ -4929,7 +4929,7 @@ const hide9=(()=>{
  function grab(r,depth,k){
   const s=r.from,[sleeve,palm]=hands[+(s>0)]
   wrist20.set(0,.178,-.026).applyQuaternion(palm.quaternion).add(palm.position)
-  rootHand20.set(s*(.19-.12*k),.187+.065*k,depth+(-depth-.302)*k)
+  rootHand20.set(s*(.19-.12*k),.187+.107*k,depth+(-depth-.302)*k)
   wrist20.lerp(rootHand20,k)
   reachRot20.setFromEuler(boneEuler20.set(-1.27,-s*.22,-.13*s))
   palm.quaternion.slerp(reachRot20,k)
