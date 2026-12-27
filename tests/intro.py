@@ -1,5 +1,5 @@
 """Real HTML5 playback, audio opt-out, skip, playback failure and game entry on PC/mobile."""
-import os
+import os, re
 from playwright.sync_api import sync_playwright
 
 URL=os.getenv('GAME_URL','http://127.0.0.1:8765/')
@@ -62,8 +62,8 @@ with sync_playwright() as p:
     page.close()
     print('Reduced motion PASS',flush=True)
     page=browser.new_page()
-    page.route('**/assets/intro/*.mp4',lambda route:route.abort())
-    title(page);page.click('#enter');page.wait_for_selector('#board[data-view="plan"]')
+    page.route(re.compile(r'/assets/intro/start-.*\.(mp4|webm)(\?.*)?$'),lambda route:route.abort())
+    title(page);page.click('#enter');page.wait_for_selector('#introFallback');page.click('#introSkip');page.wait_for_selector('#board[data-view="plan"]')
     assert page.locator('#startCinematic').is_hidden()
     page.close()
     print('Media failure fallback PASS',flush=True)

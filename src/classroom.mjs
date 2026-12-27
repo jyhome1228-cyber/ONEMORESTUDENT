@@ -38,9 +38,17 @@ function chooseSound(wanted,activate=true){
  soundWanted=wanted;updateSoundButtons()
  if(activate)setEnabled(wanted).catch(()=>{if(wanted&&!cinematic.active)$('#sound').textContent=$('#mapAudio').textContent='소리 사용 불가'})
 }
+const introCues=[]
 const cinematic=createStartCinematic($('#startCinematic'),{
  onSound:wanted=>chooseSound(wanted),
- onComplete:()=>{duckIntro(false);begin()}
+ onFallback:()=>{
+  duckIntro(false)
+  if(soundWanted)fx('wind')
+  for(const [ms,name] of [[1450,'scrape'],[2220,'scrape'],[3000,'pound']]){
+   introCues.push(setTimeout(()=>{if(cinematic.active&&soundWanted)fx(name)},ms))
+  }
+ },
+ onComplete:()=>{introCues.splice(0).forEach(clearTimeout);duckIntro(false);begin()}
 })
 $('#sound').onclick=$('#mapAudio').onclick=()=>chooseSound(!soundWanted)
 $('#startAudio').onclick=()=>chooseSound(!soundWanted,soundWanted)
