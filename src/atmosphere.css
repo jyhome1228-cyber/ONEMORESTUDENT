@@ -45,3 +45,8 @@
 #result .story p{font-family:var(--school-serif);font-size:clamp(18px,1.7vw,23px);word-break:keep-all;color:#e4ddcc}
 #result #stamp{font-size:16px;letter-spacing:0}
 @media(max-height:500px){#result .story p{font-size:16px;margin:5px 0}}
+
+/* Real stall doors: large tap area, compact in-world latch label. */
+.target.stall-target{background:#141a16d9!important;border:1px solid #b9ab8c9e;color:#eee2c5;font-size:clamp(13px,1.4vw,16px);font-weight:600;min-height:48px;text-shadow:0 1px 4px #000;box-shadow:0 3px 12px #000b}
+.target.stall-target:after{display:none}
+.target.stall-target:hover,.target.stall-target:focus-visible{background:#353b2dea!important;border-color:#e3d9bc}

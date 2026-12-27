@@ -1,5 +1,5 @@
-import {fx} from './sound.mjs?v=20261227-intro3'
-const events=['shadow','brownout','knocking','afterimage']
+import {fx} from './sound.mjs?v=20261227-phase22'
+const events=['brownout','knocking','breath']
 let event,elapsed,delay,played
 export function hauntRoom(room){
  elapsed=0;played=false
@@ -18,8 +18,6 @@ export function ambient(dt,canvas,mode,paint){
  const {width:w,height:h}=canvas.getBoundingClientRect()
  const c=canvas.getContext('2d'),fade=Math.sin(Math.PI*t)
  c.save()
- if(event==='shadow')paint(w*(.12+t*.78),h*.59,h*.19,fade*.48)
- if(event==='afterimage')paint(w*.32,h*.60,h*.20,fade*.42)
  if(event==='brownout'){
   c.fillStyle='rgba(0,6,9,'+(.68*fade)+')';c.fillRect(0,0,w,h)
  }

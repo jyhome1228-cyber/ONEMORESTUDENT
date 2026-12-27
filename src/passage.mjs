@@ -1,10 +1,10 @@
-import {fx} from './sound.mjs?v=20261227-intro3'
+import {fx} from './sound.mjs?v=20261227-phase22'
 import {figure,contact} from './cast.mjs'
 import {resetAim,shining} from './torch.mjs'
 
 export function passage(board,cast){
  const layer=document.getElementById('presence'),ctx=layer.getContext('2d',{willReadFrequently:true})
- let raf,timers=[]
+ let raf,lastKind='',timers=[]
  function clear(){
   cancelAnimationFrame(raf)
   for(const timer of timers)clearTimeout(timer)
@@ -26,13 +26,17 @@ export function passage(board,cast){
  }
  function play(kind){
   clear()
-  if(kind!=='hall')return false
-  resetAim();follow()
-  if(Math.random()>.55)return false
+  const stair=kind!=='hall'
+  if(!stair){resetAim();follow()}
+  if(stair&&lastKind===kind){lastKind='';return false}
+  if(Math.random()>(stair?.32:.55))return false
+  lastKind=kind
+  // A stairwell uses footsteps, not a free-floating miniature cutout.
+  if(stair){timers.push(setTimeout(()=>{if(!board.hidden&&!document.hidden)fx('step',.42)},780));return true}
   const ghost=cast[1][Math.floor(Math.random()*cast[1].length)]
   const side=Math.random()<.5?-1:1
-  let start=performance.now(),last=start,exposure=0,dispelled=0
-  const duration=7900+Math.random()*2300
+  let cue=-1,start=performance.now(),last=start,exposure=0,dispelled=0
+  const duration=stair?1540:7900+Math.random()*2300
   layer.hidden=false
   board.dataset.scare=kind
   function frame(now){
@@ -46,16 +50,17 @@ export function passage(board,cast){
    if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
    ctx.clearRect(0,0,w,h)
    if(t<.10){raf=requestAnimationFrame(frame);return}
-   const H=h*.19
-   const x=w*(.5+side*.035)
-   const y=h*.61
-   const fade=Math.min(1,(t-.1)*10,(1-t)*7)
-   if(!dispelled){
+   const H=Math.min(h*.19,w*.22)
+   const x=w*(.5+side*(stair?.075:.035))
+   const y=h*.67
+   const fade=stair?Math.sin(Math.PI*Math.max(0,Math.min(1,(t-.1)/.9))):Math.min(1,(t-.1)*10,(1-t)*7)
+   if(!stair&&!dispelled){
     board.dataset.watch='visible'
     if(shining(x,y-H*.55,w,h))exposure+=delta
     else exposure=Math.max(0,exposure-delta*2)
     if(exposure>=150){dispelled=now;board.dataset.watch='dispelled';fx('breath',side*.55)}
    }
+   if(cue<0){cue=1;if(stair)fx('step',side*.35)}
    contact(ctx,x,y,H)
    figure(ctx,ghost,x,y,H,.39,fade*.84*(dispelled?Math.max(0,1-(now-dispelled)/440):1))
    raf=requestAnimationFrame(frame)

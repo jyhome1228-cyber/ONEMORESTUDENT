@@ -1,27 +1,20 @@
 import {shining} from './torch.mjs'
 import {figure,contact} from './cast.mjs'
-import {fx} from './sound.mjs?v=20261227-intro3'
-const props={desk:[27,447,679,771],locker:[839,49,328,1162]}
-export function inspect(t,ctx,cast,image,w,h,dt,resolve){
- const shade=t.spot==='shade',desk=t.spot==='desk'
- const H=Math.min(h*(desk?.32:.54),w*(desk?.39:1.04))
- const x=w*(shade?t.side:desk?.215:.83),y=h*(desk?.71:.74)
- const focus=y-H*(desk?.34:.55)
+import {fx} from './sound.mjs?v=20261227-phase22'
+// A dark location is inspected in-place on the calibrated floor. No floating furniture overlays.
+export function inspect(t,ctx,cast,w,h,dt,resolve,{x,y,H}){
+ const shade=t.spot==='shade'
+ const focus=y-H*(shade?.52:.24)
  const on=shining(x,focus,w,h)
  t.light=on?Math.min(1,(t.light||0)+dt/540):0
  if(t.light===1){fx(shade?'off':'open');resolve(t);return}
- contact(ctx,x,y,H)
- if(shade)figure(ctx,cast[1][t.id%20],x,y,H,.42+t.light*.56,1-t.light*.83)
- else{
-  const [a,b,c,d]=props[t.spot],W=H*c/d
-  ctx.save()
-  ctx.globalAlpha=on?1:.72
-  ctx.drawImage(image,a,b,c,d,x-W/2,y-H,W,H)
-  ctx.restore()
+ if(shade){
+  contact(ctx,x,y,H)
+  figure(ctx,cast[1][t.look],x,y,H,.22+t.light*.48,.78*(1-t.light*.83))
  }
  ctx.save()
- ctx.lineWidth=2;ctx.strokeStyle='#ead5a4'
+ ctx.lineWidth=1.5;ctx.strokeStyle='#ead5a4';ctx.globalAlpha=on?1:.55
  ctx.beginPath()
- ctx.arc(x,focus,on?16:6,-Math.PI/2,-Math.PI/2+Math.PI*2*(on?t.light:1))
+ ctx.arc(x,focus,on?15:6,-Math.PI/2,-Math.PI/2+Math.PI*2*(on?t.light:1))
  ctx.stroke();ctx.restore()
 }

@@ -1,8 +1,8 @@
 {
-  "version": "0.21.0",
-  "phase": 21,
+  "version": "0.22.0",
+  "phase": 22,
   "title": "ONE MORE STUDENT — 마지막 출석",
-  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10. Runtime paired sprites now cover identities 01–15; B1 and 4F use independent full-resolution corridor plates rather than the 3x3 atlas.",
+  "notes": "Production mapping: src/rooms.mjs. Scenes below retain the initial individual plate plan. Zone atlases use 2x2 cells; unused alternate restroom excluded from actual count. Runtime paired sprite mapping in src/cast.mjs overrides the initial draft character plan for identities 01–10. Runtime paired sprites now cover identities 01–15; B1 and 4F use independent full-resolution corridor plates rather than the 3x3 atlas. Phase 22: scene-specific grounded coordinates in src/placement.mjs; all women's restrooms use a dedicated interactive stall plate.",
   "target": {
     "backgrounds": 36,
     "normalStudents": 20,
@@ -798,6 +798,14 @@
       "width": 1672,
       "height": 941,
       "bytes": 247602,
+      "alpha": false
+    },
+    {
+      "path": "assets/backgrounds/womens-stalls.webp",
+      "sha": "9564860425c28dcce5511c365d1e5f8d1c7c25c2",
+      "width": 1672,
+      "height": 941,
+      "bytes": 163150,
       "alpha": false
     }
   ],

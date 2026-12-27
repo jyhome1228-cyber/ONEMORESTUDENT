@@ -1,9 +1,8 @@
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
-import {inspect} from './discovery.mjs?v=20261227-intro3'
-let propImage
-import {campus} from './campus.mjs?v=20261227-intro3'
+import {inspect} from './discovery.mjs?v=20261227-phase22'
+import {campus} from './campus.mjs?v=20261227-phase22'
 let navigation,appearances
 import {castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs'
 let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
@@ -11,22 +10,22 @@ function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
  return deck.splice(Math.floor(Math.random()*deck.length),1)[0]
 }
-import {hauntRoom,ambient} from './haunt.mjs?v=20261227-intro3'
-import {start} from './rescue.mjs'
+import {hauntRoom,ambient} from './haunt.mjs?v=20261227-phase22'
+import {start} from './rescue.mjs?v=20261227-phase22'
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true}),main=$('main'),msg=$('#msg'),close=$('#close'),door=$('#door'),result=$('#result')
 import {school} from './school.mjs'
 const practice=location.search==='?practice'
 let room='2F/201',list=[]
-import {fx,setEnabled,duckIntro,plead,hush} from './sound.mjs?v=20261227-intro3'
-import {createStartCinematic} from './intro.mjs?v=20261227-intro3'
+import {fx,setEnabled,duckIntro,plead,hush} from './sound.mjs?v=20261227-phase22'
+import {createStartCinematic} from './intro.mjs?v=20261227-phase22'
 import {plate} from './rooms.mjs'
+import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=20261227-phase22'
 import {frames} from './frames.mjs'
 const openDoor=$('#open')
-let idlePainted=false,scene,ghost=0,slots
-const original=[[.705,.59,.275],[.611,.79,.49]]
+let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
 const set=m=>{idlePainted=false;mode=main.dataset.phase=m;time=0;beat=-1}
-// Clicking Start is the audio gesture. The title control can opt out before then.
+// Start activates the requested sound state and plays the user's cinematic.
 let soundWanted=!practice
 function updateSoundButtons(){
  for(const button of [$('#sound'),$('#startAudio'),$('#mapAudio')]){
@@ -57,10 +56,8 @@ const impacts=[470,750,1030,1720,1960]
 let pounding=false,hits=0
 function ready(){
  set('door');hud();door.className='shut ready';openDoor.hidden=false
- if(Math.random()<.33)door.classList.add('watched')
- const presence=game.hasPresence(room)
- openDoor.textContent=presence?'다시 열기':'문 열기'
- msg.textContent=presence?'아직 안에서 인기척이 느껴진다. 다시 문을 열까?':'문을 열고 안을 살펴보세요'
+ // Keep the entry door clean: no oversized random face on its glass.
+ msg.textContent='문을 열고 안을 살펴보세요'
  targets.forEach(t=>t.el.hidden=true)
 }
 openDoor.onclick=()=>{
@@ -70,7 +67,7 @@ openDoor.onclick=()=>{
 function idle(){
  resetAim()
  set('idle');game.visit(room);hud();targets.forEach(t=>{t.light=0;t.el.hidden=!!t.spot})
- msg.textContent=!targets.length?'아무도 없다. 복도로 돌아가세요.':targets.some(t=>t.spot)?'어둠 속을 손전등으로 살펴보세요.':'학생을 한 명씩 불러 보세요.'
+ msg.textContent=isStall(room)&&targets.length?'칸 문을 하나씩 열어 확인하세요.':!targets.length?'아무도 없다. 복도로 돌아가세요.':targets.some(t=>t.spot)?'어둠 속을 손전등으로 살펴보세요.':'학생을 한 명씩 불러 보세요.'
 }
 const plateCanvas=document.createElement('canvas')
 canvas.before(plateCanvas)
@@ -81,9 +78,7 @@ function resize(){
  w=main.clientWidth;h=main.clientHeight
  const d=Math.min(1.5,devicePixelRatio)
  canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)
- bh=Math.min(h,w*1.55);bw=bh*1672/941
- x0=Math.min(0,(w-bw)*.5);y0=(h-bh)/2
- if(bw<w)x0=(w-bw)/2
+ ;({x0,y0,bw,bh}=projectRoom(room,w,h,isStall(room)&&bathroom?.naturalWidth?bathroom.naturalWidth/bathroom.naturalHeight:1672/941))
 }
 window.addEventListener('resize',resize);resize()
 const board=$('#board'),cover=$('#cover'),back=$('#back')
@@ -162,7 +157,6 @@ $('#enter').onclick=()=>{
  if(practice||matchMedia('(prefers-reduced-motion: reduce)').matches){
   chooseSound(soundWanted);begin();return
  }
- // Set the phase before playback; do not advance game timers behind the movie.
  set('intro');cover.hidden=true;duckIntro(true);chooseSound(soundWanted)
  cinematic.play(soundWanted)
 }
@@ -172,31 +166,37 @@ function reset(){
 
  result.hidden=true;door.className='';actor=null;close.disabled=true
  flash=null;watchExposure=0;watchFade=0;flashAt=Math.random()<.35?1400+Math.random()*2200:Infinity
- scene=plate(room);main.dataset.roomType=room==='B1/기계실'?'mechanical':'standard';hauntRoom(room);resize()
- slots=game.search(room).length===3?[[.40,.72,.35],[.50,.63,.29],[.60,.73,.36]]:[[.44,.67,.32],[.56,.79,.43]]
+ scene=plate(room);opened=new Set();main.dataset.roomType=isStall(room)?'stall':room==='B1/기계실'?'mechanical':'standard';hauntRoom(room);resize()
+ const ids=game.search(room),stalls=isStall(room)
+ slots=roomSlots(room,ids.length)
+ if(stalls){while(ids.length<3)ids.splice(Math.floor(Math.random()*(ids.length+1)),0,null)}
+ // Apparitions are at a free, calibrated floor location, never on occupied furniture.
+ if(ids.length||stalls)flashAt=Infinity
  document.querySelectorAll('.target').forEach(el=>el.remove())
- targets=game.search(room).map((id,i)=>{
+ targets=ids.map((id,i)=>{
   const el=document.createElement('button')
-  el.className='target';el.ariaLabel='실루엣 '+id;main.append(el)
-  const trick=game.mimic(room,id)
-  const item={id,i,el,...trick,spot:game.spot(room,id),look:trick.copy??appearances.get(id)??game.appearance(room,id)%20}
-  appearances.set(id,item.look)
+  el.className='target';el.ariaLabel=stalls?(i+1)+'번 화장실 칸 문 열기':'실루엣 '+id;main.append(el)
+  if(stalls){el.classList.add('stall-target');el.textContent='문 열기'}
+  const trick=id===null?{}:game.mimic(room,id)
+  const item={id,i,el,...trick,spot:id===null?null:game.spot(room,id),look:id===null?0:trick.copy??appearances.get(id)??game.appearance(room,id)%20,stall:stalls}
+  if(id!==null)appearances.set(id,item.look)
   el.onclick=()=>{
    if(mode!=='idle'||item.spot)return
    back.disabled=true;delete main.dataset.panic;delete main.dataset.attack;actor=item
    const rule=practice?{zone:'practice',pattern:['direct','freeze','blackout','crawl','vanish'][Math.floor(Math.random()*5)],tail:Math.random()>=.76,offset:1,side:1}:encounter(room.split('/')[0])
-   game.call(room,id,practice&&rule.tail,rule.turn)
+   if(id!==null)game.call(room,id,practice&&rule.tail,stalls?.01:rule.turn)
    Object.assign(actor,rule,{panic:false})
+   if(stalls){actor.pattern='direct';actor.plea=false;actor.tail=false}
    if(practice)actor.delay=actor.pattern==='blackout'?430:actor.pattern==='vanish'?720:550+Math.random()*500
    main.dataset.zone=actor.zone
-   set('walk');last=performance.now()
+   set(stalls?'stall':'walk');last=performance.now()
    el.remove();targets=targets.filter(t=>t!==item)
    targets.forEach(t=>t.el.hidden=true)
-   close.disabled=false;msg.textContent='다가오는 학생의 모습을 확인하세요.'
+   close.disabled=stalls;msg.textContent=stalls?'…': '다가오는 학생의 모습을 확인하세요.'
+   if(stalls)fx('open')
   }
   return item
  })
- for(const t of targets)if(t.spot==="shade")t.side=targets.some(o=>o.spot==="locker")?.21:.79
  if(practice)idle();else ready()
 }
 function discover(t){
@@ -207,13 +207,13 @@ function discover(t){
   if(!targets.length){pounding=false;set('pause');hud()}
  }else{
   t.spot=null;t.el.hidden=false
-  msg.textContent=(kind==='desk'?'책상 밑':'사물함')+'에서 학생을 찾았습니다. ◇ 눌러 부르세요'
+  msg.textContent='어둠 속에서 학생을 찾았습니다. ◇ 눌러 부르세요'
  }
  idlePainted=false
 }
 function finish(r){
  hush()
- intruder=!practice&&r.event==='blocked'&&mode==='rush'&&Math.random()<.36
+ intruder=false // No ungrounded foreground ghost after a successful door close.
  if(intruder){
   const frame=cast[1][ghost].frame
   inside.width=frame.width;inside.height=frame.height
@@ -231,7 +231,7 @@ function finish(r){
  door.className=r.event==='rescued'?'':'shut'
  msg.textContent={blocked:'문을 막았습니다',missed:'학생을 놓쳤습니다',rescued:'학생 1명 구조 완료'}[r.event]
  delete door.dataset.hits
- if(pounding)door.classList.add('watched')
+ // Audio and the physical door shake convey the presence.
  set('pause')
 }
 function end(){
@@ -267,6 +267,23 @@ function rush(){
  set('rush');main.dataset.attack=actor.pattern;fx('rush')
  msg.textContent='문을 닫으세요!'
 }
+// The moving door leaf is sampled from the same photograph, preserving the paint and latch.
+function paintStall(i,progress){
+ if(!bathroom?.naturalWidth)return
+ const [sx,sy,sw,sh]=stallDoors[i],x=x0+sx*bw,y=y0+sy*bh,W=sw*bw,H=sh*bh
+ const p=Math.max(0,Math.min(1,progress)),leaf=Math.max(.045,Math.cos(p*Math.PI/2))
+ ctx.save()
+ ctx.fillStyle='#050807';ctx.fillRect(x,y,W,H)
+ const interior=ctx.createLinearGradient(x,y,x+W,y+H)
+ interior.addColorStop(0,'#101613');interior.addColorStop(.64,'#030504');interior.addColorStop(1,'#151815')
+ ctx.fillStyle=interior;ctx.fillRect(x,y,W,H)
+ ctx.globalAlpha=.69
+ ctx.drawImage(bathroom,sx*bathroom.naturalWidth,sy*bathroom.naturalHeight,sw*bathroom.naturalWidth,sh*bathroom.naturalHeight,x,y,W*leaf,H)
+ ctx.globalAlpha=1
+ ctx.fillStyle='#32372d';ctx.fillRect(x+W*leaf-1,y,Math.max(1,W*.012),H)
+ ctx.restore()
+}
+function anchor(slot){return {x:x0+bw*slot[0],y:y0+bh*slot[1],H:bh*slot[2]}}
 function frame(now){
  if(now-last<30&&now>=last){requestAnimationFrame(frame);return}
  const dt=Math.max(0,Math.min(100,now-last));last=now
@@ -292,7 +309,7 @@ function frame(now){
  }
  if(mode==='idle'&&time>=flashAt){
   if(flash===null){flash=pick(ghostDeck,20);watchExposure=0;watchFade=0;main.dataset.roomWatch='visible'}
-  const H=Math.min(bh*.18,w*.26),px=w*(flash%2?.69:.31),py=y0+bh*.58-H*.55
+  const track=roomTrack(room),H=Math.min(bh*.22,w*.26),px=x0+bw*track.far,py=y0+bh*track.farY-H*.55
   if(!watchFade){watchExposure=shining(px,py,w,h)?watchExposure+dt:Math.max(0,watchExposure-dt);if(watchExposure>=150){watchFade=time;main.dataset.roomWatch='dispelled';fx('breath',.4)}}
   if(time>flashAt+4900||(watchFade&&time-watchFade>440)){flashAt=Infinity;flash=null;idlePainted=false;delete main.dataset.roomWatch}
  }
@@ -301,24 +318,7 @@ function frame(now){
  if((mode==='idle'&&idlePainted&&!anomaly&&flash===null)||mode==='door'||(mode==='pause'&&door.classList.contains('shut')&&time<1100)){
   requestAnimationFrame(frame);return
  }
- if(mode==='opening'&&time>=(game.hasPresence(room)?580:1080)){
-  if(!game.hasPresence(room))idle()
-  else{
-   const outcome=game.reopen(room)
-   if(outcome.event==='ambush'){
-    ghost=pick(ghostDeck,20)
-    actor={i:0,zone:room.split('/')[0],pattern:'vanish',turn:.82,side:1,offset:1,revealed:true}
-    close.disabled=false
-    rush()
-   }else{
-    const student=targets.find(t=>t.id===outcome.id)
-    student.spot=null
-    set('idle')
-    student.el.click()
-    msg.textContent='“선생님… 저예요.” 학생이 다가옵니다.'
-   }
-  }
- }
+ if(mode==='opening'&&time>=1080)idle()
  ctx.clearRect(0,0,w,h)
  plateCanvas.style.opacity=mode==='rush'?'.48':'.69'
  if(dirty){
@@ -328,6 +328,8 @@ function frame(now){
  bg.clearRect(0,0,w,h);bg.filter='none'
  if(room==='B1/기계실'&&mechanical?.naturalWidth){
   bg.drawImage(mechanical,x0,y0,bw,bh)
+ }else if(isStall(room)&&bathroom?.naturalWidth){
+  bg.drawImage(bathroom,x0,y0,bw,bh)
  }else if(scene){
   const [sheet,cell,mirror,tint]=scene,img=images[1+sheet],a=img.width/2,b=img.height/2
   bg.save()
@@ -341,31 +343,54 @@ function frame(now){
  }
 
  ctx.globalAlpha=1
- for(const t of targets){
-  if(t.spot){
-   if(mode==='idle')inspect(t,ctx,cast,propImage,w,h,dt,discover)
+ if(isStall(room)){
+  for(const i of opened)paintStall(i,1)
+  if(mode==='stall'&&actor){
+   const q=Math.min(1,time/620)
+   paintStall(actor.i,q*q*(3-2*q))
+   if(q===1){
+    opened.add(actor.i)
+    if(actor.id===null){
+     actor=null;idle();msg.textContent='아무도 없다.'
+    }else{
+     const r=game.advance(.01)
+     close.disabled=false
+     if(r.event==='reveal'){
+      ghost=actor.look;actor.revealed=true;actor.turn=approachDepth(.01);rush()
+     }else{set('walk');msg.textContent='다가오는 학생의 모습을 확인하세요.'}
+    }
+   }
+  }
+ }
+ for(const t of [...targets].sort((a,b)=>slots[a.i][1]-slots[b.i][1])){
+  const {x,y,H}=anchor(slots[t.i])
+  if(t.stall){
+   const [sx,sy,sw,sh]=stallDoors[t.i],px=x0+bw*(sx+sw*.5),py=y0+bh*(sy+sh*.52)
+   Object.assign(t.el.style,{left:px+'px',top:py+'px',width:Math.max(44,Math.min(108,bw*sw*.88))+'px',height:'48px',transform:'translate(-50%,-50%)'})
    continue
   }
-  const [sx,sy,sh]=slots[t.i],x=x0+bw*sx,y=y0+bh*sy,H=sh*bh
+  if(t.spot){
+   if(mode==='idle')inspect(t,ctx,cast,w,h,dt,discover,{x,y,H})
+   continue
+  }
   contact(ctx,x,y,H)
   figure(ctx,cast[0][t.look],x,y,H,.095)
-  Object.assign(t.el.style,{left:x+'px',top:y-H/2+'px',width:Math.max(44,H*.28)+'px',height:H+'px',transform:'translate(-50%,-50%)'})
+  Object.assign(t.el.style,{left:x+'px',top:y-H*.50+'px',width:Math.max(44,H*.27)+'px',height:Math.max(44,H*.45)+'px',zIndex:2,transform:'translate(-50%,-50%)'})
  }
- if(anomaly)ambient(0,canvas,mode,(x,y,H,alpha)=>{
-  const img=cast[0][0].shade
-  ctx.globalAlpha=alpha;ctx.drawImage(img,x-H*.22,y-H,H*.44,H)
- })
+ if(anomaly)ambient(0,canvas,mode,()=>{})
  if(mode==='idle'&&flash!==null){
-  const v=Math.min(1,(time-flashAt)/4900)
-  const size=Math.min(bh*.18,w*.26)
-  figure(ctx,cast[1][flash],w*(flash%2?.69:.31),y0+bh*.58,size,.39,Math.min(1,v*11,(1-v)*6)*.8*(watchFade?Math.max(0,1-(time-watchFade)/440):1))
+  const v=Math.min(1,(time-flashAt)/4900),track=roomTrack(room)
+  const size=Math.min(bh*.22,w*.26),x=x0+bw*track.far,y=y0+bh*track.farY
+  contact(ctx,x,y,size)
+  figure(ctx,cast[1][flash],x,y,size,.39,Math.min(1,v*11,(1-v)*6)*.8*(watchFade?Math.max(0,1-(time-watchFade)/440):1))
  }
  if(mode==='idle')idlePainted=!anomaly&&!targets.some(t=>t.spot||!t.el.style.left)
- if(actor){
+ if(actor&&mode!=='stall'){
   const [sx,sy,sh]=slots[actor.i]
   let p
   if(mode==='walk'){
    p=approachProgress(time,actor.panic)
+   if(actor.stall)p=.01+.99*p
    const r=game.advance(p)
    if(r.active?.tail&&!actor.tail)ghost=pick(ghostDeck,20)
    actor.tail=r.active?.tail
@@ -410,47 +435,39 @@ function frame(now){
   }
   if(mode==='rush'){
    const q=Math.min(1,time/1360)
-   const d=motion(actor,q).depth
+   const d=actor.stall?q:motion(actor,q).depth
    p=actor.turn+(1-actor.turn)*d*Math.abs(d)
    if(q===1)finish(game.advance(1))
   }
   if(actor){
-   const fast=mode==='rush',near=fast&&['blackout','vanish'].includes(actor.pattern),crawl=fast&&(actor.pattern==='crawl'||actor.zone==='B1')
+   const fast=mode==='rush',crawl=fast&&!actor.stall&&actor.pattern==='crawl'
    const q=fast?Math.min(1,time/1360):0
-   const {depth,dx,echo}=motion(actor,q)
+   const {depth,dx}=motion(actor,q)
    const pace=Math.max(0,depth)
    const n=fast?4*pace+6*pace*pace:mode==='freeze'?0:approachCadence(time,actor.panic)
    if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
    if(mode==='walk')p=approachDepth(p)
-   const startX=x0+bw*sx,scale=fast?Math.max(0,(pace*1360-230)/1130):0
-   const charge=actor.zone==='A3F'?.73*scale+.27*scale**3:.26*scale+.74*scale**4
-   const zoom=near?.48+.52*charge:actor.pattern==='freeze'?scale**1.65:charge
-   if(near)p=.94+.06*p
-   const dip=fast&&time<230?Math.sin(time/230*Math.PI)*.065:0
-   const retreat=fast&&actor.zone==='1F'&&depth<0?-depth*.88:0
-   const H=bh*(sh+(.85-sh)*p+zoom*1.86-dip-retreat)
-   const x=(fast?dx*w:0)+startX+(w*.5-startX)*p+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.018:.009)*Math.min(1,n)
-   const y=y0+bh*(sy+(.96-sy)*p)+zoom*bh*1.66
-   if(actor.tail&&!fast){
+   // Continuous perspective: no jump to camera, no enormous off-floor scaling.
+   const [px,py,ph]=walkPose(room,slots[actor.i],p)
+   const H=bh*ph
+   const lateral=fast?Math.max(-.027,Math.min(.027,dx))*bw*Math.sin(Math.PI*q):0
+   const x=x0+bw*px+lateral+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.012:.006)*Math.min(1,n)
+   const y=y0+bh*py
+   if(actor.tail&&!fast&&p>.68){
     const lean=Math.min(1,(p-.68)/.32)
-    figure(ctx,cast[1][ghost],x+H*(.04+.14*lean),y-H*.08,H*.92,.16+lean*.43)
+    figure(ctx,cast[1][ghost],x+H*(.04+.07*lean),y-H*.045,H*.88,.16+lean*.43)
    }
    if(fast&&!calm.matches){
     ctx.save()
     const kick=q*q*Math.min(w,h)*.012
     ctx.translate(Math.sin(time*.072)*kick,Math.cos(time*.05)*kick)
    }
-   if(fast&&echo){
-    const mirror=actor.zone==='A1F'
-    figure(ctx,cast[1][ghost],x+echo*w,y,H,mirror?.8:.42,mirror?.78:.53)
-    if(!mirror)figure(ctx,cast[1][ghost],x+echo*w*1.7,y,H,.25,.3)
-   }
+   
    if(crawl&&cast[1][ghost].paired){
-    const k=time/1360
-    ctx.save();ctx.translate(x,y0+bh*(.72+.27*k));ctx.rotate((actor.side||1)*.19);stride(ctx,cast[1][ghost],0,0,Math.max(sh*bh,H*.64),.86,n,true,true);ctx.restore()
+    // A dedicated crawling sprite, not a sideways standing student.
+    crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*.46))
    }else if(crawl){
-    const k=time/1360
-    crawlPose(Math.floor(n*1.4)%4,x,h*(.72+.27*k+.45*k**5),bh*(.18+.54*k*k+.76*k**5),1)
+    crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*.46))
    }
    else if(!fast){
     const light=Math.min(.93,.095+p*1.35)
@@ -479,11 +496,12 @@ try{
  images=[];for(const path of ['backgrounds/main-2f-classroom',...Array.from({length:5},(_,i)=>'backgrounds/zone'+i),'characters/crawl','characters/students5','characters/ghosts5','characters/faces5','characters/students-b','characters/ghosts-b','characters/faces-b','characters/students-c','characters/ghosts-c','characters/students-d','characters/ghosts-d','characters/hiding']){
   const img=new Image();img.src='./assets/'+path+'.webp';await img.decode();images.push(img)
  }
- propImage=images.pop()
+ images.pop()
  const paired=await Promise.all(pairedAtlases.map(async({path})=>{
   try{const atlas=new Image();atlas.src='./assets/'+path+'.webp';await atlas.decode();return atlas}catch{return null}
  }))
  cast=castSheets(images.splice(7),paired);
  try{mechanical=new Image();mechanical.src='./assets/backgrounds/mechanical-room.webp';await mechanical.decode()}catch{mechanical=null}
+ bathroom=new Image();bathroom.src='./assets/backgrounds/womens-stalls.webp';await bathroom.decode()
  set('title');$('#enter').disabled=false;if(practice)begin();last=performance.now();requestAnimationFrame(frame)
 }catch{$('#note').textContent=msg.textContent='이미지를 불러오지 못했습니다. 새로고침해 주세요.'}
