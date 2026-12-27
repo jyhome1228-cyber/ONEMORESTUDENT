@@ -11,7 +11,7 @@ button{width:58px;height:58px;right:5%;font:12px system-ui;padding:0;backdrop-fi
 @media(max-width:350px){#pad{left:3%}button{right:3%}}
 #actions,#note,#count{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 3px #000}
 #actions{bottom:16%;display:flex;gap:6px}#actions button{position:static;display:block;border-radius:3px;width:auto;height:44px;padding:0 14px;background:#0a171be6;color:#fff;font:13px system-ui}
-#actions [hidden]{display:none!important}#note{top:26%;pointer-events:none}#count{top:68px;left:6%;transform:none;font-size:12px;pointer-events:none}
+#actions [hidden]{display:none!important}#note{top:26%;pointer-events:none;white-space:normal;width:90%;text-align:center;word-break:keep-all}#count{top:68px;left:6%;transform:none;font-size:12px;pointer-events:none}
 #veil.inside{background:radial-gradient(ellipse,transparent 14%,#000b 69%,#000 96%)}
 .touch #actions{bottom:31%}.touch #hint{top:20%}
 @media(max-height:500px){.touch #actions{bottom:6%}}
@@ -49,7 +49,99 @@ const floors=[
  {zone:'폐쇄 교실',ink:'#5c3132',coat:0x261e23,pace:1.13,vision:21,scale:1.08,route:[[0,5],[12,5],[12,-26],[16,-26],[16,5],[0,5],[0,-26]]}
 ]
 const current=()=>floors[level-1],boards=[]
-const roomId=i=>level+'0'+i+'호'
+const rooms=[
+ {floor:1,id:1,title:'보건실',who:'유진',line:'발소리를 들어요. 앉아서 천천히 가세요.'},
+ {floor:1,id:4,title:'교무실',who:'도현',line:'북쪽 계단 위에서 다음 층으로 갈 수 있어요.'},
+ {floor:2,id:2,title:'과학실',who:'소연',line:'눈이 마주치기 전에 책상 아래로 숨어요.'},
+ {floor:3,id:5,title:'음악실',who:'지호',line:'불빛을 따라와요. 손전등을 꺼요.'},
+ {floor:4,id:3,title:'폐쇄 방송실',who:'은서',line:'그 애를 똑바로 보면 멈춰요. 등 돌리지 마요.'}
+]
+const special=id=>rooms.find(r=>r.floor===level&&r.id===id)
+const roomId=i=>special(i)?.title||level+'0'+i+'호'
+let mask=15
+const enabled=m=>!!(m&(1<<(level-1)))
+// Local coordinates use the front door as the longitudinal origin.
+function furnish(r,z){
+ const steel=0x72837b,ivory=0xc1c2b4,dark=0x242625
+ const B=(x,y,q,w,h,d,c,solid=false)=>box(x,y,z+q,w,h,d,c,solid)
+ function table(x,q,w,d,color=wood){
+  B(x,.78,q,w,.085,d,color,true)
+  for(let a of [-1,1])for(let b of [-1,1])B(x+a*(w/2-.07),.37,q+b*(d/2-.07),.055,.74,.055,steel)
+ }
+ function display(x,q){
+  B(x,.84,q,.31,.032,.18,dark);B(x,.98,q,.056,.29,.06,steel)
+  B(x,1.16,q,.65,.39,.064,dark);B(x,1.16,q+.034,.59,.332,.008,0x182a2b)
+  B(x,.84,q+.32,.45,.025,.16,dark)
+  for(let j=0;j<5;j++)B(x,.856,q+.26+j*.03,.42,.006,.018,steel)
+ }
+ if(r.title==='보건실'){
+  for(let x of [4,6.35]){
+   for(let a of [-1,1])for(let b of [-1,1]){
+    B(x+a*.5,.52,-1+b*1.04,.044,1,.044,steel)
+    B(x+a*.5,.08,-1+b*1.04,.09,.13,.09,dark)
+   }
+   for(let b of [-1,1])for(let h of [.7,.96])B(x,h,-1+b*1.04,1.03,.038,.041,steel)
+   B(x,.5,-1,1.08,.16,2.1,ivory,true);B(x,.63,-1.7,.71,.12,.44,0x799299)
+   B(x,.63,-.6,1.1,.12,1.25,0x72837b)
+   for(let i=0;i<14;i++)B(x+.57,.4+i*.17,-1.85,.04,.018,.04,steel)
+   B(x+.58,1,-1.85,.026,2,.026,steel);B(x+.58,1.99,-1.85,.36,.027,.03,steel)
+   B(x+.7,1.77,-1.85,.14,.32,.085,ivory)
+  }
+  B(8.65,1,-2.35,1.32,2,.52,ivory,true)
+  for(let a of [0,1])B(8.65,1.47,-2.08,a?.36:.12,a?.12:.36,.024,0x98251b)
+  for(let i=0;i<18;i++)B(5.14,1.8,-2.4+i*.083,.065+.052*(i%2),2.25,.09,0x799299,true)
+ }else if(r.title==='교무실'){
+  for(let x of [4,7])for(let q of [-2.8,.2]){
+   table(x,q,2.16,1.02);display(x-.33,q-.1)
+   B(x,1.04,q-.48,2.12,.45,.05,0x526d75)
+   for(let i=0;i<7;i++)B(x+.38+i*.081,1.01,q-.21,.075,.37,.31,[0x43362c,0x566659,0x334555][i%3])
+   for(let i=0;i<8;i++)B(x+.55+i*.005,.826+.009*i,q+.23,.29,.009,.34,i%2?ivory:0x9a927d)
+  }
+ }else if(r.title==='과학실'){
+  for(let x of [4.1,7.55])for(let q of [-2.55,.56]){
+   table(x,q,2.35,1.04,dark)
+   B(x-.63,.83,q,.72,.04,.48,steel);B(x-.63,.85,q,.62,.015,.4,trim)
+   B(x-.63,1,q-.31,.032,.39,.032,steel);B(x-.63,1.18,q-.2,.03,.035,.23,steel)
+   for(let i=0;i<6;i++){
+    const a=x+.04+i*.15,h=.13+(i%3)*.055
+    B(a,.82+h/2,q,.102,h,.102,[0x50717b,0x98251c,0xbbb292][i%3])
+    B(a,.84+h,q,.055,.066,.055,dark);B(a,.91,q+.05,.071,.051,.006,ivory)
+   }
+  }
+ }else if(r.title==='음악실'){
+  B(5.9,.61,-2.7,1.68,1.22,.47,0x31251f,true)
+  B(5.9,.72,-2.31,1.68,.12,.38,dark,true)
+  for(let i=0;i<52;i++){
+   const x=5.16+i*.029
+   B(x,.79,-2.31,.028,.022,.29,ivory)
+   if(![1,4].includes(i%7)&&i<51)B(x+.014,.82,-2.38,.016,.038,.16,dark)
+  }
+  B(5.9,.26,-1.43,.83,.52,.41,0x382719,true)
+  for(let x of [3.75,5.5,7.25])for(let q of [.28,1.92]){
+   B(x,.59,q,.038,1.18,.038,steel);B(x,1.16,q,.55,.36,.04,dark,true)
+   B(x,1.16,q+.022,.38,.28,.007,ivory)
+   for(let i=0;i<10;i++)B(x,1.26-i*.019,q+.027,.34,.003,.004,dark)
+   B(x,.04,q,.46,.055,.3,dark)
+  }
+ }else{
+  table(5.7,-1.95,3.33,1.38,dark)
+  for(let x of [4.8,6.55])display(x,-2.27)
+  for(let i=0;i<24;i++){
+   const x=4.36+i*.115
+   B(x,.833,-1.54,.014,.014,.35,steel)
+   B(x,.855,-1.68+(i*7%13)*.023,.061,.037,.055,i%6?ivory:0x882524)
+  }
+  for(let x of [3.35,8.42]){
+   B(x,.94,-3.48,.8,1.88,.74,dark,true)
+   for(let i=0;i<11;i++){
+    B(x,.17+i*.15,-3.1,.73,.13,.036,0x414447)
+    for(let k=0;k<5;k++)B(x-.26+.044*k,.17+i*.15,-3.078,.018,.027,.01,k===i%5?0xb6442a:trim)
+   }
+  }
+  B(5.7,1.12,-1.92,.03,.61,.03,steel);B(5.7,1.46,-1.92,.085,.18,.085,0x252933)
+ }
+}
+
 
 const power=document.getElementById('power')
 const levels=new Float32Array(13).fill(1), indicators=[], blooms=[], printed=[]
@@ -146,8 +238,8 @@ float powerAt(vec3 world){
 `
 function box(x,y,z,w,h,d,c,solid=false){
  x+=shift
- blocks.push([x,y,z,w,h,d,c])
- if(solid)walls.push([x-w/2-.25,x+w/2+.25,z-d/2-.25,z+d/2+.25])
+ blocks.push([x,y,z,w,h,d,c,mask])
+ if(solid)walls.push([x-w/2-.25,x+w/2+.25,z-d/2-.25,z+d/2+.25,mask])
 }
 function printSurface(x,y,z,w,h,angle,width,draw,alpha=false){
  const a=document.createElement('canvas');a.width=width;a.height=Math.round(width*h/w)
@@ -387,6 +479,9 @@ for(let j=0;j<3;j++){
  sign(8.94,2.16,z-5.83,.49,.125,'시간표',0,'#ede5c5','#191c19')
  for(let col=0;col<5;col++)for(let row=0;row<7;row++)box(8.75+col*.095,2.01-row*.092,z-5.836,.09,.085,.024,(col+row+j)%4?0xbbb79c:0x739191)
  box(5.9,.51,z-5.34,1.6,1.02,.58,wood,true)
+ const variants=rooms.filter(r=>r.id===number)
+ for(const r of variants){mask=1<<(r.floor-1);furnish(r,z)}
+ mask=variants.reduce((m,r)=>m&~(1<<(r.floor-1)),15)
  for(let x of [3.42,5,6.59,8.14])for(let dz of [-3.18,-1.88,.88,2.08]){
  const q=z+dz
  const seed=Math.abs(Math.round(100*x+dz*23)+j*9+shift)
@@ -438,6 +533,7 @@ for(let j=0;j<3;j++){
  }
 
  }
+mask=15
 }
 }
 shift=0
@@ -638,7 +734,9 @@ const atlas=document.createElement('canvas')
 atlas.width=896;atlas.height=1312
 const ctx=atlas.getContext('2d')
 ctx.fillStyle='white';ctx.fillRect(0,0,atlas.width,atlas.height)
-for(let [x,y,z,w,h,d] of blocks){
+function shadows(common){
+for(let [x,y,z,w,h,d,,m] of blocks){
+ if(common?m!==15:m===15||!enabled(m))continue
  if(x< -2||x>26||y<=0||z< -28||y-h/2>.8||w>10)continue
  if(y-h/2>.05&&w<.36)continue
  const lift=Math.min(y,.82)
@@ -654,14 +752,18 @@ function contact(x,z,w,d,opacity){
  a.addColorStop(0,'rgba(0,0,0,'+opacity+')');a.addColorStop(1,'#0000')
  ctx.fillStyle=a;ctx.fillRect(-1,-1,2,2);ctx.restore()
 }
-for(const [x,y,z,w,h,d,c] of blocks){
+for(const [x,y,z,w,h,d,c,m] of blocks){
+ if(common?m!==15:m===15||!enabled(m))continue
  if(c===0x111514||c===0x151715)contact(x,z,.132,.113,.9)
  if(c===0xb6804b){
   contact(x,z,.77,.53,.5);contact(x+.062,z+.49,.43,.4,.48)
  }
  if(y>.98&&h>1.8&&w<5)contact(x,z,w*.72+.15,d*.65+.15,.68)
 }
-for(const a of [4.1,11.9])contact(a,6.42,.83,.94,.86)
+if(common)for(const a of [4.1,11.9])contact(a,6.42,.83,.94,.86)
+}
+shadows(true)
+const backdrop=document.createElement("canvas");backdrop.width=atlas.width;backdrop.height=atlas.height;backdrop.getContext("2d").drawImage(atlas,0,0)
 const ao=new T.CanvasTexture(atlas);ao.flipY=false
 const grain=document.createElement('canvas')
 grain.width=grain.height=512
@@ -835,9 +937,9 @@ mat.onBeforeCompile=s=>{
  #include <opaque_fragment>`)
 }
 // Cull groups outside the camera instead of drawing both wings every frame.
-const groups=new Map()
+const groups=new Map(),variants3D=[]
 for(const b of blocks){
- const key=profileOf(b).id+":"+Math.floor((b[0]+2)/8)+','+Math.floor((3-b[2])/9)
+ const key=b[7]+":"+profileOf(b).id+":"+Math.floor((b[0]+2)/8)+','+Math.floor((3-b[2])/9)
  if(!groups.has(key))groups.set(key,[])
  groups.get(key).push(b)
 }
@@ -845,13 +947,16 @@ for(const batch of groups.values()){
 const mesh=new T.InstancedMesh(profileOf(batch[0]),mat,batch.length)
 batch.forEach(([x,y,z,w,h,d,c],i)=>{mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c))})
 scene.add(mesh)
+if(batch[0][7]!==15){
+ mesh.userData.mask=batch[0][7];mesh.visible=enabled(mesh.userData.mask);variants3D.push(mesh)
+}
 }
 const $=id=>document.getElementById(id)
 const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-const help='북쪽 계단 입구에서 하행 · 계단 위에서 상행<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제')
+const help='특별실 학생 5명 구조 · 북쪽 계단으로 이동<br>'+(touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등　G 형광등<br>E 상호작용　L 문 잠금 · 해제')
 hint.innerHTML=help
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
@@ -936,7 +1041,7 @@ const shoePlate=new T.MeshStandardMaterial({color:0x1c201f,roughness:.48})
 for(const material of [joinery,inset,brass,smoked,shoePlate])interiorMaterial(material)
 function door(x,z,stall=false,dir=-1){
  const g=new T.Group();scene.add(g)
- const o={x,z,g,stall,dir,open:1,goal:1,locked:false}
+ const o={x,z,g,stall,dir,id:stall?0:1+(x>12?3:0)+Math.floor(-z/9),open:1,goal:1,locked:false}
  doors.push(o)
  if(stall){
   g.position.set(x-.765,0,z)
@@ -1049,6 +1154,7 @@ function target(){
   const dx=rocker.position.x-x,dz=rocker.position.z-z
   if(circuit(x,z)===i&&Math.hypot(dx,dz)<1.15&&-(dx*Math.sin(yaw)+dz*Math.cos(yaw))>.72*Math.hypot(dx,dz))return {switchId:i}
  }
+ for(const h of helpers)if(h.root.visible&&Math.hypot(x-h.x,z-h.z)<1.65&&x<h.x+1.03&&z<h.z+1.65)return {person:h.person}
  const lane=Math.round(x/8)*8
  if(lane<=16&&Math.abs(x-lane)<1.65){
   if(z<=-34&&level<4)return {travel:1,lane}
@@ -1069,7 +1175,7 @@ function target(){
   }else if(o.locker){
    if(z>6.4||d>1.8||facing<.22)continue
   }else{
-   if(x<o.wing+2.1||x>o.wing+9.7||z<o.start-5.9||z>o.start+2.9||d>1.21||facing<.38)continue
+   if(special(1+(o.wing?3:0)-o.start/9)||x<o.wing+2.1||x>o.wing+9.7||z<o.start-5.9||z>o.start+2.9||d>1.21||facing<.38)continue
    priority+=.45
   }
   if(priority>score){score=priority;best=o}
@@ -1085,6 +1191,12 @@ function use(lock=false){
   hit(410,.1,.25);return
  }
  if(o.switchId!=null){if(!lock)lightControl();return}
+ if(o.person){
+  const resident=o.person
+  if(lock)return
+  if(!resident.spoken){resident.spoken=true;notify(resident.who+' · '+resident.line);return}
+  resident.safe=true;notify(rooms.every(r=>r.safe)?'학생 5명 전원 구조 완료':resident.who+' 구조 완료');selectRoom();progress();return
+ }
  if(o.travel){
   if(!lock)travel(o.travel,o.lane)
   return
@@ -1096,7 +1208,7 @@ function use(lock=false){
    o.locked=!o.locked;o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)
    hit(2430,.2,.09);hit(680,.22,.11,.065);notify(o.locked?'잠금 완료':'잠금 해제');return
   }
-  if(o.locked)return notify('잠금을 먼저 해제하세요')
+  if(o.locked)return notify((touch?'잠금 해제 버튼':'L 키')+'으로 잠금을 해제하세요')
   if(o.stall&&z>=10.92&&z<11.56&&Math.abs(x-o.x)<.53){
    // Settle into the free space between the folding panels and the bowl.
    if(free(o.x,11.49)){x=o.x;z=11.49}
@@ -1135,14 +1247,14 @@ function updateUse(dt){
  $('veil').classList.toggle('inside',!!refuge)
  action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
-  const msg=o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'스위치 켜기'):o.travel?(level+o.travel)+'층으로 '+(o.travel>0?'올라가기':'내려가기'):refuge?'나오기':o.name?o.name+' 줍기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
+  const msg=o.person?o.person.who+(o.person.spoken?' 구조하기':'에게 말 걸기'):o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'스위치 켜기'):o.travel?(level+o.travel)+'층으로 '+(o.travel>0?'올라가기':'내려가기'):refuge?'나오기':o.name?o.name+' 줍기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
   const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
   if(action.textContent!==a)action.textContent=a
   if(latch.textContent!==b)latch.textContent=b
  }
  if(performance.now()>noticeUntil){
   const near=!refuge&&clues.some(c=>!c.taken&&Math.hypot(x-c.x,z-c.z)<2&&z>=c.z)
-  const tip=near&&!o?.lit?(active(torch)?'교탁 위를 비춰 보세요':'손전등으로 교탁을 살펴보세요'):''
+  const tip=!o&&z< -24&&z> -28?'계단 입구에서 하행 · 계단 위에서 상행':near&&!o?.lit?(active(torch)?'교탁 위를 비춰 보세요':'손전등으로 교탁을 살펴보세요'):''
   if(note.textContent!==tip)note.textContent=tip
  }
 }
@@ -1217,7 +1329,7 @@ function free(a,b){
  if(b>7&&(a<.35||a>15.65))return false
  if(b< -28&&a>17.55)return false
  if(b< -28&&b> -34&&Math.abs(a-8*Math.round(a/8))>1.55)return false
- return !blocked(a,b)&&!walls.some(([l,r,f,g])=>a>l&&a<r&&b>f&&b<g)
+ return !helpers.some(h=>h.root.visible&&Math.hypot(a-h.x,b-h.z)<.39)&&!blocked(a,b)&&!walls.some(([l,r,f,g,m=15])=>enabled(m)&&a>l&&a<r&&b>f&&b<g)
 }
 function locationName(x,z){
  if(z<=-34)return level===4?'옥상 출입 금지':(level+1)+'층 입구 · 계단참'
@@ -1227,7 +1339,7 @@ function locationName(x,z){
  if(z< -24)return '본관 '+level+'층 · 북쪽 연결 복도'
  if(x>9.86&&x<14.14)return '본관 '+level+'층 · 중앙 통로'
  if(x<1.9||x>=14.14&&x<17.9)return x<1.9?'본관 '+level+'층 · 서쪽 복도':'본관 '+level+'층 · 동쪽 복도'
- return current().zone+' · '+roomId(Math.min(2,Math.floor((3-z)/9))+(x>17.9?4:1))
+ return roomId(Math.min(2,Math.floor((3-z)/9))+(x>17.9?4:1))
 }
 // Student 01. Local +Z is forward. Dimensions are metres.
 const studentAtlas=new T.TextureLoader().load('../assets/characters/paired-refresh-01.webp',()=>{
@@ -1322,12 +1434,19 @@ function buildStudent(profile,index){
  const faceGeo=new T.SphereGeometry(1,48,36)
  const coords=faceGeo.attributes.position
  const normalUV=[],changedUV=[]
+ const [u,v,w,h,U,V,A]=[[200,45,25,34,174,552,1.08],[489,69,22,29,486,615,.03],[779,44,23,32,770,581,.64],[1073,68,22,30,1053,554,1.05],[1346,43,24,31,1346,43,0]][index]
+ head.scale.set([1,.94,1.06,.96,1][index],[1,1.04,.97,1.08,1][index],1)
+ if(index===1||index===3)for(let side of [-1,1])oval(head,hair,side*.089,-.075,-.042,.039,index===3?.23:.126,.084)
+ if(index===2)for(let side of [-1,1]){
+  part(head,new T.TorusGeometry(.038,.0026,6,24),metal,side*.044,.017,.103)
+  oval(head,metal,0,.022,.115,.014,.002,.003)
+ }
  for(let i=0;i<coords.count;i++){
   const a=coords.getX(i),b=coords.getY(i),c=coords.getZ(i)
   const nose=.024*Math.exp(-50*a*a-20*(b+.1)**2)
   coords.setXYZ(i,a*.098*(1+Math.min(0,b)*.18),b*.139,c*.105+(c>0?nose:0))
-  normalUV.push((200+a*25)/1536,1-(45-b*34)/1024)
-  changedUV.push((174+.47*a*28-.883*b*39)/1536,1-(552-.883*a*28-.47*b*39)/1024)
+  normalUV.push((u+a*w)/1536,1-(v-b*h)/1024)
+  changedUV.push((U+cos(A)*a*w-sin(A)*b*h)/1536,1-(V-sin(A)*a*w-cos(A)*b*h)/1024)
  }
  faceGeo.computeVertexNormals()
  faceGeo.setAttribute('uv',new T.Float32BufferAttribute(normalUV,2))
@@ -1367,7 +1486,7 @@ function buildStudent(profile,index){
  shade.rotation.x=-pi/2;shade.scale.set(.48,.63,1)
  const fill=new T.HemisphereLight(0xe2ecf3,0x53443b,1.1)
  const light=new T.DirectionalLight(0xffefda,1.55)
- light.position.set(-2,4,2);if(!index)scene.add(fill,light)
+ light.position.set(-2,4,2);if(!index&&!profile.helper)scene.add(fill,light)
  // Keep student-specific illumination off furniture and hardware.
  const actorLight={value:1}
  const materials=new Set()
@@ -1381,6 +1500,17 @@ function buildStudent(profile,index){
   }
  }
  const trail=[]
+ if(profile.helper){
+  root.position.set(0,0,0)
+  root.rotation.y=-2.22
+  for(const l of limbs){l.arm.rotation.z=l.s*.16;l.elbow.rotation.x=-1.17}
+  return t=>{
+   actorLight.value=.2+.68*(levels[circuit(profile.x,profile.z)]??1)+beam.value*.25
+   body.rotation.x=.13+.012*sin(t*3)
+   neck.rotation.y=T.MathUtils.clamp(Math.atan2(x-profile.x,z-profile.z)-root.rotation.y,-.68,.68)
+   neck.rotation.x=.12+.049*sin(t*1.83)
+  }
+ }
  const route=profile.route
  let waypoint=0,state='patrol',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0
  let goalX=0,goalZ=0,homeX=0,homeZ=0,grace=0
@@ -1408,17 +1538,18 @@ function buildStudent(profile,index){
   age+=dt;clock+=dt;grace-=dt
   const sight=!refuge&&z>=-28&&dist<profile.vision&&clear(x,z)
   const heard=moved>.001&&dist<(crouch?2.6:running?16:14)
+  const watched=sight&&Math.abs(wrap(aim-yaw-glance-offset))<Math.min(.55,Math.atan(cam.aspect*Math.tan(cam.fov*pi/360)))&&Math.abs(pitch)<.7
   const front=Math.abs(wrap(aim-angle))<1.02
-  if(state==='patrol'&&grace<=0&&sight&&step>1&&(front||heard||dist<3)){
+  if(state==='patrol'&&grace<=0&&sight&&step>1&&([heard||dist<1.8,front||running&&heard||dist<3,active(torch)||running&&heard||dist<2.2,!watched||dist<1.2][index])){
    trail.length=0;homeX=pos.x;homeZ=pos.z;goalX=x;goalZ=z;seen=0;switchTo('turn')
   }
-  if(state==='turn'&&age>.38)switchTo('change')
+  if(state==='turn'&&age>[.68,.38,.52,.22][index])switchTo('change')
   if(state==='change'&&age>.81)switchTo('rush')
   const hunting=['turn','change','rush'].includes(state)
   if(hunting){
    if(state==='rush'&&(!trail.length||pos.distanceTo(trail[trail.length-1])>.56))trail.push(pos.clone())
    if(sight){goalX=x;goalZ=z;seen=0}else seen+=dt
-   if(state==='rush'&&sight&&dist<.84)switchTo('caught')
+   if(state==='rush'&&sight&&dist<.84&&!(index===3&&watched))switchTo('caught')
    else if(seen>1.45||age>9)switchTo('return')
   }
   if(state==='caught'&&age>.72){
@@ -1429,7 +1560,7 @@ function buildStudent(profile,index){
    ;[tx,tz]=route[waypoint]
    if(Math.hypot(tx-pos.x,tz-pos.z)<.25)waypoint=(waypoint+1)%route.length
    speed=profile.pace+.08*sin(clock*1.8)
-  }else if(state==='rush')speed=6.55
+  }else if(state==='rush')speed=[5.25,6.55,age%1.7<.42?1.1:7.7,7.25][index]
   else if(state==='return'){
    if(clear(homeX,homeZ))trail.length=0
    while(trail.length&&pos.distanceTo(trail[trail.length-1])<.37)trail.pop()
@@ -1438,6 +1569,8 @@ function buildStudent(profile,index){
    if(Math.hypot(tx-pos.x,tz-pos.z)<.25)switchTo('patrol')
    else if(age>15&&dist>5)resetGhost()
   }
+  if(index===3&&watched&&state!=='caught'){speed=0;velocity=0}
+  if(index===0&&state==='patrol'&&clock%6<1.35)speed=0
   const desired=Math.atan2(tx-pos.x,tz-pos.z),err=wrap(desired-angle)
   if(state!=='turn')angle+=err*(1-Math.exp(-dt*(state==='change'?6:state==='rush'?17:4)))
   const look=state==='turn'||state==='change'||state==='rush'
@@ -1465,6 +1598,9 @@ function buildStudent(profile,index){
   hips.rotation.y=-.1*swing
   body.rotation.set(.055+.44*run+.32*tension+.18*contact+.016*sin(clock*3),.24*swing+.26*twist,-.046*swing+.14*tension)
   neck.rotation.set(-.38*run-.35*tension-.18*contact+.18*(1-drive),twist*.78,morph*(.94-.48*run+.062*sin(phase*2))+.26*tension)
+  neck.rotation.z*= [1,-.56,.27,-1.36][index]
+  if(index===0)neck.rotation.y+=.42*sin(clock*2)*(1-drive)
+  if(index===2)neck.rotation.x+=.3*morph*sin(clock*12)
   face.scale.y=1+morph*.108;face.position.y=-morph*.012;change.value=morph
   knot.rotation.x=-.22*run-.12*beat;knot.rotation.z=.21*swing
   for(const {s,hip,knee,foot,arm,elbow,hand} of limbs){
@@ -1487,6 +1623,24 @@ function buildStudent(profile,index){
  profile.resume=()=>{trail.length=0;grace=3;resetGhost()}
  return update
 }
+const helpers=[0,1].map(i=>{
+ const h={helper:true,scale:i?.97:.93,coat:i?0x314355:0x4e5657}
+ h.idle=buildStudent(h,i?2:4)
+ return h
+})
+function selectRoom(){
+ if(atlas.dataset.level!==String(level)){ctx.drawImage(backdrop,0,0);shadows(false);ao.needsUpdate=true;atlas.dataset.level=level}
+ for(const mesh of variants3D)mesh.visible=enabled(mesh.userData.mask)
+ for(const [i,h] of helpers.entries()){
+  h.person=rooms.filter(r=>r.floor===level)[i]
+  h.root.visible=!!h.person&&!h.person.safe
+  if(h.root.visible){
+   h.x=h.person.id>3?24.65:8.65;h.z=1.23-9*((h.person.id-1)%3)
+   h.root.position.set(h.x,0,h.z)
+  }
+ }
+}
+selectRoom()
 const itemSets=[
  ['경비실 열쇠','야간 출석부','끊어진 전선','방문증','사물함 열쇠','귀가 기록'],
  clues.map(o=>o.name),
@@ -1497,12 +1651,12 @@ floors.forEach((f,i)=>{
  f.tick=buildStudent(f,i);f.root.visible=f===current()
  f.items=new Set()
  f.doors=doors.map((o,j)=>{
-  const open=i===1?o.open:Number(!o.stall&&(j+i)%3!==0)
-  return {open,goal:open,locked:false}
+  const open=i===3&&o.id===3?0:i===1?o.open:Number(!o.stall&&(j+i)%3!==0)
+  return {open,goal:open,locked:i===3&&o.id===3}
  })
 })
 function progress(){
- $('count').textContent=level+'F '+clues.filter(o=>o.taken).length+'/6 · 단서 '+found+'/24'
+ $('count').textContent=level+'F '+clues.filter(o=>o.taken).length+'/6 · 단서 '+found+'/24 · 구조 '+rooms.filter(r=>r.safe).length+'/5'
 }
 function travel(direction,lane){
  const prev=current()
@@ -1518,10 +1672,10 @@ function travel(direction,lane){
  clues.forEach((o,i)=>{
   o.name=itemSets[level-1][i];o.taken=next.items.has(i);o.g.visible=!o.taken;o.lit=false
  })
- boards.forEach(paint=>paint())
+ boards.forEach(paint=>paint());selectRoom()
  next.root.visible=true;next.resume()
  x=lane;z=direction>0?-26.8:-35.2;yaw=Math.PI;pitch=direction>0?-.04:-.38
- storey.value=level;levels.set(next.power);progress();hit(235,.13,.34);notify(level+'층 · '+next.zone)
+ storey.value=level;levels.set(next.power);progress();hit(235,.13,.34);notify(level+'층 · '+rooms.filter(r=>r.floor===level).map(r=>r.title).join(' · '))
 }
 progress()
 
@@ -1546,6 +1700,7 @@ function frame(now){
  for(let i=0;i<5;i++){if(free(x+dx/5,z))x+=dx/5;if(free(x,z+dz/5))z+=dz/5}
  const distance=Math.hypot(x-ox,z-oz)
  current().tick(dt,distance,running,crouch)
+ for(const h of helpers)if(h.root.visible)h.idle(now*.001)
  steps(distance,running,crouch)
  step+=distance*(running?3.3:4.1)
  bob=ease(bob,distance>.0001?(running?.042:crouch?.012:.024):0,12)
