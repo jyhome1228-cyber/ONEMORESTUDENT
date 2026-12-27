@@ -14,7 +14,9 @@ with sync_playwright() as p:
   t.wait_for_function("n=>document.body.dataset.phase===n",arg=name,timeout=12000)
  t.evaluate("()=>{const rng=Math.random;Math.random=()=>document.querySelector('#intro').hidden?.38:rng()}")
  press('#start');phase('map')
- press('#campus nav button:last-child');press('[data-room="15"]');phase('choose')
+ press('.cross');press('.walk');
+ if m:press('.turn')
+ press('[data-room="15"]');phase('choose')
  for i in [1,2]:
   press(f'#row button:nth-child({i})')
   phase('rush' if i==1 else 'student')
@@ -23,6 +25,7 @@ with sync_playwright() as p:
    press();phase('warning');phase('rush');press();phase('choose')
   else:
    phase('found');press();phase('map')
+ press('.cross');press('.cross');press('.walk')
  assert t.is_disabled('[data-room="15"]')
  assert not errors,errors
  print('PASS',m)

@@ -111,16 +111,6 @@ body[data-phase=search] #shade{pointer-events:none}
 .route meter{width:min(70vw,380px);height:9px;margin-top:18px;accent-color:#a33728}
 @media(max-height:500px){.route{padding:6vh 4vw 3vh}.route h2,.route p{margin:5px}#title img{width:40vh}#intro{overflow:auto}}
 @media(prefers-reduced-motion:reduce){#intro:has(#title img) :is(p,#start){animation:none}}
-#campus{position:fixed;inset:0;overflow:auto;z-index:5;display:grid;align-items:center;background:center/cover;padding:5vh 7vw}
-#campus>div{width:min(680px,100%);min-width:0}
-#campus h2{font:normal clamp(22px,3vw,32px) school;margin:14px 0 24px}
-#campus nav{display:flex;border-bottom:1px solid #ffffff40;margin-bottom:14px}
-#campus nav button{background:transparent;border:0;border-bottom:2px solid transparent;color:#aaa;font-size:16px}
-#campus nav [aria-pressed=true]{color:white;border-color:#bb6352}
-#campus>div>div{display:grid;grid-template-columns:44px repeat(4,1fr);align-items:center;gap:6px;margin:7px 0}
-#campus strong{font:normal 15px school}
-#campus button[data-room]{padding:15px 2px;background:#111514ac;min-height:52px}
-#campus button:disabled{color:#a7b4aa;border-color:#ffffff18;cursor:default}
 #backMap{display:none;position:fixed;right:4%;top:calc(4% + 51px);z-index:4;padding:10px 11px}
 body:is([data-phase=choose],[data-phase=closed]):not(:has(#intro:not([hidden]))) #backMap{display:block}
 #row button.ajar{background:linear-gradient(90deg,#070909,#101211 65%,#020303);border:0;perspective:65vw}
@@ -130,8 +120,45 @@ body:is([data-phase=choose],[data-phase=closed]):not(:has(#intro:not([hidden])))
 @keyframes openStall{to{transform:rotateY(-85deg)}}
 @keyframes rightStall{to{transform:rotateY(85deg)}}
 @media(prefers-reduced-motion:reduce){#row button.ajar:after{display:none}}
-@media(max-width:590px){#campus>div>div{grid-template-columns:32px 1fr 1fr}#campus strong{grid-row:span 2}#campus button[data-room]{min-height:42px;padding:10px 0}#campus small{letter-spacing:.07em}}
 #stalls{pointer-events:none}
 body[data-phase=choose] #row button:enabled{pointer-events:auto}
 body:is([data-phase=inspect],[data-phase=rush],[data-phase=student],[data-phase=found]) footer{z-index:5}
-#campus{z-index:6}
+
+#campus{position:fixed;inset:0;background:#040605;z-index:2;overflow:hidden;pointer-events:none}
+body[data-phase=map] #campus{pointer-events:auto;z-index:5}
+body:has(#campus:not([hidden])) header{display:none}
+#campus .passage{position:absolute;inset:0;background:url(assets/backgrounds/hall.webp) center/100% 100%;touch-action:pan-y;user-select:none;transition:transform .46s ease-out}
+.passage[data-tone="1"]{filter:brightness(1.16) hue-rotate(31deg)}
+.passage[data-tone="2"]{filter:sepia(.46) brightness(1.17)}
+.passage[data-tone=annex]{filter:hue-rotate(88deg) saturate(.72) brightness(1.24)}
+.passage .portal{position:absolute;top:0;left:2.7%;width:23.3%;height:100%;border:0;background:none;padding:0;touch-action:pan-y}
+.passage .rightDoor{left:75.5%;width:24.5%}
+.portal span{position:absolute;inset:0;clip-path:polygon(0 0,100% 19%,100% 85%,0 100%);pointer-events:none}
+.rightDoor span{clip-path:polygon(0 19%,100% 0,100% 100%,0 85%)}
+.portal .interior{background:center/cover;box-shadow:inset 0 0 3vw 1vw #000;filter:brightness(.45);visibility:hidden}
+.portal .leaf{background:url(assets/backgrounds/hall.webp) 3.52% center/429.18% 100%;transform-origin:left;transition:transform .18s ease-in}
+.rightDoor .leaf{background-position:right center;background-size:408.163% 100%;transform-origin:right}
+.opened .interior{visibility:visible}
+.opened .leaf{transform:scaleX(.07);transition:transform .49s ease-out}
+.opened.rightDoor .leaf{transform:scaleX(.07)}
+.portal strong{position:absolute;top:17%;left:97%;min-width:35%;white-space:nowrap;background:linear-gradient(#cdc7ad,#8e8b75);border:3px ridge #524937;box-shadow:1px 3px 9px #000;padding:5px 9px;color:#25241f;font:600 clamp(13px,1.25vw,20px) school;letter-spacing:-.04em}
+.rightDoor strong{left:auto;right:94%}
+.portal:disabled strong{filter:brightness(.58);color:#042817}
+.portal:disabled{cursor:default}
+.portal:is(:hover,:focus-visible):enabled strong{filter:brightness(1.35)}
+#campus nav,#campus p,#campus .turn{display:none}
+#campus .location{position:absolute;top:5%;left:4%;text-shadow:1px 1px 4px #000;font:16px school;pointer-events:none}
+body[data-phase=map] #campus nav{display:flex;position:absolute;bottom:5%;left:50%;transform:translateX(-50%);gap:5px;white-space:nowrap}
+#campus nav button{min-height:45px;background:#060807db}
+#campus nav button[aria-current=true]{border-color:#d7c9a8;color:#ffedbe}
+body[data-phase=map] #campus p{display:block;position:absolute;bottom:calc(5% + 53px);left:5%;width:90%;margin:0;text-align:center;text-shadow:0 2px 5px black;font-size:15px;pointer-events:none}
+@media(max-aspect-ratio:1/1){
+ #campus .passage{inset:9% auto auto 0;height:76%;width:213%;mask-image:linear-gradient(transparent,#000 12% 87%,transparent)}
+ #campus .passage[data-look="1"]{transform:translateX(-53.05%)}
+ body[data-phase=map] #campus .turn{display:block;position:absolute;top:50%;right:4%;padding:13px 10px}
+ body[data-phase=map] #campus:has([data-look="1"]) .turn{left:4%;right:auto}
+ #campus nav button{font-size:13px;padding:8px 2.3vw}
+ #campus .location{font-size:14px}
+ #campus .portal strong{font-size:15px;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){#campus .passage,.portal .leaf{transition:none}}

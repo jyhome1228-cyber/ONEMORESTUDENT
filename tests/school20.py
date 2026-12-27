@@ -33,6 +33,7 @@ with sync_playwright() as p:
    continue
   if kind=='map':
    room=t.locator('#campus [data-room]:enabled').first
+   if m and room.get_attribute('data-room') and int(room.get_attribute('data-room'))%2!=int(t.locator('.passage').get_attribute('data-look')):press('.turn')
    print('room',room.get_attribute('data-room'),flush=True)
    (room.tap if m else room.click)()
    continue
@@ -42,6 +43,8 @@ with sync_playwright() as p:
   else:
    if kind=='rush' and '복도 · 뒤' in t.inner_text('#place'):print('transformed',flush=True)
    if kind=='rush' and '다시' in t.inner_text('#msg'):print('ambush',flush=True)
+   if kind in ['rush','found'] and t.is_visible('#campus'):
+    assert t.is_visible('.portal.opened') and not t.is_visible('#stalls')
    press()
   if kind=='found':
    count+=1
