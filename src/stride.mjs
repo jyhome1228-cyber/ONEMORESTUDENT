@@ -63,8 +63,8 @@ export function approach(id,x,dir,w,h,reduced,room){
   const size=reduced?[.21,.42,.83][p<reveal?0:p<reach?1:2]:depth
   const d=full*size
   const lateral=reduced?0:(x*(1-p)+dir*swerve*Math.sin(p*Math.PI)*Math.sin(p*4.3))*.71
-  const aisle=room===0?.18*(1-p*p):0
-  const dx=w*(aisle+lateral*(room===0?.22:.71))+(reduced?0:d*.032*plant*(1-p))
+  const aisle=x*(1-p*p)*.62
+  const dx=w*(aisle+lateral*.35)+(reduced?0:d*.032*plant*(1-p))
   const ground=(crawl?.56:.455)*h
   const dy=ceiling?Math.min(.04*h,(d-h)/2):ground-h/2+d*(crawl?.045:.13)
   const wave=Math.sin(Math.PI*p)

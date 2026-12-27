@@ -205,3 +205,16 @@ export function foot(id,p,side){
  if([6,13,19].includes(id))hit('sine',1370/weight,870,.14,volume*.14,.032,side)
  if([1,9,11].includes(id))hit('noise',3400,720,.16,volume*.54,.044,side)
 }
+
+export function collision(id,pan,near){
+ const mass=1+(id%5)*.065
+ hit('triangle',188/mass,39,.44,.69+.13*near,0,pan)
+ hit('noise',2360,175,.29,.8,.008,pan)
+ hit('sine',97/mass,54,.61,.47,.022,0)
+ // Metal latch rattles after the door flexes.
+ for(const t of [.066,.119+id%4*.013])hit('noise',3600,790,.12,.31,t,-pan)
+}
+export function lastBreath(id,pan){
+ hit('noise',430+id*24,2200,.19,.27,0,pan,.08)
+ hit('triangle',102,56,.17,.18,.022,pan)
+}
