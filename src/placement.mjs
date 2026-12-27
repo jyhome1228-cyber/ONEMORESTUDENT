@@ -18,13 +18,13 @@ export const stallDoors=[[.200,.247,.181,.565],[.413,.247,.183,.565],[.627,.247,
 export function roomTrack(room){
  if(isStall(room))return {far:.5,front:.5,farY:.80,nearY:.91,spread:.08}
  const p=plate(room)
- const [far,front,farY,nearY,spread]=room==='B1/기계실'?[.51,.50,.79,.91,.074]:p?paths[p.slice(0,2).join(':')]??[.5,.5,.83,.92,.065]:[.72,.67,.82,.93,.052]
+ const [far,front,farY,nearY,spread]=room==='B1/기계실'?[.51,.50,.79,.91,.074]:p?paths[p.slice(0,2).join(':')]??[.5,.5,.83,.92,.065]:[.71,.69,.82,.93,.052]
  return {far:p?.[2]?1-far:far,front:p?.[2]?1-front:front,farY,nearY,spread}
 }
 export function roomSlots(room,count){
  if(isStall(room))return stallDoors.map(([x,y,w,h])=>[x+w/2,y+h+.041,.43])
  const {far,front,farY,nearY,spread}=roomTrack(room)
- const gap=Math.max(spread,count===3?.108:.077)
+ const gap=room.startsWith("2F/")&&!plate(room)?(count===3?.09:.07):Math.max(spread,count===3?.108:.077)
  const left=[front-gap,nearY,.53],right=[front+gap,nearY-.008,.51]
  return count===3?[[far,farY,.42],left,right]:count===1?[[front,nearY,.56]]:[left,right]
 }

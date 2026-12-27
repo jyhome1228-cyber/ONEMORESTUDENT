@@ -1,4 +1,4 @@
-import {charge,chooseCharge} from './charge.mjs'
+import {charge,chooseCharge} from './charge.mjs?v=25b'
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
 import {resetAim,shining} from './torch.mjs'
@@ -6,7 +6,7 @@ import {inspect} from './discovery.mjs?v=20261227-phase24'
 import {campus} from './campus.mjs?v=20261227-phase24'
 let navigation,appearances
 import {roomDetail} from './detail.mjs'
-import {installNightmares,installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=24hd'
+import {installNightmares,installOmens,castSheets,pairedAtlases,figure,contact,stride} from './cast.mjs?v=25b'
 let cast,flash,flashAt,watchExposure=0,watchFade=0,ghostDeck=[],faceDeck=[]
 function pick(deck,size){
  if(!deck.length)deck.push(...Array.from({length:size},(_,i)=>i))
@@ -21,9 +21,9 @@ let room='2F/201',list=[]
 import {fx,setEnabled,plead,hush} from './sound.mjs?v=20261227-phase24'
 import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
-import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=24hd'
+import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
 import {frames} from './frames.mjs'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=20261227-phase25'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=25b'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -82,7 +82,7 @@ function resize(){
  dirty=true
  idlePainted=false
  w=main.clientWidth;h=main.clientHeight
- const d=Math.min(1.5,devicePixelRatio)
+ const d=Math.min(2,devicePixelRatio,Math.max(1,Math.sqrt(3400000/(w*h))))
  canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)
  ;({x0,y0,bw,bh}=projectRoom(room,w,h,isStall(room)&&bathroom?.naturalWidth?bathroom.naturalWidth/bathroom.naturalHeight:1672/941))
 }
@@ -305,7 +305,7 @@ function releaseDoor(source){
 function drawGrapple(dt){
  const s=stepStruggle(struggle,dt),gap=doorGap(s,calm.matches)
  door.style.setProperty('--gap',gap.toFixed(4))
- const d=Math.min(1.5,devicePixelRatio)
+ const d=Math.min(2,devicePixelRatio,Math.max(1,Math.sqrt(3400000/(w*h))))
  if(gf.width!==Math.round(w*d)||gf.height!==Math.round(h*d)){
   gf.width=Math.round(w*d);gf.height=Math.round(h*d);gfCtx.setTransform(d,0,0,d,0,0)
  }
@@ -376,7 +376,7 @@ function paintStall(i,progress){
 }
 function anchor(slot){return {x:x0+bw*slot[0],y:y0+bh*slot[1],H:bh*slot[2]}}
 function frame(now){
- if(now-last<30&&now>=last){requestAnimationFrame(frame);return}
+ if(now-last<(['rush','grapple','freeze'].includes(mode)?15:30)&&now>=last){requestAnimationFrame(frame);return}
  const dt=Math.max(0,Math.min(100,now-last));last=now
  if(document.hidden)hush()
  if(document.hidden||['title','intro','map','end'].includes(mode)){requestAnimationFrame(frame);return}
@@ -522,6 +522,8 @@ function frame(now){
    if(r.event==='reveal'){
     hush()
     ghost=actor.look;actor.revealed=true
+    actor.changeAt=now
+    actor.lastStride=approachCadence(actor.clock,actor.panic)
     p=r.active.progress;actor.turn=p=approachDepth(p)
     if(!practice){
      msg.textContent='모방자! 문 닫기를 길게 누르세요'
@@ -561,7 +563,7 @@ function frame(now){
    const q=fast?Math.min(1,time/actor.duration):0
    const {depth,dx}=motion(actor,q)
    const pace=fast?charge(actor.style,q):Math.max(0,depth)
-   const n=fast?4*pace+6*pace*pace:mode==='freeze'?0:approachCadence(actor.clock??0,actor.panic)
+   const n=fast?(actor.lastStride??0)+3.6*pace+2.6*pace*pace:mode==='freeze'?actor.lastStride??0:approachCadence(actor.clock??0,actor.panic)
    if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
    if(mode==='walk')p=approachDepth(p)
    // As the feet leave the viewport the head stays inside it.
@@ -570,7 +572,9 @@ function frame(now){
    const H=bh*ph+reach*(crawl?.7:1.54)
    const arc=actor.style==='hook'?actor.side*.14*Math.sin(Math.PI*q)**2:0
    const lateral=fast&&!calm.matches?Math.min(w,bw)*(arc+Math.max(-.035,Math.min(.035,dx))*Math.sin(Math.PI*q)):0
-   const x=x0+bw*px+lateral+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.012:.006)*Math.min(1,n)
+   const shift=fast?Math.min(1,pace*pace*1.25):0
+   const center=x0+bw*px
+   const x=center+(w/2-center)*shift+lateral+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.012:.006)*Math.min(1,n)
    const y=y0+bh*py+reach*(crawl?.1:1.79)
    if(actor.tail&&!fast&&p>.68){
     const lean=Math.min(1,(p-.68)/.32)
@@ -578,21 +582,32 @@ function frame(now){
    }
    if(fast&&!calm.matches){
     ctx.save()
-    const kick=q*q*Math.min(w,h)*.012
-    ctx.translate(Math.sin(time*.072)*kick,Math.cos(time*.05)*kick)
+    const kick=q*q*Math.min(w,h)*.006
+    ctx.translate(Math.sin(time*.038)*kick,Math.cos(time*.031)*kick)
    }
    
-   if(crawl&&cast[1][ghost].paired){
-    // A dedicated crawling sprite, not a sideways standing student.
-    crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*.46))
-   }else if(crawl){
-    crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*.46))
-   }
-   else if(!fast){
-    const light=Math.min(.93,.36+p*1.12)
-    stride(ctx,cast[actor.revealed?1:0][actor.look],x,y,H,light,n,actor.panic)
+   const change=actor.changeAt&&!calm.matches?Math.min(1,(now-actor.changeAt)/190):1
+   const light=Math.min(.93,.36+p*1.12)
+   const monster=actor.special??cast[1][ghost]
+   if(change<1){
+    // The mask appears first while the feet keep their last planted position.
+    const split=y-H+H*change**.72
+    ctx.save();ctx.beginPath();ctx.rect(0,split,w,h);ctx.clip()
+    stride(ctx,cast[0][actor.look],x,y,H,light*(1-change*.8),n,actor.panic)
+    ctx.restore()
+    ctx.save();ctx.beginPath();ctx.rect(0,0,w,split);ctx.clip()
+    stride(ctx,monster,x,y,H,.86,n,false)
+    ctx.restore()
+   }else if(crawl&&q<.72){
+    const rise=Math.max(0,(q-.5)/.22)
+    crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*(.46+.33*rise)))
+   }else if(!fast){
+    stride(ctx,actor.revealed?monster:cast[0][actor.look],x,y,H,light,n,actor.panic)
    }else{
-    stride(ctx,actor.special??cast[1][ghost],x,y,H,.56+.44*Math.min(1,q*3),n,true,true)
+    const lean=calm.matches?0:Math.sin(Math.PI*q)*actor.side*(actor.style==='hook'?.085:.028)
+    ctx.save();ctx.translate(x,y);ctx.rotate(lean)
+    stride(ctx,monster,0,0,H,.64+.36*Math.min(1,q*3),n,true,true)
+    ctx.restore()
    }
    if(fast&&!calm.matches)ctx.restore()
    

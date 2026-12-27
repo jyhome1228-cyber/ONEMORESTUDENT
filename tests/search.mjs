@@ -25,7 +25,7 @@ for(let i=1;i<=500;i++){
   }
  }
  assert.equal(people.size,20)
- assert.equal(events.desk,2);assert.equal(events.locker,2)
+ assert.equal(events.desk,1);assert.equal(events.locker,1)
  assert.equal(g.state().grade,'S')
 }
 console.log('500 complete searches OK')

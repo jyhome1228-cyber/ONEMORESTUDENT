@@ -1,8 +1,8 @@
 // Keep the real input deadline independent of the creature's apparent speed.
 export function charge(style,q){
  switch(style){
-  case 'lunge':return 1-(1-q)**3
-  case 'hesitate':return q<.26?q*1.5:q<.49?.39:.39+.61*((q-.49)/.51)**1.55
+  case 'lunge':return .68*(1-(1-q)**2)+.32*q**4
+  case 'hesitate':return q<.26?.39*(1-(1-q/.26)**2):q<.49?.39:.39+.61*((q-.49)/.51)**1.75
   case 'hook':return .35*q+.65*q*q
   default:return q
  }

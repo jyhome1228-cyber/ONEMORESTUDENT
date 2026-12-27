@@ -13,7 +13,7 @@
 #plan span{left:26%;top:66%}#plan b{left:52%;top:93%}
 #leave{position:absolute;bottom:5%;left:50%;transform:translateX(-50%)}
 #board:not([data-view=plan]) :is(#plan,#leave),#board:not([data-view=hall]) :is(#rooms,#hallNav),#board:not([data-view=travel]) #travel{display:none}
-#board[data-view=hall]:before,#travel{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#020605c9,transparent 34%,transparent 60%,#020605ed),url(../assets/backgrounds/hall.webp) center/100% 100%}
+#board[data-view=hall]:before,#travel{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#020605c9,transparent 34%,transparent 60%,#020605ed),url(../assets/backgrounds/hall.webp) center/cover}
 #travel.up{background-image:url(../assets/backgrounds/up.webp)}
 #travel.down{background-image:url(../assets/backgrounds/down.webp)}
 #travel{background-size:cover}

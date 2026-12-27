@@ -19,3 +19,20 @@ for(let i=0;i<20;i++){
 }
 const clamped=createStruggle(0);stepStruggle(clamped,5000);assert.equal(clamped.elapsed,100)
 console.log('PASS: 20 profiles, five invasion patterns, hold, release, retry, timeout, frame cap')
+for(let id=0;id<20;id++){
+ const s=createStruggle(id)
+ for(let i=0;i<9;i++)stepStruggle(s,50)
+ const atImpact=doorGap(s)
+ assert(atImpact>doorGap(s,true))
+ setHeld(s,false)
+ assert.equal(doorGap(s),atImpact)
+ stepStruggle(s,80)
+ const opening=doorGap(s)
+ setHeld(s,true)
+ assert.equal(doorGap(s),opening)
+ for(let i=0;i<40;i++){
+  stepStruggle(s,50)
+  assert(doorGap(s)>=.035&&doorGap(s)<=1)
+ }
+ assert.equal(s.result,'blocked')
+}

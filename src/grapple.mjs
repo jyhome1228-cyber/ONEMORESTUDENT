@@ -9,23 +9,30 @@ export function intrusionProfile(identity){
   limit:3600+group*110,cadence:420+i*13,tilt:(group-1.5)*.045}
 }
 export function createStruggle(identity){
- return {profile:intrusionProfile(identity),elapsed:0,progress:0,held:true,result:null,nextCue:340,cue:0}
+ return {profile:intrusionProfile(identity),elapsed:0,pressure:1,progress:0,held:true,result:null,nextCue:340,cue:0}
 }
 export function setHeld(state,held){if(!state.result)state.held=held}
 export function stepStruggle(state,dt){
  if(state.result)return state
  dt=clamp(Number.isFinite(dt)?dt:0,0,100)
  state.elapsed+=dt
+ // Let the panels carry momentum when a finger slips or catches again.
+ state.pressure+=((state.held?1:0)-state.pressure)*(1-Math.exp(-dt/62))
  state.progress=clamp(state.progress+(state.held?dt/state.profile.hold:-dt/850))
  if(state.progress>=1)state.result='blocked'
  else if(state.elapsed>=state.profile.limit)state.result='caught'
  if(state.elapsed>=state.nextCue){state.cue++;state.nextCue+=state.profile.cadence}
  return state
 }
+function shove(s){
+ const age=s.elapsed-(s.nextCue-s.profile.cadence)
+ return s.cue&&age>=0&&age<215?Math.sin(Math.PI*age/215)**2:0
+}
 export function doorGap(s,reduced=false){
- const entry=clamp(s.elapsed/520),base=s.held?.76-.72*s.progress:.86-.30*s.progress
- const wave=reduced?0:Math.sin(s.elapsed*.023)*(s.profile.kind==='impact'?.06:.025)
- return clamp(1-entry+entry*(base+wave),.035,1)
+ const entry=1-(1-clamp(s.elapsed/415))**2
+ const base=.86-.30*s.progress-s.pressure*(.10+.42*s.progress)
+ const recoil=reduced?0:shove(s)*(s.profile.kind==='impact'?.095:.052)*(1-s.progress**4)
+ return clamp(1-entry+entry*(base+recoil),.035,1)
 }
 // The center-parted mimic has dedicated close-range, connected-body artwork.
 // All other identities use their original continuous full-body silhouette.
@@ -43,23 +50,26 @@ export async function loadIntrusionArt(){
 }
 export function intrusionBody(cast,id,art,special){
  if(special?.frame)return {frame:special.frame,close:false}
- return id===12&&art?{frame:art,close:true}:{frame:cast[1][id]?.frame,close:false}
+ return id===12&&art?{frame:art,close:true}:{frame:cast[1][id]?.frame,head:cast[1][id]?.head,close:false}
 }
 export function intrusionPose(body,s,w,h,gap,reduced=false){
  const p=s.profile,t=s.elapsed,entry=clamp(t/240),strain=1-s.progress
- const kick=reduced?0:Math.sin(t*.021)*Math.exp(-((t%p.cadence)/p.cadence)*4)
- const wave=reduced?0:Math.sin(t*.009)
+ const kick=reduced?0:shove(s)
+ const wave=reduced?0:Math.sin(t*.006+p.id)
  const lunge=(p.kind==='impact'?1.16:p.kind==='double'?1.07:1)
  const peek=p.kind==='peek'?p.side*gap*w*.12:0
  // The same body moves with its head and hands. It remains aligned to the gap.
- const cx=w/2+peek+wave*Math.min(w,h)*.014
- const scale=(.83+.17*entry+.10*strain+.055*kick)*lunge
+ const retreat=p.kind==='ambush'&&!reduced?clamp(Math.min((t-320)/140,(680-t)/135)):0
+ const focus=w/2+peek+wave*Math.min(w,h)*.014
+ const scale=(.83+.17*entry+.10*strain+.115*kick)*lunge
  const aspect=body.frame.width/body.frame.height
  const portrait=h>w*1.2
- const H=body.close?(portrait?Math.min(h*.89,w*.94):Math.max(h*.89,w*.59))*scale:Math.max(h*1.62,w*.81/aspect*.60)*scale
+ const initial=body.close?(portrait?Math.min(h*.89,w*.94):Math.max(h*.89,w*.59))*scale:Math.max(h*1.62,w*.81/aspect*.60)*scale
+ const H=(body.head?Math.min(h*2.1,w*2.95)*scale:initial)*(1-.18*retreat)
  const W=H*aspect
- const top=body.close?(portrait?h*.22:h*.045):h*.055
- return {x:cx-W/2,y:top+h*(.04*(1-entry)-.018*kick),w:W,h:H,cx,entry,opacity:(p.kind==='ambush'&&t>430&&t<610)?.26:1,tilt:reduced?0:p.tilt*.55+wave*.013}
+ const cx=focus+(body.head?(.5-body.head[0]/body.frame.width)*W:0)
+ const top=body.close?(portrait?h*.22:h*.045):body.head?Math.max(h*.025,h*.30-H*body.head[1]/body.frame.height):h*.055
+ return {x:cx-W/2,y:top+h*(.04*(1-entry)-.018*kick),w:W,h:H,cx,entry,opacity:1-.76*retreat,tilt:reduced?0:p.tilt*.55+wave*.013}
 }
 export function drawIntrusion(ctx,body,s,w,h,gap,reduced=false,roomPlate=null){
  ctx.clearRect(0,0,w,h)

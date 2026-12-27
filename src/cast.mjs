@@ -114,7 +114,7 @@ export function installNightmares(cast,sheets){
   if(!img?.naturalWidth)return
   nightmareCells[k].forEach((rect,i)=>{
    const id=k*5+i,[x,y,size]=heads[k][i]
-   cast[1][id]={...frameFrom(img,rect),paired:true}
+   cast[1][id]={...frameFrom(img,rect),paired:true,head:[x+size/2-rect[0],y+size/2-rect[1],size]}
    cast[2][id]=frameFrom(img,[x,y,size,size])
   })
  })
