@@ -177,6 +177,8 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
  #sheet.opening17 #goal{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){#sheet.opening17 #resume::before,#sheet.opening17 #resume::after{transition:none}}
+#veil.inside~#dot{visibility:hidden}
+@media(min-height:550px){.touch #veil.inside~#actions{top:auto;bottom:25%}}
 </style>
 <dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span>23:47</span></div>
 <div class=filegrid><section class=brief><div id=chapter></div><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
@@ -2380,7 +2382,7 @@ function use(lock=false){
  if(!o)return
  if(refuge){
   if(lock)return
-  echoes8.cancel();yaw=refuge.yaw;pitch=refuge.pitch;refuge=null
+  hide9.reset();echoes8.cancel();yaw=refuge.yaw;pitch=refuge.pitch;refuge=null
   hit(410,.1,.25);return
  }
  if(o.switchId!=null){if(!lock)lightControl();return}
@@ -2415,7 +2417,7 @@ function use(lock=false){
 
  refuge={...o,yaw,pitch}
  if(o.locker)echoes8.enter();else echoes8.cancel()
- yaw=o.locker?0:yaw+Math.PI;pitch=-.025
+ yaw=0;pitch=o.locker?-.016:-.18
  note.textContent="";mark(torch,false);mark(run,false);hit(o.locker?610:320,.13,.26)
 }
 for(const b of [action,latch])b.onpointerdown=e=>{e.preventDefault();use(b===latch)}
@@ -3861,7 +3863,7 @@ const echoes8=(()=>{
    return
   }
  }
- return {enter,tick,cancel,get busy(){return !!(pending||drag||lock||elapsed<quietUntil)},get visit(){return lock}}
+ return {enter,tick,cancel,position:place,intensity:()=>noise,get busy(){return !!(pending||drag||lock||elapsed<quietUntil)},get visit(){return lock}}
 })()
 const haunt7=(()=>{
  const pane=paneMat.uniforms,echo=pane.echo7.value
@@ -3993,6 +3995,216 @@ const haunt7=(()=>{
   }
  }
 })()
+// One reusable visitor, placed in world space behind the louvers or in the aisle.
+const hide9=(()=>{
+ const group=new T.Group(),head=new T.Group()
+ group.visible=false;group.name='Aisle visitor';scene.add(group);group.add(head)
+ const smooth=T.MathUtils.smoothstep,random=(a,b)=>a+Math.random()*(b-a)
+ const map=apparition15
+ const tile={value:new T.Vector2()},socket={value:new T.Vector2()},gaze={value:new T.Vector2()},light={value:0}
+ const skin=new T.ShaderMaterial({
+  uniforms:{atlas:map,tile,socket,gaze,light},
+  vertexShader:`varying vec3 site;void main(){site=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D atlas;uniform vec2 tile,socket,gaze;uniform float light;varying vec3 site;
+  void main(){
+   vec2 uv=vec2(.5+site.x*.54,socket.y+(.12-site.y)*(site.y>.12?socket.y/.84:(.745-socket.y)/.58));
+   vec2 delta=uv-socket;
+   float eye=1.-smoothstep(.48,1.,length(delta/vec2(.092,.049)));
+   vec2 gazeUV=uv-vec2(gaze.x,0.)*eye;
+   vec3 raw=texture2D(atlas,(tile+vec2(0.,1.)+clamp(gazeUV,.015,.985)*vec2(1.,-1.))*.5).rgb;
+   vec3 color=mix(raw,vec3(dot(raw,vec3(.26,.64,.1))),.42)*vec3(.67,.78,.81);
+   color*=smoothstep(.21,.69,site.z)*(1.-smoothstep(.65,.91,abs(site.x)));
+   color+=vec3(.8,.87,.86)*(1.-smoothstep(.003,.012,length(delta-vec2(gaze.x-.011,-.008))));
+   color*=1.-eye*gaze.y;
+   gl_FragColor=vec4((color+.002)*light,1.);
+   #include <colorspace_fragment>
+  }`
+ })
+ const skull=new T.SphereGeometry(1,44,36),p=skull.attributes.position
+ for(let i=0;i<p.count;i++){
+  const a=p.getX(i),b=p.getY(i),c=p.getZ(i)
+  const ridge=Math.exp(-52*a*a-12*(b+.12)**2),hollow=Math.exp(-36*(Math.abs(a)-.37)**2-88*(b-.12)**2)
+  p.setXYZ(i,a*(1+Math.min(b,0)*.22),b,c+Math.max(c,0)*(.17*ridge-.105*hollow))
+ }
+ const face=new T.Mesh(skull,skin);face.scale.set(.105,.147,.109);head.add(face)
+ const sphere=new T.SphereGeometry(1,12,9),dark=new T.MeshBasicMaterial({color:0x08090c})
+ function part(parent,mat,a,b,c,w,h,d){
+  const m=new T.Mesh(sphere,mat);m.position.set(a,b,c);m.scale.set(w,h,d);parent.add(m);return m
+ }
+ part(head,dark,0,.041,-.052,.129,.149,.113)
+ const hair=[]
+ for(let i=0;i<16;i++){
+  const s=i%2?1:-1,n=Math.floor(i/2)
+  const h=part(head,dark,s*(.085+.005*n),-.046-.009*n,.068-.016*n,.009+n*.002,.18+.011*(n%4),.014)
+  hair.push(h)
+ }
+ // Batch bloodless skin, toe joints, hem and lower limbs in one call.
+ // Taper the ankle and instep independently from the calf and heel.
+ function pigment(instanced){
+  const mat=new T.MeshBasicMaterial({color:instanced?0xffffff:0x75635f})
+  mat.customProgramCacheKey=()=>instanced?'joints9':'limbs9'
+  mat.onBeforeCompile=s=>{
+   const varying='varying vec3 n9,p9;\n'
+   s.vertexShader=varying+s.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    vec3 v9=position;
+    vec3 normal9=normal;
+    #ifdef USE_INSTANCING
+     normal9=mat3(instanceMatrix)*(normal/max(vec3(.0000001),vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));
+     v9=(instanceMatrix*vec4(v9,1.)).xyz;
+    #endif
+    n9=normalize(normalMatrix*normal9);
+    p9=(modelMatrix*vec4(v9,1.)).xyz;`)
+   s.fragmentShader=varying+s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 norm9=normalize(n9);
+    float rim9=pow(1.-abs(norm9.z),3.);
+    float pores9=fract(sin(dot(floor(p9*640.),vec3(71.27,22.14,5.17)))*917.2);
+    float spot9=sin(p9.y*91.+sin(p9.x*38.))*sin(56.*p9.z+3.*sin(100.*p9.x));
+    float hue9=.85+.095*spot9+.12*pores9;
+    float key9=max(0.,dot(norm9,normalize(vec3(-.7,.65,.36))));
+    outgoingLight*=vec3(.78,.87,.99)*(.088+.57*key9+.24*rim9)*hue9;
+    outgoingLight*=.27+.73*smoothstep(.0,.046,p9.y);
+    outgoingLight*=1.-.82*smoothstep(.22,.49,p9.y);
+    #include <opaque_fragment>`)
+  }
+  return mat
+ }
+ const flesh=pigment(false)
+ function contour(rows,horizontal){
+  const points=[],faces=[],n=20
+  rows.forEach(([y,w,d,drift],i)=>{
+   for(let j=0;j<n;j++){
+    const u=j*Math.PI*2/n,a=w*Math.cos(u),b=d*Math.sin(u)
+    if(horizontal)points.push(a,drift+b,y)
+    else points.push(a,y,b+drift)
+    const k=i*n+j,m=i*n+(j+1)%n
+    if(i)faces.push(k-n,k,m,m,m-n,k-n)
+   }
+  })
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setIndex(faces);geo.computeVertexNormals()
+  return geo
+ }
+ const shin=contour([[0,.021,.023,0],[.09,.032,.035,0],[.21,.028,.031,-.003],[.39,.033,.037,-.006],[.62,.046,.049,-.008],[.75,.048,.052,-.005],[.93,.041,.041,0],[1,.038,.04,0]],false)
+ const instep=contour([[.155,.025,.011,.024],[.143,.048,.021,.029],[.124,.051,.024,.031],[.095,.045,.029,.038],[.055,.039,.038,.052],[.024,.037,.051,.057],[0,.037,.048,.054],[-.029,.034,.035,.041],[-.046,.022,.02,.039],[-.051,.001,.002,.04]],true)
+ const limbs=[shin,instep,shin,instep].map(geo=>{const m=new T.Mesh(geo,flesh);group.add(m);return m})
+ const body=new T.InstancedMesh(sphere,pigment(true),50)
+
+ body.frustumCulled=false;body.name='Barefoot gait';group.add(body)
+ const bone=new T.Object3D(),ink=new T.Color()
+ let count=0
+ function oval(a,b,c,w,h,d,color,angle=0,tilt=0){
+  bone.position.set(a,b,c);bone.scale.set(w,h,d);bone.rotation.set(tilt,angle,0);bone.updateMatrix()
+  body.setMatrixAt(count,bone.matrix);body.setColorAt(count++,ink.setHex(color))
+ }
+ const up=new T.Vector3(0,1,0),axis=new T.Vector3()
+ function link(a,b,w,color){
+  axis.subVectors(b,a)
+  bone.position.lerpVectors(a,b,.5);bone.scale.set(w,axis.length()*.56,w*.88)
+  bone.quaternion.setFromUnitVectors(up,axis.normalize());bone.updateMatrix()
+  body.setMatrixAt(count,bone.matrix);body.setColorAt(count++,ink.setHex(color))
+ }
+ const ankle=new T.Vector3(),knee=new T.Vector3(),hip=new T.Vector3(),neck=new T.Vector3()
+ function leg(s,cx,cz,angle,lift,bend){
+  const sn=Math.sin(angle),cs=Math.cos(angle)
+  function pad(u,v,y,w,d,h,color){
+   oval(cx+cs*u+sn*v,y+lift,cz+cs*v-sn*u,w,h,d,color,angle)
+  }
+  const lower=limbs[s<0?0:2],foot=limbs[s<0?1:3]
+  foot.position.set(cx,lift,cz);foot.rotation.y=angle
+  for(let i=0;i<5;i++){
+   const u=s*(-.036+.019*i),v=.161-.00145*i*i
+   pad(u,v,.02,.012-.0009*i,.028-.002*i,.016-.001*i,0x76605a)
+   pad(u,v+.011,.034-.001*i,.007-.0006*i,.009,.0025,0x423938)
+  }
+  pad(0,.06,.004,.066,.165,.004,0x080809)
+  ankle.set(cx,lift+.063,cz);knee.set(cx+sn*.065+Math.sign(cx)*.041*bend,.45+lift*.45-bend*.18,cz+.065*bend+cs*.049)
+  hip.set(cx-s*.034,.85-.38*bend,cz-.095*bend)
+  lower.position.copy(ankle);axis.subVectors(knee,ankle)
+  lower.scale.y=axis.length();lower.quaternion.setFromUnitVectors(up,axis.normalize())
+  link(knee,hip,.089,0x101218)
+  oval(knee.x,knee.y,knee.z,.064,.066,.062,0x27242a)
+ }
+ let run=null,rest=0,previous=false
+ function begin(spot){
+  group.position.set(spot.x,0,spot.z)
+  const i=level-1,eye=[.301,.313,.293,.32][i],ey=[.255,.144,.246,.244][i]
+  tile.value.set(i%2,1-Math.floor(i/2));socket.value.set(eye,ey)
+  const alarm=echoes8.intensity(),locker=!!spot.locker
+  const stare=Math.random()<Math.min(.94,(previous?.39:.71)+alarm*.21)
+  const from=Math.random()<.5?-1:1
+  run={spot,locker,stare,from,delay:random(.43,1.61),hold:random(.72,1.84),pause:random(.24,1.16),pace:random(.36,.53),start:elapsed,beat:-1}
+  if(!locker){previous=stare;rest=elapsed+random(6,10)}
+ }
+ function reset(){run=null;group.visible=false}
+ function tick(){
+  if(!refuge||won||breach){reset();return}
+  if(!run||run.spot!==refuge){
+   reset()
+   if(!refuge.locker&&elapsed<rest)return
+   begin(refuge)
+  }
+  const r=run
+  if(r.done)return
+  let t=elapsed-r.start-r.delay
+  let bend=0
+  if(r.locker){
+   const v=echoes8.visit
+   if(!v||v.away){group.visible=false;r.done=true;return}
+   if(!v.stop||!r.stare)return
+   t=elapsed-v.stop-r.delay*.48
+   if(t<0)return
+   const inView=smooth(t,0,calm?.43:.19)*(1-smooth(t,r.hold,r.hold+.24))
+   if(t>r.hold+.24){r.done=true;group.visible=false;return}
+   if(r.beat<0){r.beat=0;hit(590,.042,.41)}
+   head.position.set(.039+r.from*(1-inView)*.146,1.391+.003*Math.sin(t*4),-.551-(1-inView)*.13)
+   head.rotation.set(0,-.037,r.from*.022)
+   light.value=inView*.69;body.visible=false;for(const m of limbs)m.visible=false;head.visible=true;group.visible=true
+  }else{
+   if(t<0)return
+   const at=r.pace*3,drop=at+r.pause,down=calm?.54:.26
+   const end=drop+down+r.hold
+   const stop=r.stare?end+.36-at:0
+   const gait=(t-Math.min(stop,Math.max(0,t-at)))/r.pace
+   if(gait>6.1){group.visible=false;r.done=true;return}
+   bend=r.stare?smooth(t,drop,drop+down)*(1-smooth(t,end,end+.36)):0
+   const fade=smooth(gait,0,.72)*(1-smooth(gait,5.35,6.1))
+   group.visible=true;body.visible=true;for(const m of limbs)m.visible=true;head.visible=bend>.15
+   const row=refuge.z-refuge.start
+   const depth=row>1.65||(row<0&&row> -2.6)?-.42:-.59
+   count=0
+   for(const s of [-1,1]){
+    const cycle=Math.floor((gait+(s>0?1:0))/2)*2-(s>0?1:0)
+    const travel=smooth(gait-cycle,1,2)
+    const step=cycle+2*travel
+    const lift=.075*Math.sin(travel*Math.PI)
+    const turn=bend*.86
+    const cx=r.from*(2.5-step)*(.374-.09*bend)
+    leg(s,cx,depth+s*.054*(1-bend),-r.from*1.57*(1-turn),lift,bend)
+   }
+   const center=r.from*(3-gait)*.405
+   oval(center,.91-.43*bend,depth-.08*bend,.196,.24,.145,0x0c0d12)
+   neck.set(center,.91-.43*bend,depth-.08*bend);hip.set(center,1.39-.92*bend,depth+.11*bend)
+   link(neck,hip,.19,0x101117)
+   body.count=count;body.instanceMatrix.needsUpdate=true;body.instanceColor.needsUpdate=true
+   if(r.beat!==Math.floor(gait)){
+    r.beat=Math.floor(gait)
+    const bus=echoes8.position(refuge.x+center,refuge.z+depth,.075,.67)
+    if(bus){hit(137,.118,.13,0,0,true,bus);hit(658,.096,.16,.038,0,false,bus)}
+   }
+   if(bend>.28&&!r.breathed){
+    r.breathed=true;hit(540,.095,.52);hit(188,.069,.31,.058,0,true)
+   }
+   const reach=depth>-.5?.025:calm?.065:.133
+   head.position.set(center+.028*r.from*Math.sin(t*3),1.45-1.155*bend+.005*Math.sin(t*6),depth+reach*bend)
+   head.rotation.set(-.23*(1-bend),-.09*r.from,r.from*(.28+.16*Math.sin(t*3.1)))
+   light.value=fade*bend*.72
+  }
+  gaze.value.set(.018*Math.sin(t*4.1)+.009*Math.sin(t*11),Math.exp(-(((t-.49)/.045)**2)))
+  for(let i=0;i<hair.length;i++)hair[i].rotation.z=-head.rotation.z*.68+.045*Math.sin(i+t*5.7)
+ }
+ return {tick,reset}
+})()
 let last=performance.now()
 showSheet()
 const held=k=>+!!keys[k]
@@ -4039,7 +4251,7 @@ function frame(now){
  current().capture16()
  cam.getWorldDirection(forward.value)
  cue17.track()
- updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz)
+ updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick()
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
