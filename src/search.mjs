@@ -1,4 +1,4 @@
-import {mix,audio,knock,scare} from './noise.mjs?v=3'
+import {mix,audio,knock,scare} from './noise.mjs?v=4'
 const $=id=>document.getElementById(id)
 const rooms=[
  ['교실','main-2f-classroom',['출석부',17,66],['책상 아래',49,69],['창가',89,46]],
@@ -78,8 +78,25 @@ async function show(i,x){
    if(!reduced){
     const entry=i===2?-size*.24:i===0?size*.16:i===4?0:size*.09
     const from=pose(j===0?dx*(i===4?1.36:1.05):start*(j===1?1:.66),j===0?entry:0,j===0?.29:offset[j-1])
-    const frames=j===2?[from,pose(dx,dy,1.04),end]:[from,end]
-    g.animate({transform:frames},{duration:j===2?155:duration[j]*.82,easing:j===2?'cubic-bezier(.16,.6,.3,1)':'ease-out'})
+    const rush=[152,118,194,105,178][i]
+    const peak=[.68,.57,.74,.6,.69][i]
+    const bend=[.02,-.05,0,.03,.14][i]*w*Math.sign(side)
+    if(j===2){
+     const frames=[
+      {transform:from,offset:0,easing:'cubic-bezier(.52,.04,.79,.42)'},
+      {transform:pose(dx+bend,dy*.42,.76),offset:peak*.55,easing:'ease-in'},
+      {transform:pose(dx,dy,1.035),offset:peak,easing:'ease-out'},
+      {transform:end,offset:1}]
+     const anim=g.animate(frames,{duration:rush})
+     scare(i,3,side*.52,pitch)
+     const startTime=performance.now()
+     // Follow animation progress even when the device drops frames.
+     while((anim.currentTime||0)<rush*peak-16 && performance.now()-startTime<rush+60)
+      await new Promise(requestAnimationFrame)
+    }else{
+    const frames=[from,end]
+    g.animate({transform:frames},{duration:duration[j]*.82,easing:'ease-out'})
+    }
    }
    scare(i,j,side*(j===2?.1:.65),pitch)
    await wait(duration[j])
@@ -98,9 +115,10 @@ async function inspect(label,px){
  const chance=seen.size===0&&stage>=2?1:seen.size>=3?.42:.63
  if(stage<5&&id!==undefined&&!spots.has(key)&&Math.random()<chance){
   seen.add(id)
+  mix(0)
   const delay=Math.random()
   await wait(delay<.27?15:delay<.76?100+Math.random()*260:470+Math.random()*430)
-  mix(0);try{await show(id,px/innerWidth)}catch(err){console.error(err);seen.delete(id)}finally{mix(.32)}
+  try{await show(id,px/innerWidth)}catch(err){console.error(err);seen.delete(id)}finally{await wait(140);mix(.32)}
  }
  spots.add(key)
  if(stage<4&&label===clues[stage]){

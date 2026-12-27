@@ -27,6 +27,17 @@ export function audio(on){
  loading=true
  fetch(new URL('../assets/last-roll-call.mp3',import.meta.url)).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(buffer=>{
  const source=ctx.createBufferSource()
+ // Smooth the join in the decoded signal without changing the loop length.
+ const n=Math.round(buffer.sampleRate*.003)
+ for(let c=0;c<buffer.numberOfChannels;c++){
+  const data=buffer.getChannelData(c),last=data.length-1
+  const delta=(data[0]-data[last])*.5
+  for(let k=0;k<n;k++){
+   const correction=delta*(1+Math.cos(Math.PI*k/n))*.5
+   data[k]-=correction
+   data[last-k]+=correction
+  }
+ }
  source.buffer=buffer;source.loop=true;source.connect(bus);source.start()
  }).catch(e=>{loading=false;console.warn(e)})
  }
@@ -51,6 +62,10 @@ export function knock(){hit('triangle',280,80,.21,.26);hit('noise',1400,300,.15,
 export function scare(i,frame,side,pitch){
  const play=(type,a,b,len,v,d=0,rise=.007)=>hit(type,a*pitch,b*pitch,len,v,d,side,rise)
  const air=(...p)=>play('noise',...p),tone=(...p)=>play('triangle',...p)
+ if(frame===3){
+  air([390,830,1600,280,550][i],3200,.15,.28,0,.045)
+  return
+ }
  if(frame===0){
   if(i===0)for(const t of [0,.052,.137])air(570,2600,.24,.4,t)
   if(i===1)air(3100,500,.41,.19,0,.08)
