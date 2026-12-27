@@ -2722,14 +2722,14 @@ const haunt7=(()=>{
   if(!scene7){
    quiet+=dt;walked+=Math.min(distance,.4);wait-=dt
    const glanceOnly=wait>0
-   if(walked<1.7||(glanceOnly&&(quiet<4||dir.x>-.51)))return
+   if(walked<1.7||(glanceOnly&&(quiet<4||dir.x>-.93)))return
    const lane=x>8?16:0
    if(Math.abs(x-lane)>1.78)return
    const choices=[]
    function offer(k){if(k!==lastKind&&elapsed>=(recent.get(k)||0))choices.push(k)}
    const sight=dir.z<0?z+25.1:4.32-z
    if(Math.abs(dir.z)>.91&&sight>8&&sight<24)offer('hall')
-   if(lane===0&&dir.x<-.51&&z<2&&z> -23&&Math.abs(dir.y)<.37){
+   if(lane===0&&dir.x<-.93&&z<2&&z> -23&&Math.abs(dir.y)<.37){
     const panelZ=z+dir.z*(x+1.81)/-dir.x
     if(panelZ<2.82&&panelZ> -23.8)offer('glass')
    }
