@@ -2282,7 +2282,8 @@ const cue17=(()=>{
    air.buffer=buf;air.loop=true
    f.type='bandpass';f.Q.value=q
    f.frequency.setValueAtTime(hz*pitch,start);f.frequency.exponentialRampToValueAtTime(to*pitch,start+len)
-   g.gain.value=0;g.gain.setValueCurveAtTime(shape.map(k=>k*vol),start,len)
+   g.gain.setValueAtTime(shape[0]*vol,start)
+   for(let i=1;i<shape.length;i++)g.gain.linearRampToValueAtTime(shape[i]*vol,start+len*i/(shape.length-1))
    air.connect(f).connect(g).connect(bus);voices++
    air.onended=()=>{
     air.disconnect();f.disconnect();g.disconnect()
