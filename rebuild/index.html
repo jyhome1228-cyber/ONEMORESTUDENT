@@ -26,7 +26,7 @@ button{width:58px;height:58px;right:5%;font:12px system-ui;padding:0;backdrop-fi
 <div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
 <div id=count>학생 1명 찾기</div><div id=note></div><div id=actions><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" style="background:#101618;color:#eee;border:1px solid #53615c;text-align:center;padding:32px"><h2>학생을 찾았습니다</h2><p>“저를 찾으러 와 주셨군요.”</p><button style="display:inline-block;position:static;inset:auto;width:auto;padding:12px 22px;transform:none" id=restart>다시 찾기</button></dialog>
-<button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint')
 function load(n=0){
@@ -349,6 +349,7 @@ const hc=halo.getContext('2d'),hg=hc.createRadialGradient(64,64,0,64,64,64)
 hg.addColorStop(0,'rgba(209,234,221,.23)');hg.addColorStop(.26,'rgba(186,223,220,.085)');hg.addColorStop(1,'rgba(185,220,211,0)')
 hc.fillStyle=hg;hc.fillRect(0,0,128,128)
 const haze=new T.SpriteMaterial({map:new T.CanvasTexture(halo),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+const pipe12=new T.CylinderGeometry(.5,.5,1,12)
 function lamp(x,z){
  {
   const bloom=new T.Sprite(haze);bloom.scale.set(2.45,1.23,1);bloom.position.set(x+shift,3.14,z);scene.add(bloom);blooms.push([bloom,circuit(x+shift,z)])
@@ -536,6 +537,11 @@ for(let j=0;j<3;j++){
  box(x,.84,q,.33,.01,.245,j==1?0x665846:0x405764)
  }
  box(x,.76,q,.82,.075,.54,0xb6804b,true)
+ for(let side of [-1,1]){
+  formed(x+.322*side,.798,q-.202,.014,.002,.014,0x626359,pipe12)
+  box(x+.322*side,.7992,q-.202,.009,.0007,.0016,0x292622)
+ }
+ box(x,.749,q+.269,.788,.004,.003,0x6c4431)
  if(seed%7===0){
   box(x-.16,.802,q+.06,.248,.008,.18,0xbaa97f)
   for(let l=0;l<5;l++)box(x-.16,.808,q+l*.021,.19,.003,.002,0x6c6252)
@@ -1048,7 +1054,18 @@ mat.onBeforeCompile=s=>{
  float core=smoothstep(.948,.991,cone);
  float spill=smoothstep(.78,.98,cone);
  float incidence=max(.08,dot(-ray/range,N));
- lit+=vec3(1.,.94,.78)*beam*(1.-.93*blocked10(torchDepth,torchVP,p,N,.94))*(core*1.96+spill*.28)*incidence/(1.+range*range*.055);
+ float reach=beam*(1.-.93*blocked10(torchDepth,torchVP,p,N,.94))*(core*1.96+spill*.28)/(1.+range*range*.055);
+ lit+=vec3(1.,.94,.78)*reach*incidence;
+ vec2 reliefUV=oak?uv.yx/1.46:uv/3.1;
+ vec2 texel=vec2(.0017,0.);
+ float base12=oak?grain:surface;
+ float gx=(oak?texture2D(timber,reliefUV+texel).r:texture2D(plaster,reliefUV+texel).r)-base12;
+ float gy=(oak?texture2D(timber,reliefUV+texel.yx).r:texture2D(plaster,reliefUV+texel.yx).r)-base12;
+ vec3 tangent=abs(N.y)>.68?vec3(1.,0.,0.):normalize(vec3(N.z,0.,-N.x));
+ vec3 micro=normalize(N+(gx*tangent+gy*cross(N,tangent))*(oak?.92:1.48));
+ float sheen=pow(max(0.,dot(micro,eye)),oak?23.:39.);
+ lit+=reach*(.47*(dot(micro,eye)-dot(N,eye))+(oak?.34:.15)*sheen);
+ lit=max(lit,vec3(.003));
  }
  float pores=texture2D(plaster,uv*.51).g;
  lit*=.72+.48*pores;
@@ -1492,7 +1509,7 @@ function locationName(x,z){
  return roomId(Math.min(2,Math.floor((3-z)/9))+(x>17.9?4:1))
 }
 // Student 01. Local +Z is forward. Dimensions are metres.
-const studentAtlas=new T.TextureLoader().load('../assets/characters/paired-refresh-01.webp',()=>{
+const studentAtlas=new T.TextureLoader().load(window.face12,()=>{
  for(const f of floors)f.root.userData.loaded=true
 })
 studentAtlas.colorSpace=T.SRGBColorSpace
@@ -1507,10 +1524,10 @@ function buildStudent(profile,index){
  profile.root=root
  const cloth=new T.MeshStandardMaterial({color:profile.coat,roughness:.88})
  const pants=new T.MeshStandardMaterial({color:0x353337})
- const white=new T.MeshStandardMaterial({color:0xc4bbb0})
- const skin=new T.MeshStandardMaterial({color:0x997b6b})
+ const white=new T.MeshStandardMaterial({color:0x938c86})
+ const skin=new T.MeshStandardMaterial({color:0x624d45})
  const shoe=new T.MeshStandardMaterial({color:0x19191c,roughness:.39})
- const hair=new T.MeshStandardMaterial({color:0x171619})
+ const hair=new T.MeshStandardMaterial({color:0x171619,roughness:.49})
  const tie=new T.MeshStandardMaterial({color:0x502631})
  const metal=new T.MeshStandardMaterial({color:0xb09970,metalness:.28})
  const ball=new T.SphereGeometry(1,16,12)
@@ -1526,7 +1543,7 @@ function buildStudent(profile,index){
   rings.forEach(([y,w,d,z=0],i)=>{
    for(let j=0;j<n;j++){
     const a=j*2*pi/n,k=i*n+j,r=i*n+(j+1)%n
-    const crease=profile.helper?1:1+.042*sin(a*7+y*28)+.029*sin(a*3-y*53)
+    const crease=1+.025*sin(a*7+y*28)+.021*sin(a*3-y*53)+.013*cos(a*11+y*41)
     pos.push(w*sin(a)*crease,y+.004*sin(a*3+y*33),d*cos(a)*crease+z)
     if(i)idx.push(k-n,r-n,k,r-n,r,k)
    }
@@ -1547,6 +1564,18 @@ function buildStudent(profile,index){
  oval(body,skin,0,.577,0,.062,.089,.062)
  oval(neck,skin,0,.046,.013,.067,.085,.061)
  patch(body,white,[[-.088,.506,.086],[.088,.506,.086],[.018,.21,.13],[-.018,.21,.13]])
+ // Pocket welt, double topstitching and jacket hem.
+ function seam(points,r,material){
+  const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
+  part(body,new T.TubeGeometry(path,10,r,5,false),material)
+ }
+ const thread=new T.MeshStandardMaterial({color:0x1d1b1e,roughness:1})
+ for(const s of [-1,1]){
+  seam([[s*.151,.133,.055],[s*.113,.125,.087],[s*.069,.117,.11]],.005,cloth)
+  seam([[s*.151,.129,.055],[s*.113,.121,.087],[s*.069,.113,.11]],.0017,thread)
+  seam([[s*.096,.509,.083],[s*.086,.425,.12],[s*.022,.232,.14]],.0015,thread)
+ }
+ seam([[-.148,.302,.074],[-.112,.298,.094],[-.067,.295,.114]],.004,cloth)
  const knot=joint(body,0,.488,.119)
  oval(knot,tie,0,0,0,.026,.025,.018)
  patch(knot,tie,[[-.014,0,.006],[.014,0,.006],[.03,-.32,.045],[-.03,-.32,.045]])
@@ -1567,13 +1596,13 @@ function buildStudent(profile,index){
  const hairGeo=new T.BufferGeometry(),hp=[],hi=[]
  for(let i=0;i<72;i++){
   const a=i*2.4,side=sin(a),front=cos(a),w=.009+.009*(1+sin(i*23))*.5
-  const end=.025+.011*sin(i*11)-.092*(1-Math.max(0,front))**2
+  const end=.051+.019*sin(i*11)+.009*side-.092*(1-Math.max(0,front))**2
   for(let k=0;k<=6;k++){
    const q=k/6,r=.101*Math.sin(.32+q*1.33)+.003*sin(i*36)
    const t=a+.14*sin(q*pi)+.082*sin(i*2)*q
    for(let j=0;j<5;j++){
     const b=j*2*pi/5,u=hp.length/3,v=j===4?u-4:u+1
-    const radius=w*(1-q*q*q)
+    const radius=w*(1-q*q*q)*.78
     hp.push(r*sin(t)+radius*sin(b),.155+(end-.155)*q*q,r*cos(t)+radius*cos(b)-.009+.007*front)
     if(k)hi.push(u-5,u,v,v,v-5,u-5)
    }
@@ -1582,36 +1611,69 @@ function buildStudent(profile,index){
  hairGeo.setAttribute('position',new T.Float32BufferAttribute(hp,3));hairGeo.setIndex(hi);hairGeo.computeVertexNormals()
  hair.side=T.DoubleSide
  part(head,hairGeo,hair)
- const faceGeo=new T.SphereGeometry(1,48,36)
+ const faceGeo=new T.SphereGeometry(1,80,64)
  const coords=faceGeo.attributes.position
  const normalUV=[],changedUV=[]
- const [u,v,w,h,U,V,A]=[[200,45,25,34,174,552,1.08],[489,69,22,29,486,615,.03],[779,44,23,32,770,581,.64],[1073,68,22,30,1053,554,1.05],[1346,43,24,31,1346,43,0]][index]
- head.scale.set([1,.94,1.06,.96,1][index],[1,1.04,.97,1.08,1][index],1)
- if(index===1||index===3)for(let side of [-1,1])oval(head,hair,side*.089,-.075,-.042,.039,index===3?.23:.126,.084)
- if(index===2)for(let side of [-1,1]){
-  part(head,new T.TorusGeometry(.038,.0026,6,24),metal,side*.044,.017,.103)
-  oval(head,metal,0,.022,.115,.014,.002,.003)
+ const portrait={value:index}
+ const blend=[]
+ const fringe=joint(head),specs=joint(head)
+ const strands=[],tri=[]
+ for(let j=0;j<90;j++){
+  const side=j%2?1:-1,a=side*(1.04+1.99*(j/90)),length=.249+.057*sin(j*79)
+  for(let k=0;k<=11;k++){
+   const t=k/11,base=strands.length/3
+   for(let edge of [-1,0,1]){
+    const angle=a+.12*sin(4*t+j)*t+.061*edge*(1-t**4)
+    const r=.109+.006*sin(j*4)+.007*t-.012*t**4+.003*(1-edge*edge)
+    strands.push(r*sin(angle),.058-t*length,r*cos(angle)-.007-.046*t+.024*t**3)
+   }
+   if(k)for(let b=base;b<base+2;b++)tri.push(b-3,b,b+1,b+1,b-2,b-3)
+  }
  }
+ const curtain=new T.BufferGeometry()
+ curtain.setAttribute('position',new T.Float32BufferAttribute(strands,3));curtain.setIndex(tri);curtain.computeVertexNormals()
+ part(fringe,curtain,hair)
+ const wire=new T.MeshStandardMaterial({color:0x55493a,metalness:.54,roughness:.35})
+ for(let side of [-1,1]){
+  part(specs,new T.TorusGeometry(.034,.00155,7,32),wire,side*.044,.017,.12).rotation.y=side*.13
+  oval(specs,wire,side*.082,.021,.062,.0016,.0017,.058)
+ }
+ oval(specs,wire,0,.022,.126,.012,.0016,.002)
+ function styleFace(n){
+  portrait.value=n
+  fringe.visible=n===1||n===3||n===4;fringe.scale.y=n===3?1.35:n===4?.77:1
+  specs.visible=n===2
+  head.scale.set([1,.94,1.06,.96,1][n],[1,1.04,.97,1.08,1][n],1)
+ }
+ styleFace(index)
  for(let i=0;i<coords.count;i++){
   const a=coords.getX(i),b=coords.getY(i),c=coords.getZ(i)
-  const nose=.024*Math.exp(-50*a*a-20*(b+.1)**2)
-  const orbit=Math.exp(-72*(Math.abs(a)-.39)**2-103*(b-.14)**2)
-  const cheek=Math.exp(-42*(Math.abs(a)-.56)**2-49*(b+.12)**2)
-  coords.setXYZ(i,a*.098*(1+Math.min(0,b)*.245),b*.139,c*.105+Math.max(0,c)*(nose-.016*orbit+.011*cheek))
-  normalUV.push((u+a*w)/1536,1-(v-b*h)/1024)
-  changedUV.push((U+cos(A)*a*w-sin(A)*b*h)/1536,1-(V-sin(A)*a*w-cos(A)*b*h)/1024)
+  const ridge=(x,y,rx,ry)=>Math.exp(-(((Math.abs(a)-x)/rx)**2+((b-y)/ry)**2))
+  const nose=.018*ridge(0,-.16,.14,.15)+.012*ridge(0,.01,.12,.34)+.006*ridge(.12,-.205,.071,.062)
+  const bones=.008*ridge(.39,.23,.36,.088)-.009*ridge(.38,.117,.215,.085)+.01*ridge(.49,-.085,.25,.16)
+  const lips=.006*ridge(0,-.45,.29,.088)-.003*ridge(0,-.48,.27,.025)+.011*ridge(0,-.72,.31,.19)
+  coords.setXYZ(i,a*.094*(1+Math.min(0,b)*.26),b*.133,c*.104+Math.max(0,c)*(nose+bones+lips+.008))
+  const fx=.5+T.MathUtils.clamp(a*.632,-.487,.487)
+  const fy=T.MathUtils.clamp(.46-b*.522,.012,.985)
+  normalUV.push(fx/5,1-fy*.5)
+  changedUV.push(fx/5,.5-fy*.5)
+  blend.push(T.MathUtils.smoothstep(c,.14,.55)*(1-T.MathUtils.smoothstep(Math.abs(a),.67,.79)))
  }
  faceGeo.computeVertexNormals()
+ faceGeo.setAttribute('faceWeight',new T.Float32BufferAttribute(blend,1))
  faceGeo.setAttribute('uv',new T.Float32BufferAttribute(normalUV,2))
  faceGeo.setAttribute('afterUV',new T.Float32BufferAttribute(changedUV,2))
  const change={value:0},atlasMap=studentAtlas
  const faceMat=new T.MeshStandardMaterial({map:atlasMap,roughness:.79})
  faceMat.onBeforeCompile=shader=>{
-  shader.uniforms.change=change
-  shader.vertexShader='attribute vec2 afterUV; varying vec2 other;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nother=afterUV;')
-  shader.fragmentShader='uniform float change; varying vec2 other;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-   vec4 sampleFace=mix(texture2D(map,vMapUv),texture2D(map,other),change);
-   diffuseColor.rgb*=mix(vec3(.12,.08,.07),sampleFace.rgb,sampleFace.a);
+  shader.uniforms.change=change;shader.uniforms.portrait=portrait
+  shader.vertexShader='attribute vec2 afterUV;attribute float faceWeight;varying float maskFace;varying vec2 other;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nother=afterUV;maskFace=faceWeight;')
+  shader.fragmentShader='uniform float change,portrait;varying float maskFace;varying vec2 other;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   vec2 col=vec2(.2*portrait,0.);
+   vec3 before=texture2D(map,vMapUv+col).rgb;
+   vec3 after=texture2D(map,other+col).rgb;
+   float dissolve=smoothstep(.0,1.,change*1.42-.42*fract(before.g*3.));
+   diffuseColor.rgb*=mix(vec3(.117,.078,.066),mix(before,after,dissolve),maskFace);
   `)
  }
  const face=part(head,faceGeo,faceMat)
@@ -1619,13 +1681,13 @@ function buildStudent(profile,index){
   // Tapered locks clinging to the temples and cheekbones.
   const verts=[],indices=[]
   for(let j=0;j<52;j++){
-   const a=(j/51-.5)*3.85,L=.051+.051*Math.sin(17*j)**2+Math.abs(a)*[.049,.103,.035,.129][index]
+   const a=(j/51-.5)*3.85,L=.046+.032*Math.sin(17*j)**2+Math.abs(a)*[.049,.103,.035,.129][index]
    for(let k=0;k<=9;k++){
     const t=k/9,y=.117-L*t,r=Math.sqrt(Math.max(.61,1-(y/.157)**2))
     const angle=a+.13*sin(4*t+j)*t+.14*t*(index-1)
     const base=verts.length/3
     for(const sign of [-1,1]){
-     const theta=angle+sign*.072*(1-t)
+     const theta=angle+sign*.036*(1-t)
      verts.push(.115*r*sin(theta),y,.122*r*cos(theta)+.006*t)
     }
     if(k)indices.push(base-2,base,base-1,base,base+1,base-1)
@@ -1634,7 +1696,7 @@ function buildStudent(profile,index){
   const locks=new T.BufferGeometry()
   locks.setAttribute('position',new T.Float32BufferAttribute(verts,3));locks.setIndex(indices);locks.computeVertexNormals()
   hair.side=T.DoubleSide;part(head,locks,hair)
-  skin.color.setHex(0x82796e)
+  skin.color.setHex(0x514544)
   const jaw=faceGeo.attributes.position.clone()
   for(let j=0;j<jaw.count;j++){
    const y=jaw.getY(j),x=jaw.getX(j),fall=Math.max(0,-y/.139)
@@ -1673,10 +1735,25 @@ function buildStudent(profile,index){
  root.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.layers.enable(3);if(o.material?.isMeshStandardMaterial)materials.add(o.material)})
  for(const m of materials){
   const original=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey()
-  m.customProgramCacheKey=()=>key+'-student'
+  const fabric=m===cloth||m===pants||m===white||m===tie
+  m.customProgramCacheKey=()=>key+'-student12-'+fabric
   m.onBeforeCompile=(s,r)=>{
-   original(s,r);s.uniforms.actorLight=actorLight
-   s.fragmentShader='uniform float actorLight;\n'+s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=actorLight;\n#include <opaque_fragment>')
+   original(s,r);Object.assign(s.uniforms,{actorLight,flash12:beam,aim12:forward,cloth12:{value:surfaces[1]}})
+   s.vertexShader='varying vec3 local12;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocal12=position;')
+   s.fragmentShader='varying vec3 local12;uniform float actorLight,flash12;uniform vec3 aim12;uniform sampler2D cloth12;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 dir12=normalize(vViewPosition);
+    float cone12=smoothstep(.884,.993,dot(-dir12,mat3(viewMatrix)*aim12));
+    float fall12=flash12*cone12/(1.+.09*dot(vViewPosition,vViewPosition));
+    float lambert12=max(.0,dot(normal,dir12));
+    outgoingLight*=actorLight;
+    outgoingLight+=fall12*mix(.3,1.,smoothstep(.07,.41,actorLight))*(diffuseColor.rgb*.37*lambert12+.012*pow(lambert12,38.));
+    ${fabric?`
+    vec2 stitch=vec2(local12.x+local12.z,local12.y);
+    float dust=texture2D(cloth12,stitch*2.7).g;
+    float weave=cos(stitch.x*1050.)*sin(stitch.y*980.)*max(0.,1.-length(fwidth(stitch))*350.);
+    outgoingLight*=.71+.51*dust+.062*weave;
+    `:''}
+    #include <opaque_fragment>`)
   }
  }
 
@@ -1779,8 +1856,8 @@ function buildStudent(profile,index){
   hips.rotation.y=-.1*swing
   body.rotation.set(.055+.44*run+.32*tension+.18*contact+.016*sin(clock*3),.24*swing+.26*twist,-.046*swing+.14*tension)
   neck.rotation.set(-.38*run-.35*tension-.18*contact+.18*(1-drive),twist*.78,morph*(.94-.48*run+.062*sin(phase*2))+.26*tension)
-  neck.rotation.z*= [1,-.56,.27,-1.36][index]
-  if(index===0)neck.rotation.y+=.42*sin(clock*2)*(1-drive)
+  neck.rotation.z*= [.72,-.56,.27,-.84][index]
+  if(index===0)neck.rotation.y+=.14*sin(clock*2)*(1-drive)
   if(index===2)neck.rotation.x+=.3*morph*sin(clock*12)
   face.scale.y=1+morph*.108;face.position.y=-morph*.012;change.value=morph
   knot.rotation.x=-.22*run-.12*beat;knot.rotation.z=.21*swing
@@ -1800,10 +1877,14 @@ function buildStudent(profile,index){
    for(const l of limbs){l.arm.rotation.x=-1.45-.21*contact;l.elbow.rotation.x=-.27}
   }
   face.morphTargetInfluences[0]=morph
-  actorLight.value=(.84+.21*cos(pos.z*1.39)+.59*morph)*(.21+.79*(levels[circuit(pos.x,pos.z)]??1))+(active(torch)&&Math.abs(wrap(aim-yaw))<.38?1.2:0)
+  actorLight.value=(.84+.21*cos(pos.z*1.39)+.59*morph)*(.085+.68*(levels[circuit(pos.x,pos.z)]??0))+.23*morph+beam.value*.38*Math.max(0,Math.cos(aim-yaw))**26
  }
  profile.dismiss=()=>{root.visible=false;resetGhost();progress()}
  profile.awaken=p=>{
+  styleFace([1,2,3,4,0][p.role])
+  const previous=helpers[p.role].root
+  root.scale.copy(previous.scale)
+  cloth.color.setHex(helpers[p.role].coat)
   root.visible=true
   root.position.set(p.x,0,p.z);angle=Math.atan2(x-p.x,z-p.z);root.rotation.y=angle
   goalX=x;goalZ=z;seen=velocity=morph=twist=0;switchTo('turn')
