@@ -59,11 +59,43 @@ function hit(type,hz,end,length,volume,delay=0,pan=0,attack=.007){
 }
 export function knock(){hit('triangle',280,80,.21,.26);hit('noise',1400,300,.15,.22)}
 // Trigger from the actual pose change, including on slow devices.
+export function impactLead(){
+ // Estimate device playback latency, bounding the lead on Bluetooth devices.
+ return Math.min(48,Math.max(8,1000*((ctx?.baseLatency||0)+(ctx?.outputLatency||0))+6))
+}
 export function scare(i,frame,side,pitch){
  const play=(type,a,b,len,v,d=0,rise=.007)=>hit(type,a*pitch,b*pitch,len,v,d,side,rise)
  const air=(...p)=>play('noise',...p),tone=(...p)=>play('triangle',...p)
  if(frame===3){
-  air([390,830,1600,280,550,2300,380,1300,720,125][i],3200,.15,.28,0,.045)
+  air([390,830,1600,280,550,2300,380,1300,720,125,2740,450,170,1040,3700][i],3200,.15,.28,0,.045)
+  return
+ }
+ if(i>=10){
+  if(i===10){
+   if(frame===0)for(const d of [0,.067])tone(1240,530,.095,.17,d)
+   if(frame===1)air(980,4400,.13,.36)
+   if(frame===2){tone(215,49,.57,.67);for(const h of [3510,2160,1280])play('sine',h,h*.73,.39,.104,350/h*.17);air(5700,920,.33,.81)}
+  }
+  if(i===11){
+   if(frame===0)air(3800,760,.57,.47,0,.1)
+   if(frame===1)for(const d of [0,.087,.19])play('sine',390+d*730,1180,.14,.16,d)
+   if(frame===2){air(190,3200,.83,.97,0,.04);tone(106,42,.65,.78);air(2450,340,.35,.57,.16)}
+  }
+  if(i===12){
+   if(frame===0)for(const d of [0,.045,.19])tone(560,95,.13,.34,d)
+   if(frame===1)air(430,1900,.21,.38)
+   if(frame===2){for(const d of [0,.055])tone(265,45,.37,.62,d);air(1740,96,.55,.87)}
+  }
+  if(i===13){
+   if(frame===0)play('sine',415,402,.56,.17)
+   if(frame===1)tone(155,68,.2,.29)
+   if(frame===2){for(const h of [219,451,744,1131])play('sine',h,h*.93,1.32,.17);air(1540,210,.29,.78)}
+  }
+  if(i===14){
+   if(frame===0)air(3520,1050,.25,.31)
+   if(frame===1)hit('noise',780,3020,.24,.39,0,-side,.08)
+   if(frame===2){for(const p of [-.62,.62])hit('triangle',(540+p*77)*pitch,92,.53,.35,p<0?0:.038,p);air(4200,410,.73,.81);tone(127,40,.51,.62)}
+  }
   return
  }
  if(frame===0){

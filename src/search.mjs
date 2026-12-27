@@ -1,4 +1,4 @@
-import {mix,audio,knock,scare} from './noise.mjs?v=5'
+import {impactLead,mix,audio,knock,scare} from './noise.mjs?v=6'
 const $=id=>document.getElementById(id)
 const rooms=[
  ['교실','main-2f-classroom',['출석부',17,66],['책상 아래',49,69],['창가',89,46]],
@@ -22,7 +22,12 @@ const profiles=[
  [['신발장','계단'],['복도 끝','첫째 칸'],335,215,.28],
  [['교실 문','복도 끝'],['책상 아래','창가'],390,310,.31],
  [['안쪽 칸','첫째 칸'],['교실 문','계단','출입구'],180,355,.56],
- [['창문','창가','세면대'],['안쪽 칸','왼쪽 침대'],280,195,.33]
+ [['창문','창가','세면대'],['안쪽 칸','왼쪽 침대'],280,195,.33],
+ [['교실 문','왼쪽 침대'],['책상 아래','계단'],380,108,.35],
+ [['창문','세면대'],['신발장','첫째 칸'],240,420,.35],
+ [['책상 아래','안쪽 칸'],['창가','오른쪽 침대'],510,160,.24],
+ [['계단','복도 끝'],['교실 문','출입구'],370,285,.35],
+ [['창가','오른쪽 침대','출입구'],['세면대','복도 끝'],195,306,.26]
 ]
 const sprites=profiles.map((_,i)=>{let a=new Image();a.src='./assets/scares/'+i+'.webp';return a})
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
@@ -83,25 +88,35 @@ async function show(i,x){
    if(!reduced){
     const entry=i===2?-size*.24:i===0?size*.16:i===4?0:size*.09
     const from=pose(j===0?dx*(i===4?1.36:1.05):start*(j===1?1:.66),j===0?entry:0,j===0?.29:offset[j-1])
-    const rush=[152,118,194,105,178,112,215,130,165,188][i]
-    const peak=[.68,.57,.74,.6,.69,.75,.62,.52,.81,.64][i]
-    const bend=[.02,-.05,0,.03,.14,-.04,.17,-.09,.01,-.15][i]*w*Math.sign(side)
+    const rush=[152,118,194,105,178,112,215,130,165,188,142,226,168,247,132][i]
+    const peak=[.68,.57,.74,.6,.69,.75,.62,.52,.81,.64,.73,.79,.66,.72,.61][i]
+    const bend=[.02,-.05,0,.03,.14,-.04,.17,-.09,.01,-.15,.08,-.12,.015,.105,-.16][i]*w*Math.sign(side)
     if(j===2){
      const frames=[
       {transform:from,offset:0,easing:'cubic-bezier(.52,.04,.79,.42)'},
       {transform:pose(dx+bend,dy*.42,.76),offset:peak*.55,easing:'ease-in'},
       {transform:pose(dx,dy,1.035),offset:peak,easing:'ease-out'},
       {transform:end,offset:1}]
+     if(i>=10){
+      // Mask recoil, raincoat skid, low spring, pendulum and twin feint.
+      const [lift,roll,zoom,skew]=[
+       [-.06,23,.56,-.02],[.09,-11,.84,.05],[.18,4,.69,0],
+       [-.14,-22,.78,-.03],[.015,16,.87,.11]
+      ][i-10]
+      const sign=Math.sign(side||1)
+      frames[1].transform=pose(dx+bend,dy*.42+lift*h,zoom)+' rotate('+roll*sign+'deg)'
+      frames.splice(2,0,{offset:peak*.8,transform:pose(dx+skew*w*sign,dy*.78+lift*h*.42,.91)+' rotate('+(-roll*sign*.28)+'deg)'})
+     }
      const anim=g.animate(frames,{duration:rush})
      scare(i,3,side*.52,pitch)
      const startTime=performance.now()
      // Follow animation progress even when the device drops frames.
-     while((anim.currentTime||0)<rush*peak-16 && performance.now()-startTime<rush+60)
+     while((anim.currentTime||0)<rush*peak-impactLead() && performance.now()-startTime<rush+60)
       await new Promise(requestAnimationFrame)
     }else{
     const middle=[
       [0,.04],[.02,0],[0,-.04],[0,.025],[.06,0],
-      [0,.075],[-.115,.015],[.034,.02],[0,-.085],[.105,.035]
+      [0,.075],[-.115,.015],[.034,.02],[0,-.085],[.105,.035],[-.045,.02],[.085,.09],[0,.14],[-.08,-.09],[.115,-.02]
     ][i]
     const frames=[from,pose(dx+middle[0]*w*Math.sign(side||1),dy+middle[1]*size,scale*.94),end]
     g.animate({transform:frames},{duration:duration[j]*.82,easing:'ease-out'})
@@ -127,7 +142,7 @@ async function inspect(label,px){
   mix(0)
   const delay=Math.random()
   await wait(delay<.27?15:delay<.76?100+Math.random()*260:470+Math.random()*430)
-  try{await show(id,px/innerWidth)}catch(err){console.error(err);seen.delete(id)}finally{await wait(140);mix(.32)}
+  try{await show(id,px/innerWidth)}catch(err){console.error(err);seen.delete(id)}finally{await wait([180,260,195,210,170,225,310,185,240,200,245,285,155,390,270][id]);mix(.32)}
  }
  spots.add(key)
  if(stage<4&&label===clues[stage]){
