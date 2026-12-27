@@ -217,14 +217,39 @@ function furnish(r,z){
    B(x+.7,1.77,-1.85,.14,.32,.085,ivory)
   }
   B(8.65,1,-2.35,1.32,2,.52,ivory,true)
-  for(let a of [0,1])B(8.65,1.47,-2.08,a?.36:.12,a?.12:.36,.024,0x98251b)
+  for(let a of [0,1])B(8.65,1.47,-2.047,a?.36:.12,a?.12:.36,.024,0x98251b)
   B(5.14,2.98,-1.67,.041,.042,1.85,steel)
   for(let i=0;i<38;i++){
    const q=-2.4+i*.042
    B(5.14+.061*Math.cos(i*.84),1.8,q,.067,2.25+.014*Math.sin(i),.063,0x799299,true)
    if(i%4===0)B(5.14,2.94,q,.016,.12,.016,steel)
   }
+  for(const a of [-1,1]){
+   B(8.65+a*.315,1.01,-2.085,.612,1.88,.027,0x9eaa9f)
+   B(8.65+a*.315,1.47,-2.065,.546,.759,.016,0x344344)
+   formed(8.65+a*.082,1.015,z-2.025,.019,.204,.019,steel,barrel)
+   for(const h of [.925,1.104])formed(8.65+a*.082,h,z-2.05,.018,.018,.065,steel,barGeo)
+  }
  }else if(r.title==='교무실'){
+  // Freestanding top-freezer unit beside the staff desks.
+  {
+   const u=9.18,q=z-4.54
+   B(u,.935,-4.54,.74,1.71,.624,0x92978e,true)
+   detailTypes.set(blocks.at(-1),fridgeBody)
+   B(u,.911,-4.232,.712,1.677,.024,0x212524)
+   formed(u,.635,q+.355,.724,1.045,.082,0xb9b9aa,coldDoor)
+   formed(u,1.447,q+.355,.724,.535,.082,0xc1c2b6,freezerDoor)
+   for(const h of [.992,1.333]){
+    formed(u-.292,h,q+.439,.024,.242,.03,steel,barrel)
+    for(const a of [-1,1])formed(u-.292,h+a*.111,q+.414,.025,.025,.066,steel,barGeo)
+   }
+   for(const a of [-1,1])formed(u+.289*a,.045,q+.238,.066,.09,.066,dark,barrel)
+   B(u,.111,-4.194,.656,.084,.046,0x565850)
+   for(let k=0;k<4;k++)B(u,.085+k*.016,-4.169,.596,.006,.008,dark)
+   B(u+.19,1.59,-4.141,.146,.027,.007,0x6c746d)
+   B(u+.081,1.37,-4.14,.13,.175,.004,0xc7bd98)
+   formed(u+.081,1.44,q+.409,.029,.029,.018,0x70392d,barGeo)
+  }
   for(let x of [4,7])for(let q of [-2.8,.2]){
    table(x,q,2.16,1.02);display(x-.33,q-.1)
    B(x,1.04,q-.48,2.12,.45,.05,0x526d75)
@@ -380,6 +405,10 @@ const strapLoop=frameTube([[.82,.786],[.925,.756],[.928,.679],[.85,.639],[.65,.6
 const podiumCap=milled(1.6,.058,.58,.016),podiumSide=milled(.045,.88,.5,.009,3)
 const fascia=milled(1.4,.61,.026,.009,3),drawer=milled(.68,.153,.034,.009,3)
 const shelfLip=milled(.746,.022,.417,.009,3),edgeBand=milled(.813,.015,.533,.007,3)
+const fridgeBody=milled(.74,1.71,.624,.035),coldDoor=milled(.724,1.045,.082,.026)
+const freezerDoor=milled(.724,.535,.082,.025)
+const bowl15=new T.LatheGeometry([[.25,0],[.32,.06],[.31,.39],[.44,.62],[.49,.87],[.5,.96],[.46,1],[.34,.96],[.31,.72],[.16,.46],[0,.46]].map(([a,b])=>new T.Vector2(a,b)),24).translate(0,-.5,0)
+const rim15=new T.TorusGeometry(.421,.058,7,28).rotateX(Math.PI/2)
 const barrel=new T.CylinderGeometry(.5,.5,1,8)
 const ferrule=new T.CylinderGeometry(.43,.5,1,10)
 const bagHook=frameTube([[.684,-.02],[.648,.005],[.609,.033],[.605,.068],[.633,.077]],.006)
@@ -905,9 +934,13 @@ for(let j=0;j<2;j++){
  for(let n=0;n<4;n++)box(x+.5+n*1.78,1.08,11.75,.09,2.13,2.4,0x526d75,true)
  for(let n=0;n<3;n++){
   const u=x+1.39+n*1.78
-  box(u, .23,12.16,.53,.46,.69,0xbabcad,true)
+  box(u, .23,12.16,.53,.435,.69,0xbabcad,true)
+  detailTypes.set(blocks.at(-1),bowl15)
+  formed(u,.449,12.16,.54,.216,.686,0xcecfc0,rim15)
+  formed(u,.287,12.16,.29,.014,.361,0x1a2527,barrel)
+  formed(u,.935,12.65,.062,.019,.062,0x9c9e92,barrel)
   box(u,.64,12.65,.61,.82,.24,0xdad9ca,true)
-  box(u,.46,12.13,.37,.02,.43,trim)
+  box(u,.919,12.65,.624,.036,.259,0xc2c7bb)
  }
  for(let z of [9.75,11.2]){
   box(x+7.46,.84,z,.8,.19,1.2,wall,true)
@@ -1411,6 +1444,19 @@ mat.onBeforeCompile=s=>{
   float speck=texture2D(plaster,p.xz*2.8).r;
   lit*=vec3(1.,.993,.96)*(.86+.08*tone+.19*speck)*(1.-.56*max(joint.x,joint.y));
  }
+ // Old enamel retains a narrow specular rim without absorbing wall stains.
+ if(abs(localX-9.18)<.374 && abs(p.z+4.54)<.402 && p.y<1.8 && p.y>.07 && p.x>24. && diffuseColor.r>.25){
+  float scuff15=texture2D(grainMap,p.xy*vec2(.3,1.6)).r;
+  outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.62+.18*scuff15),.84);
+  shine6*=.12;
+ }
+ // Reduce bounce away from the flashlight center in classrooms only.
+ if(localX>1.94 && localX<9.95 && p.z>-24. && p.z<3.){
+  vec3 ray15=p-eyeLight;
+  float hot15=beam*smoothstep(.941,.997,dot(normalize(ray15),forward));
+  lit*=mix(.57,.87,hot15);
+  shine6*=.68;
+ }
  outgoingLight*=lit;
  outgoingLight+=shine6;
  }
@@ -1566,6 +1612,8 @@ function timberDoor(g,dir){
 }
 const shoePlate=new T.MeshStandardMaterial({color:0x1c201f,roughness:.48})
 for(const material of [joinery,inset,brass,smoked,shoePlate])interiorMaterial(material)
+const stallSkin=milled(.752,1.933,.043,.008,3)
+const hinge15=new T.CylinderGeometry(.5,.5,1,10)
 function door(x,z,stall=false,dir=-1){
  const g=new T.Group();scene.add(g)
  const o={x,z,g,stall,dir,id:stall?0:1+(x>12?3:0)+Math.floor(-z/9),open:1,goal:1,locked:false}
@@ -1574,10 +1622,21 @@ function door(x,z,stall=false,dir=-1){
   g.position.set(x-.765,0,z)
   o.leaf=new T.Group();g.add(o.leaf);o.leaf.position.x=.765
   for(const h of [g,o.leaf]){
-   panel(h,.382,1.13,0,.76,1.94,.06,0x455958)
+   panel(h,.382,1.13,0,.752,1.933,.043,0x485854).geometry=stallSkin
+   panel(h,.382,.177,0,.754,.031,.05,0x717974)
+   for(const side of [-1,1])panel(h,.382+side*.369,1.13,0,.014,1.93,.052,0x242f2f)
+   for(const y of [.36,1.09,1.9]){
+    panel(h,.003,y,-.027,.024,.108,.024,0x797c75).geometry=hinge15
+    panel(h,.034,y,-.025,.064,.071,.007,0x676e6d)
+   }
    panel(h,.38,2.09,0,.765,.042,.072,0x233536)
   }
-  for(const s of [-1,1])panel(o.leaf,.57,1.07,s*.055,.095,.13,.07,0x797c70)
+  for(const s of [-1,1]){
+   panel(o.leaf,.57,1.07,s*.03,.089,.089,.018,0x777d78).geometry=barGeo
+   panel(o.leaf,.57,1.07,s*.056,.033,.033,.048,0x474d49).geometry=barGeo
+   panel(o.leaf,.511,1.07,s*.079,.147,.022,.023,0xa0a498).geometry=crossGeo
+   panel(o.leaf,.57,1.22,s*.028,.118,.058,.012,0x1c2524)
+  }
   o.light=panel(o.leaf,.57,1.22,0,.1,.035,.09,0x8bae90)
  }else{
   g.position.set(x+(dir<0?-.14:.14),0,z)
@@ -2068,7 +2127,7 @@ function buildStudent(profile,index){
   faceMat.emissiveIntensity=.68
   const role=profile.role
   hips.position.y=.935
-  root.rotation.y=-2.1
+  root.rotation.y=1.22
   hair.color.setHex([0x231a17,0x151315,0x241b14,0x36211b,0x13181b][role])
   tie.color.setHex([0x364b52,0x613237,0x243941,0x4d4032,0x413250][role])
   let response=0
@@ -2077,12 +2136,13 @@ function buildStudent(profile,index){
    const wave=sin(t*(2.3+role*.3)+role),panic=sin(t*18)*.022
    const damp=1-Math.exp(-dt*5)
    response+=((profile.person.spoken?1:0)-response)*damp
-   const target=near?Math.atan2(dx,dz):-2.1+.23*wave
+   const target=profile.person.spoken?Math.atan2(dx,dz):1.22+.036*wave
    const delta=Math.atan2(sin(target-root.rotation.y),cos(target-root.rotation.y))
    root.rotation.y+=damp*delta*.43
-   actorLight.value=.22+.77*(levels[circuit(profile.x,profile.z)]??1)+beam.value*Math.max(0,-forward.value.x*dx-forward.value.z*dz)/Math.max(.1,Math.hypot(dx,dz))
+   const incidence15=Math.max(0,(-forward.value.x*dx-forward.value.z*dz)/Math.max(.1,Math.hypot(dx,dz)))
+   actorLight.value=.003+.021*(levels[circuit(profile.x,profile.z)]??0)+beam.value*.012*incidence15**26+.05*response
    body.rotation.set([.23,.05,.13,.08,.19][role]+wave*.017-response*.065,.05*wave,role===0?.12:0)
-   neck.rotation.set((near?-.1:.23)+wave*.036+response*.095*sin(t*5),T.MathUtils.clamp(delta,-.67,.67)+(role===1&&!near?.52*wave:0),[.12,0,-.11,.05,-.15][role])
+   neck.rotation.set((profile.person.spoken?-.1:.32)+wave*.036+response*.095*sin(t*5),T.MathUtils.clamp(delta,-.67,.67)+(role===1&&!near?.52*wave:0),[.12,0,-.11,.05,-.15][role])
    for(const {s,arm,elbow,hand} of limbs){
     let reach=-.05,bend=-.34,spread=.13
     if(role===0){reach=-.24;bend=-1.78;spread=-.26}
@@ -2232,7 +2292,7 @@ function buildStudent(profile,index){
    for(const l of limbs){l.arm.rotation.x=-1.45-.21*contact;l.elbow.rotation.x=-.27}
   }
   face.morphTargetInfluences[0]=morph
-  actorLight.value=(.84+.21*cos(pos.z*1.39)+.59*morph)*(.21+.79*(levels[circuit(pos.x,pos.z)]??1))+(active(torch)&&Math.abs(wrap(aim-yaw))<.38?1.2:0)
+  actorLight.value=(.84+.21*cos(pos.z*1.39)+.59*morph)*(.009+.077*(levels[circuit(pos.x,pos.z)]??0)+.17*morph)+(active(torch)&&Math.abs(wrap(aim-yaw))<.38?.023+.28*morph:0)
  }
  profile.resume=()=>{trail.length=0;grace=index===3?3.65:3;resetGhost()}
  profile.drop=(u,v)=>{
