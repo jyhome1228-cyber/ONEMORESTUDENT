@@ -20,6 +20,8 @@ button{width:58px;height:58px;right:5%;font:12px system-ui;padding:0;backdrop-fi
 #power.lit{border-color:#a1aaa2;color:#e6f6ed;background:#18201dd9}
 #power[hidden]{display:none}.touch #power{width:97px;height:42px}
 @media(max-height:460px){.touch #power{top:46px;height:34px}}
+#hint a{display:inline-block;pointer-events:auto;color:#e0ecdf;padding:7px 13px;margin-top:6px;border:1px solid #a3aea77a;background:#13201d;text-decoration:none}
+#hint[style*="opacity: 0"] a{visibility:hidden;pointer-events:none}
 </style>
 <div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
@@ -1099,7 +1101,7 @@ const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-const help='학교에 남은 학생은 단 한 명<br>각 층 동·서쪽 일반 교실에 한 명씩 숨어 있습니다.<br>실루엣에 다가가 확인하세요. 귀신이면 도망치세요.<br>'+(touch?'왼쪽 이동 · 오른쪽 시점 · 인물 터치':'WASD 이동 · Shift 달리기 · F 손전등 · E 확인 · L 잠금')
+const help='학교에 남은 학생은 단 한 명<br>각 층 동·서쪽 일반 교실에 한 명씩 숨어 있습니다.<br>실루엣에 다가가 확인하세요. 귀신이면 도망치세요.<br>'+(touch?'왼쪽 이동 · 오른쪽 시점 · 인물 터치':'WASD 이동 · Shift 달리기 · F 손전등 · E 확인 · L 잠금') + '<br><a href="./rescue.html">특별실 구조 모드</a>'
 hint.innerHTML=help
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
