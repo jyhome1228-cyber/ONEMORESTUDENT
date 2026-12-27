@@ -179,6 +179,23 @@ const special=id=>rooms.find(r=>r.floor===level&&r.id===id)
 const roomId=i=>special(i)?.title||level+'0'+i+'호'
 let unlocked=false,gate=0
 let mask=15
+const seatMap=Array.from({length:4},()=>[])
+const desks14=new WeakSet()
+function classroom14(f,id){
+ const key=(f-1)*6+id-1
+ const plans=[[3.29,4.34,7.12,8.17],[3.43,5.1,6.83,8.5],[3.52,5.85,8.18],
+  [3.26,4.32,5.94,8.22],[3.48,5.8,6.86,8.56],[3.27,4.6,6.1,7.43,8.76]]
+ const mode=(key*5+f)%6,columns=plans[mode],seats=[]
+ for(const [col,cx] of columns.entries())for(let row=0;row<4;row++){
+  const n=key*137+col*29+row*11
+  if((n+row)%13===0||((key+col*3)%8===0&&row===3))continue
+  const dx=(mode===2?(row%2-.5)*.64:mode===1?(row-1.5)*.136:0)
+  const x=cx+dx+.056*Math.sin(n*3.1)
+  const dz=[-3.23,-1.94,.86,2.06][row]+.046*Math.sin(n)+.04*Math.cos(key+col)
+  seats.push({x,dz,seed:n,mode})
+ }
+ return seats
+}
 const enabled=m=>!!(m&(1<<(level-1)))
 // Local coordinates use the front door as the longitudinal origin.
 function furnish(r,z){
@@ -679,10 +696,12 @@ for(let j=0;j<3;j++){
  box(5.9,.51,z-5.34,1.6,1.02,.58,wood,true)
  const variants=rooms.filter(r=>r.id===number)
  for(const r of variants){mask=1<<(r.floor-1);furnish(r,z)}
- mask=variants.reduce((m,r)=>m&~(1<<(r.floor-1)),15)
- for(let x of [3.42,5,6.59,8.14])for(let dz of [-3.18,-1.88,.88,2.08]){
- const q=z+dz
- const seed=Math.abs(Math.round(100*x+dz*23)+j*9+shift)
+ for(let f=1;f<=4;f++){
+ if(variants.some(r=>r.floor===f))continue
+ mask=1<<(f-1)
+ for(const {x,dz,seed,mode} of classroom14(f,number)){
+ const q=z+dz,first=blocks.length
+ seatMap[f-1].push({x:shift+x,z:q,wing:shift,start:z})
  if(seed%4===0){
   const cloth=[0x252933,0x4c3733,0x303e47][seed%3]
   box(x,.68,q+.79,.39,.46,.18,cloth)
@@ -694,9 +713,20 @@ for(let j=0;j<3;j++){
   box(x-.23,.979,q,.05,.035,.05,trim)
  }
  if(seed%3===1)box(x+.05,.807,q+.185,.198,.015,.016,0x995f37)
- if(Math.sin(q*34+x)>0.45){
+ if(Math.sin(q*34+x)>0.45&&seed%7!==0&&seed%6!==2){
  box(x,.816,q,.32,.04,.24,0xb7b197)
  box(x,.84,q,.33,.01,.245,j==1?0x665846:0x405764)
+ }
+ if(seed%5===2){
+  const n=1+seed%4
+  for(let i=0;i<n;i++){
+   box(x+.235,.811+i*.029,q+.055,.216,.026,.163,0xada591)
+   box(x+.235,.825+i*.029,q+.055,.22,.003,.169,[0x3b5757,0x6f483a,0x8b8152,0x464357][(i+mode)%4])
+  }
+ }else if(seed%5===3){
+  formed(x-.258,.805,q+.096,.186,.011,.011,0x956441,crossGeo)
+  formed(x-.356,.805,q+.096,.019,.011,.011,0x623937,crossGeo)
+  box(x+.32,.81,q-.023,.052,.023,.031,0xb4a993)
  }
  box(x,.76,q,.82,.075,.54,0xb6804b,true)
  detailTypes.set(blocks.at(-1),writingTop)
@@ -710,7 +740,7 @@ for(let j=0;j<3;j++){
   box(x+.322*side,.7992,q-.202,.009,.0007,.0016,0x292622)
  }
  box(x,.749,q+.269,.788,.004,.003,0x6c4431)
- if(seed%7===0){
+ if(seed%7===0&&seed%6!==2){
   box(x-.16,.802,q+.06,.248,.008,.18,0xbaa97f)
   for(let l=0;l<5;l++)box(x-.16,.808,q+l*.021,.19,.003,.002,0x6c6252)
  }
@@ -719,28 +749,42 @@ for(let j=0;j<3;j++){
  box(x,.568,q,.75,.024,.432,trim)
  for(let dx of [-.36,.36])box(x+dx,.645,q,.025,.16,.43,trim)
  box(x,.729,q,.803,.018,.529,0x382719)
- box(x,.44,q+.48,.49,.042,.46,wood,true)
+ const pull=seed%5===3?-.084:seed%4===1?.048:0
+ const sideSlip=.071*Math.sin(seed*.83)
+ for(let i=first;i<blocks.length;i++){
+  const b=blocks[i]
+  if(b[1]===.823||b[2]>q+.69){b[0]+=sideSlip;b[2]+=pull}
+ }
+ box(x+sideSlip,.44,q+.48+pull,.49,.042,.46,wood,true)
  detailTypes.set(blocks.at(-1),seatGeo)
- box(x,.81,q+.7,.49,.198,.032,wood)
+ box(x+sideSlip,.81,q+.7+pull,.49,.198,.032,wood)
  detailTypes.set(blocks.at(-1),backGeo)
- formed(x,.27,q+.65,.41,.022,.022,trim,crossGeo)
+ formed(x+sideSlip,.27,q+.65+pull,.41,.022,.022,trim,crossGeo)
  for(let side of [-1,1]){
-  const leg=x+side*.355,post=x+side*.197
+  const leg=x+side*.355,post=x+side*.197+sideSlip
   formed(leg,0,q,1,1,1,0x39403f,deskFrame)
-  formed(post,0,q+.48,1,1,1,0x384342,chairFrame)
+  formed(post,0,q+pull+.48,1,1,1,0x384342,chairFrame)
   formed(leg,.228,q,.024,.024,.37,0x343b39,barGeo)
   for(let v of [-1,1]){
    box(leg,.027,q+v*.20,.046,.054,.046,0x191d1c)
-   box(post,.026,q+.49+v*.208,.04,.052,.04,0x151715)
+   box(post,.026,q+pull+.49+v*.208,.04,.052,.04,0x151715)
   }
-  box(post,.602,q+.692,.027,.469,.027,trim)
-  box(post,.805,q+.658,.018,.018,.013,0x998974)
+  box(post,.602,q+pull+.692,.027,.469,.027,trim)
+  box(post,.805,q+pull+.658,.018,.018,.013,0x998974)
  }
- if(seed%6===2){
+ if(seed%6===2&&seed%5!==2){
   box(x+.16,.804,q-.12,.19,.009,.16,0xb4aa89)
   for(let n=0;n<5;n++)box(x+.16,.81,q-.17+.021*n,.14,.002,.003,0x56574d)
  }
 
+ for(let i=first;i<blocks.length;i++)desks14.add(blocks[i])
+ }
+ // Paper left in the back corners, clear of walking and hiding routes.
+ for(let k=0;k<(number+f*3)%5;k++){
+  const px=8.96+.36*Math.sin(k*13+f),q=z+1.19+.41*k
+  box(px,.004,q,.21,.005,.29,0xafa88e)
+  for(let n=0;n<6;n++)box(px,.007,q-.09+n*.028,.138,.001,.003,0x625f54)
+ }
  }
 mask=15
 }
@@ -1065,9 +1109,10 @@ function contact(x,z,w,d,opacity){
 }
 for(const [x,y,z,w,h,d,c,m] of blocks){
  if(common?m!==15:m===15||!enabled(m))continue
+ if(y===.44&&w===.49)contact(x,z,.43,.4,.48)
  if(c===0x111514||c===0x151715)contact(x,z,.132,.113,.9)
  if(c===0xb6804b){
-  contact(x,z,.77,.53,.5);contact(x+.062,z+.49,.43,.4,.48)
+  contact(x,z,.77,.53,.5)
  }
  if(y>.98&&h>1.8&&w<5)contact(x,z,w*.72+.15,d*.65+.15,.68)
 }
@@ -1109,7 +1154,7 @@ const bevel=rounded(.064),soft=rounded(.25),pipe=new T.CylinderGeometry(.5,.5,1,
 const profileOf=b=>{
  if(detailTypes.has(b))return detailTypes.get(b)
  const [x,y,z,w,h,d,c]=b
- if(b[7]!==15&&z> -24){
+ if(!desks14.has(b)&&b[7]!==15&&z> -24){
   if(c===0x799299||c===0x252933)return soft
   if(w===d&&w<.16&&h>.03)return pipe
   if(w>.045&&d>.042&&h>.023)return bevel
@@ -1187,9 +1232,9 @@ const mat=new T.MeshBasicMaterial()
 mat.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 p,N;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\np=(instanceMatrix*vec4(position,1.)).xyz;N=normalize(normal/max(vec3(.002),vec3(instanceMatrix[0].x,instanceMatrix[1].y,instanceMatrix[2].z)));')
  s.uniforms.zonePower={value:levels};s.uniforms.timber={value:surfaces[0]};s.uniforms.plaster={value:surfaces[1]};s.uniforms.stone={value:surfaces[2]}
- s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse;s.uniforms.beam=beam;s.uniforms.forward=forward;s.uniforms.eyeLight={value:cam.position}
+ s.uniforms.story14=storey;s.uniforms.aoMap2={value:ao};s.uniforms.grainMap={value:noise};s.uniforms.pulse=pulse;s.uniforms.beam=beam;s.uniforms.forward=forward;s.uniforms.eyeLight={value:cam.position}
  Object.assign(s.uniforms,{mossMap:{value:moss},topDepth:{value:roof.buffer.depthTexture},torchDepth:{value:handheld.buffer.depthTexture},topVP:{value:roof.matrix},torchVP:{value:handheld.matrix},coverage})
- s.fragmentShader=shadowCode+powerGLSL+'uniform sampler2D aoMap2,grainMap,timber,plaster,stone;uniform float pulse,beam;uniform vec3 forward,eyeLight;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+ s.fragmentShader=shadowCode+powerGLSL+'uniform float story14;uniform sampler2D aoMap2,grainMap,timber,plaster,stone;uniform float pulse,beam;uniform vec3 forward,eyeLight;varying vec3 p,N;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
  vec2 uv=abs(N.y)>.5?p.xz:vec2(p.x+p.z,p.y);
  if(p.x< -2.2 || p.x>26.2){
  vec2 unit=uv*vec2(1.2,.81);
@@ -1222,7 +1267,8 @@ mat.onBeforeCompile=s=>{
  float f=texture2D(grainMap,uv*.28).r;
  float grime=texture2D(grainMap,uv*vec2(.019,.007)).r;
  float stain=texture2D(grainMap,uv*.003).r;
- float surface=texture2D(plaster,uv/3.1).r;
+ vec2 ageUV=uv+vec2(2.734,1.761)*story14;
+ float surface=texture2D(plaster,ageUV/3.1).r;
  float grain=texture2D(timber,(abs(N.y)>.7?uv.yx:uv)/1.46).r;
  bool oak=diffuseColor.r>diffuseColor.g*1.62&&diffuseColor.g>.047;
  if(oak){
@@ -1283,7 +1329,7 @@ mat.onBeforeCompile=s=>{
  lit+=vec3(.16,.21,.25)*rim*(.65+polish*.55);
  lit+=vec3(.04,.1,.18)*max(0.,-p.x)*smoothstep(.1,.3,abs(sin(p.z*2.094)));
  lit*=.23+.77*shadow;
- lit*=.63+.37*smoothstep(.0,.019,min(tile.x,tile.y));
+ if(wash)lit*=.63+.37*smoothstep(.0,.019,min(tile.x,tile.y));
  }
  if(p.z< -28.&&p.y<3.42){
   float chips2=texture2D(stone,uv/2.2).r;
@@ -1300,11 +1346,17 @@ mat.onBeforeCompile=s=>{
  lit+=vec3(.86,.78,.57)*l*bounce*blink;
  lit+=vec3(.036,.064,.102)*sky;
  lit=mix(vec3(.016,.025,.037)+sky*vec3(.026,.053,.096)+lit*.036,lit,power);
+ if(p.z<3.&&p.z> -24.){
+  float paneZ=abs(mod(p.z+.04,3.)-1.5);
+  float panes=(1.-smoothstep(1.15,1.49,paneZ))*(.58+.42*smoothstep(.025,.14,paneZ));
+  float spill14=exp(-.66*min(abs(p.x+1.8),abs(p.x-25.8)));
+  lit+=vec3(.027,.048,.076)*spill14*panes*(.38+.62*max(0.,N.y));
+ }
  lit*=vec3(.51,.57,.62);
  if(coverage>.001&&power>.001)lit*=1.-.79*power*coverage*blocked10(topDepth,topVP,p,N,1.38);
  if(p.y<3.11&&p.z<3.&&p.z> -24.){
   bool inside=localX>1.91&&localX<9.93;
-  vec2 wetUV=uv+vec2(float(localX>1.91)*3.4,0.);
+  vec2 wetUV=ageUV+vec2(float(localX>1.91)*3.4,0.);
   vec3 growth=texture2D(mossMap,wetUV*.46).rgb;
   float pool=texture2D(mossMap,wetUV*.137+vec2(.31,.49)).g;
   float edgeWet=1.-smoothstep(.0,1.38,min(min(abs(localX-2.),abs(localX-10.)),min(mod(3.-p.z,9.),9.-mod(3.-p.z,9.))));
@@ -1327,9 +1379,9 @@ mat.onBeforeCompile=s=>{
   vec2 cell=floor(grid),q=fract(grid);
   vec2 seam=min(q,1.-q)*vec2(.6,1.2);
   float edge=min(seam.x,seam.y);
-  float rng=fract(sin(dot(cell,vec2(31.3,27.4)))*1357.9);
+  float rng=fract(sin(dot(cell+story14,vec2(31.3,27.4)))*1357.9);
   float patina=texture2D(plaster,p.xz*.43+cell*.036).r;
-  float damp=texture2D(mossMap,p.xz*.119).g;
+  float damp=texture2D(mossMap,ageUV*.119).g;
   float leak=smoothstep(.34,.53,damp+.21*(patina-.5)+.05*rng);
   vec2 dots=p.xz*74.;
   float hole=(1.-smoothstep(.09,.22,length(fract(dots)-.5)))*(1.-smoothstep(.27,.88,length(fwidth(dots))));
@@ -1347,12 +1399,12 @@ mat.onBeforeCompile=s=>{
  vec3 ray=p-eyeLight;
  float range=length(ray);
  float cone=dot(ray/range,forward);
- float core=smoothstep(.956,.992,cone);
+ float core=.62*smoothstep(.937,.997,cone)+.38*pow(max(.0,cone),58.);
  float spill=smoothstep(.81,.98,cone);
  float incidence=max(.08,dot(-ray/range,N));
  float reach=beam*(1.-.93*blocked10(torchDepth,torchVP,p,N,.94))*(core*1.96+spill*.28)/(1.+range*range*.055);
  lit+=vec3(1.,.94,.78)*reach*incidence;
- vec2 reliefUV=oak?uv.yx/1.46:uv/3.1;
+ vec2 reliefUV=oak?(abs(N.y)>.7?uv.yx:uv)/1.46:ageUV/3.1;
  vec2 texel=vec2(.0017,0.);
  float base12=oak?grain:surface;
  float gx=(oak?texture2D(timber,reliefUV+texel).r:texture2D(plaster,reliefUV+texel).r)-base12;
@@ -1363,7 +1415,43 @@ mat.onBeforeCompile=s=>{
  lit+=reach*(.47*(dot(micro,eye)-dot(N,eye))+(oak?.34:.15)*sheen);
  lit=max(lit,vec3(.003));
  }
- float pores=texture2D(plaster,uv*.51).g;
+ // Mineral wash, tide lines and varying surface roughness under raking light.
+ float pores=texture2D(plaster,ageUV*.51).g;
+ if(!wash&&abs(p.y)<.005){
+  bool classFloor=localX>1.94&&localX<9.8&&p.z<3.&&p.z> -24.;
+  float wax=texture2D(stone,ageUV*vec2(.37,.24)).g;
+  float shine=pow(clamp(dot(eye,N),0.,1.),12.);
+  if(classFloor){
+   vec2 strip=vec2(p.x/.142,p.z/1.21);
+   strip.y+=fract(sin(floor(strip.x)*43.9+story14)*457.39);
+   vec2 board=floor(strip),edge=min(fract(strip),1.-fract(strip))*vec2(.142,1.21);
+   float id=fract(sin(dot(board,vec2(4.31,33.1)))*537.3);
+   float timber14=texture2D(timber,vec2(strip.y*.83+id,strip.x*.165)).r;
+   float join=smoothstep(.0004,.0036,min(edge.x,edge.y));
+   float wear=smoothstep(.32,.63,wax+.15*id);
+   vec3 oak14=mix(vec3(.126,.072,.039),vec3(.256,.194,.122),wear);
+   outgoingLight=mix(outgoingLight,oak14*(.46+1.06*timber14+.16*id),.63);
+   outgoingLight*=.57+.43*join;
+  }else{
+   vec2 tile14=abs(fract(p.xz/.6)-.5);
+   float line=smoothstep(.49,.499,max(tile14.x,tile14.y));
+   outgoingLight*=.77+.5*wax-.27*line;
+  }
+  lit+=vec3(.14,.16,.18)*shine*beam*smoothstep(.92,.995,dot(-eye,forward))*smoothstep(.31,.58,wax);
+ }
+ if(!wash&&abs(N.y)<.15&&!oak&&p.y>.03&&p.y<3.38&&diffuseColor.g>.075){
+  float streak14=texture2D(plaster,ageUV*vec2(1.3,.124)).r;
+  float tide=1.-smoothstep(.06,.49,p.y-.59*(surface-.44));
+  float salt=smoothstep(.53,.69,pores*.52+surface*.31+streak14*.17+.105*tide);
+  outgoingLight=mix(outgoingLight,vec3(.197,.178,.143)*(.34+pores),salt*.59);
+  lit*=1.-.37*tide-.11*streak14;
+ }
+ if(abs(p.y-3.4)<.004&&N.y<-.85){
+  float damp14=texture2D(mossMap,ageUV*.21).g+.26*(pores-.46);
+  float halo14=1.-smoothstep(.002,.036,abs(damp14-.429));
+  outgoingLight*=1.-vec3(.19,.29,.39)*halo14;
+  lit*=.73+.29*smoothstep(.0,.82,min(abs(localX-1.84),abs(localX-9.86)));
+ }
  lit*=.72+.48*pores;
  outgoingLight*=lit;
  }
@@ -1397,14 +1485,14 @@ propMaterial.onBeforeCompile=s=>{
 // Cull groups outside the camera instead of drawing both wings every frame.
 const groups=new Map(),variants3D=[]
 for(const b of blocks){
- const key=b[7]+":"+profileOf(b).id+":"+Math.floor((b[0]+2)/8)+','+Math.floor((3-b[2])/9)
+ const key=(desks14.has(b)?"desk":"")+b[7]+":"+profileOf(b).id+":"+Math.floor((b[0]+2)/8)+','+Math.floor((3-b[2])/9)
  if(!groups.has(key))groups.set(key,[])
  groups.get(key).push(b)
 }
 for(const batch of groups.values()){
-const mesh=new T.InstancedMesh(profileOf(batch[0]),batch[0][7]!==15&&batch[0][2]>-24?propMaterial:mat,batch.length)
+const mesh=new T.InstancedMesh(profileOf(batch[0]),!desks14.has(batch[0])&&batch[0][7]!==15&&batch[0][2]>-24?propMaterial:mat,batch.length)
 batch.forEach(([x,y,z,w,h,d,c],i)=>{mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c))})
-mesh.layers.enable(3);scene.add(mesh)
+mesh.matrixAutoUpdate=false;mesh.layers.enable(3);scene.add(mesh)
 if(batch[0][7]!==15){
  mesh.userData.mask=batch[0][7];mesh.visible=enabled(mesh.userData.mask);variants3D.push(mesh)
 }
@@ -1533,8 +1621,6 @@ function pose(o){
 for(let wing of [0,16])for(let i=0;i<3;i++){
  const z=-9*i
  door(wing+1.9,z);door(wing+1.9,z-4.5,false,1)
- for(const dx of [3.42,5,6.59,8.14])for(const dz of [-3.18,-1.88,.88,2.08])
-  spots.push({x:wing+dx,z:z+dz,wing,start:z})
 
 }
 for(let j=0;j<2;j++)for(let i=0;i<3;i++)door(1.39+8*j+1.78*i,10.55,true)
@@ -1786,6 +1872,21 @@ document.onpointerlockchange=()=>{
  mouseFallback=false;edge=0;firstMove=!!document.pointerLockElement
  if(!firstMove&&started&&!paused&&!won)showSheet()
 }
+// Level-specific 2 m spatial bins for avatar and pursuit collision tests.
+const wallBins14=floors.map((_,i)=>{
+ const bins=new Map()
+ for(const wall of walls){
+  const [minX,maxX,minZ,maxZ,mask=15]=wall
+  if(!(mask&(1<<i)))continue
+  for(let u=Math.floor(minX/2);u<=Math.floor(maxX/2);u++)
+   for(let v=Math.floor(minZ/2);v<=Math.floor(maxZ/2);v++){
+    const id=u*64+v
+    if(!bins.has(id))bins.set(id,[])
+    bins.get(id).push(wall)
+   }
+ }
+ return bins
+})
 function free(a,b){
  if(a< -1.55||a>25.55||b< -33.87||b>14.3)return false
  if(b>6.66&&a>17){
@@ -1798,7 +1899,7 @@ function free(a,b){
   if(a>17.55||Math.abs(u)>1.53)return false
   if(b> -31.5&&(Math.abs(u-.21)<.19||level+flightAt(a)<1||level+flightAt(a)>4))return false
  }
- return !helpers.some(h=>h.root.visible&&Math.hypot(a-h.x,b-h.z)<.39)&&!blocked(a,b)&&!walls.some(([l,r,f,g,m=15])=>enabled(m)&&a>l&&a<r&&b>f&&b<g)
+ return !helpers.some(h=>h.root.visible&&Math.hypot(a-h.x,b-h.z)<.39)&&!blocked(a,b)&&!wallBins14[level-1].get(Math.floor(a/2)*64+Math.floor(b/2))?.some(w=>a>w[0]&&a<w[1]&&b>w[2]&&b<w[3])
 }
 function locationName(x,z){
  if(z<=-31.2)return '계단참 · '+(flightAt(x)>0?'왼쪽 '+(level+1)+'층　오른쪽 '+level+'층':'왼쪽 '+level+'층　오른쪽 '+(level-1)+'층')
@@ -1847,7 +1948,7 @@ function buildStudent(profile,index){
   rings.forEach(([y,w,d,z=0],i)=>{
    for(let j=0;j<n;j++){
     const a=j*2*pi/n,k=i*n+j,r=i*n+(j+1)%n
-    const crease=1+.025*sin(a*7+y*28)+.021*sin(a*3-y*53)+.013*cos(a*11+y*41)
+    const crease=1+.018*sin(y*117.+2.3*sin(3.*a)+a)+.025*sin(a*7+y*28)+.021*sin(a*3-y*53)+.013*cos(a*11+y*41)
     pos.push(w*sin(a)*crease,y+.004*sin(a*3+y*33),d*cos(a)*crease+z)
     if(i)idx.push(k-n,r-n,k,r-n,r,k)
    }
@@ -1860,10 +1961,17 @@ function buildStudent(profile,index){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3))
   geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals()
-  const m=mat.clone();m.side=T.DoubleSide
+  const m=mat.clone();m.userData.woven=true;m.userData.jacket=mat===cloth;m.side=T.DoubleSide
   return part(parent,geo,m)
  }
- section(body,cloth,[[-.066,.01,.01],[-.065,.18,.129],[.04,.178,.127],[.14,.16,.111],[.32,.178,.118],[.444,.212,.116],[.486,.202,.093],[.535,.079,.068],[.538,.01,.01]])
+ const jacket=section(body,cloth,[[-.07,.16,.118],[-.064,.182,.132],[-.04,.183,.13],[.023,.178,.126],[.071,.169,.12],[.101,.175,.12],[.129,.16,.111],[.175,.165,.116],[.206,.161,.112],[.27,.177,.12],[.32,.179,.121],[.367,.19,.119],[.411,.208,.113],[.45,.214,.107],[.486,.198,.096],[.514,.142,.078],[.535,.079,.068],[.538,.01,.01]],32)
+ const hem=jacket.geometry.attributes.position.clone()
+ for(let i=0;i<hem.count;i++){
+  const u=hem.getX(i),y=hem.getY(i),v=hem.getZ(i)
+  const fall=1-T.MathUtils.smoothstep(y,-.07,.17)
+  hem.setXYZ(i,u*(1+.09*fall),y+fall*(.012+.013*sin(23*u)),v-fall*(.024+.009*cos(u*34)))
+ }
+ jacket.geometry.morphAttributes.position=[hem];jacket.updateMorphTargets()
  section(body,white,[[.47,.09,.082],[.525,.082,.077],[.541,.069,.067],[.542,.01,.01]])
  oval(body,skin,0,.577,0,.062,.089,.062)
  oval(neck,skin,0,.046,.013,.067,.085,.061)
@@ -2090,7 +2198,7 @@ function buildStudent(profile,index){
  root.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.layers.enable(3);if(o.material?.isMeshStandardMaterial)materials.add(o.material)})
  for(const m of materials){
   const original=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey()
-  const fabric=m===cloth||m===pants||m===white||m===tie
+  const fabric=m===cloth||m===pants||m===white||m===tie||m.userData.woven
   m.customProgramCacheKey=()=>key+'-student12-'+fabric
   m.onBeforeCompile=(s,r)=>{
    original(s,r);Object.assign(s.uniforms,{actorLight,flash12:beam,aim12:forward,cloth12:{value:surfaces[1]}})
@@ -2105,7 +2213,11 @@ function buildStudent(profile,index){
     ${fabric?`
     vec2 stitch=vec2(local12.x+local12.z,local12.y);
     float dust=texture2D(cloth12,stitch*2.7).g;
-    float weave=cos(stitch.x*1050.)*sin(stitch.y*980.)*max(0.,1.-length(fwidth(stitch))*350.);
+    vec2 bias=vec2(stitch.x+stitch.y,stitch.y-stitch.x);
+    float weave=cos(bias.x*742.)*sin(bias.y*721.)*max(0.,1.-length(fwidth(stitch))*230.);
+    float nap=pow(1.-lambert12,3.);
+    outgoingLight+=diffuseColor.rgb*nap*(.14*fall12+.099*actorLight);
+    outgoingLight*=.91+.13*smoothstep(-.04,.18,local12.y)+.065*sin(stitch.y*86.+sin(stitch.x*47.));
     outgoingLight*=.71+.51*dust+.062*weave;
     `:''}
     #include <opaque_fragment>`)
@@ -2123,6 +2235,9 @@ function buildStudent(profile,index){
   return (t,dt)=>{
    const dx=x-profile.x,dz=z-profile.z,near=Math.hypot(dx,dz)<3.6
    const wave=sin(t*(2.3+role*.3)+role),panic=sin(t*18)*.022
+   jacket.morphTargetInfluences[0]=.08+.05*wave
+   knot.rotation.z=.033*wave+.019*role-.039
+   knot.rotation.x=-.045-.018*wave
    const damp=1-Math.exp(-dt*5)
    response+=((profile.person.spoken?1:0)-response)*damp
    const target=near?Math.atan2(dx,dz):-2.1+.23*wave
@@ -2238,7 +2353,10 @@ function buildStudent(profile,index){
   if(index===0)neck.rotation.y+=.14*sin(clock*2)*(1-drive)
   if(index===2)neck.rotation.x+=.3*morph*sin(clock*12)
   face.scale.y=1+morph*.108;face.position.y=-morph*.012;change.value=morph
-  knot.rotation.x=-.22*run-.12*beat;knot.rotation.z=.21*swing
+  jacket.morphTargetInfluences[0]=Math.min(1,.08+.53*run+.24*beat+.27*tension)
+  const tieLag=1-Math.exp(-dt*12)
+  knot.rotation.x+=(-.05-.31*run-.19*beat-.16*tension-knot.rotation.x)*tieLag
+  knot.rotation.z+=(.27*swing+.06*sin(clock*3)-knot.rotation.z)*tieLag
   for(const l of limbs){
    const {s,hip,knee,foot}=l
    const lift=Math.max(0,s*cos(phase))*drive
@@ -2271,6 +2389,8 @@ function buildStudent(profile,index){
   }
   root.scale.copy(previous.scale)
   cloth.color.setHex(helpers[p.role].coat)
+  root.traverse(o=>{if(o.material?.userData.jacket)o.material.color.copy(cloth.color)})
+  tie.color.setHex([0x364b52,0x613237,0x243941,0x4d4032,0x413250][p.role])
   root.visible=true
   root.position.set(p.x,0,p.z);angle=Math.atan2(x-p.x,z-p.z);root.rotation.y=angle
   goalX=x;goalZ=z;seen=velocity=morph=twist=0;switchTo('turn')
@@ -2294,6 +2414,8 @@ const helpers=rooms.map((person,i)=>{
  return h
 })
 function selectRoom(){
+ const lockers=spots.filter(o=>o.locker)
+ spots.splice(0,spots.length,...lockers,...seatMap[level-1])
  if(atlas.dataset.level!==String(level)){
   const f=current()
   if(f.contacts)ctx.drawImage(f.contacts,0,0)
