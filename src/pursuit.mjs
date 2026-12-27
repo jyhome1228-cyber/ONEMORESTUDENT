@@ -74,6 +74,16 @@ export function pursuit(ctx,id,pair,origin,lane,dir,ms,still){
    else stride(ctx,changed,0,feet,H,light,still?0:beatPhase,true,true)
   }
   ctx.restore()
+  // The beam catches the face first. Keep the unlit side and uniform in room shadow.
+  ctx.save()
+  ctx.globalCompositeOperation='source-atop'
+  const lightX=X+offset*H-H*.035,lightY=Y-H*(1-cy)
+  const beam=ctx.createRadialGradient(lightX,lightY,H*.045,lightX,lightY,H*.72)
+  beam.addColorStop(0,'rgba(5,9,10,.035)')
+  beam.addColorStop(.23,'rgba(6,11,12,.30)')
+  beam.addColorStop(1,'rgba(3,7,8,.71)')
+  ctx.fillStyle=beam;ctx.fillRect(0,0,w,h)
+  ctx.restore()
   ctx.fillStyle=shade;ctx.globalAlpha=.26+.46*p+.28*strike;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1
   const q=progress(id,clamp(t+lead))
   return {beat:(.74*q+.26*q*q)*(count+.44),pan:clamp(X/w)*2-1,pose:p<reveal?0:p<reach?1:2}

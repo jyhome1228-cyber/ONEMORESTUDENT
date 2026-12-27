@@ -2,7 +2,7 @@ import {studentView} from './student-views.mjs?v=motion20'
 import {escapeSequence} from './escape.mjs?v=students2'
 import {wings,explore} from './wing.mjs?v=11'
 import {pairedAtlases,refreshedPair01,frameFrom,stride,figure} from './cast.mjs?v=student20'
-import {pursuit} from './pursuit.mjs?v=20'
+import {pursuit} from './pursuit.mjs?v=20c'
 import {collision,lastBreath,foot,impactLead,mix,audio,doorCue,scare} from './noise.mjs?v=11'
 const $=id=>document.getElementById(id),action=$('action'),scene=$('scene'),fx=$('fx'),g=$('ghost')
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
