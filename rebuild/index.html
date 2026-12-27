@@ -9,9 +9,17 @@ button{width:58px;height:58px;right:5%;font:12px system-ui;padding:0;backdrop-fi
 .touch #hint{bottom:auto;top:16%;font-size:12px}
 @media(max-height:500px){.touch #hint{top:23%}#torch{bottom:calc(9% + 70px);right:calc(5% + 70px)}}
 @media(max-width:350px){#pad{left:3%}button{right:3%}}
+#actions,#note,#count{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 3px #000}
+#actions{bottom:16%;display:flex;gap:6px}#actions button{position:static;display:block;border-radius:3px;width:auto;height:44px;padding:0 14px;background:#0a171be6;color:#fff;font:13px system-ui}
+#actions [hidden]{display:none!important}#note{top:26%;pointer-events:none}#count{top:68px;left:6%;transform:none;font-size:12px;pointer-events:none}
+#veil.inside{background:radial-gradient(ellipse,transparent 14%,#000b 69%,#000 96%)}
+.touch #actions{bottom:31%}.touch #hint{top:20%}
+@media(max-height:500px){.touch #actions{bottom:6%}}
+@media(max-width:500px){.touch #actions{bottom:auto;top:56%}#actions button{padding:0 9px}#note{top:32%}}
 </style>
 <div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
+<div id=count>단서 0 / 6</div><div id=note></div><div id=actions><button id=action hidden></button><button id=latch hidden></button></div>
 <script>
 const hint=document.querySelector('#hint')
 function load(n=0){
@@ -123,9 +131,6 @@ for(let j=0;j<3;j++){
  box(1.32,2.67,z+.95,1,.39,.06,trim)
  sign(1.32,2.67,z+.985,.96,.35,id)
  sign(1.8,2.79,z,1,.38,id,-Math.PI/2)
- box(1.74,1.2,z-1.85,.1,2.4,1.78,wood)
- box(1.68,1.68,z-1.85,.04,.95,1.37,0x233532)
- box(1.62,1,z-1.17,.06,.25,.06,0xc5c6a1)
  for(let k=0;k<3;k++){if(!shift)windows(-1.81,z+1.5-3*k);if(shift)windows(9.81,z+1.5-3*k)}
  for(let dx of [-1.52,-1.44])box(dx,3.23,z-1.5,.036,.036,9,0x636864)
  for(let dz of [-4.7,-.3])box(-1.48,3.28,z+dz,.19,.21,.04,trim)
@@ -275,7 +280,6 @@ for(let j=0;j<2;j++){
  for(let n=0;n<4;n++)box(x+.5+n*1.78,1.08,11.75,.09,2.13,2.4,0x526d75,true)
  for(let n=0;n<3;n++){
   const u=x+1.39+n*1.78
-  box(u-.72,1.11,11.17,.065,1.96,1.28,0x839793,true)
   box(u, .23,12.16,.53,.46,.69,0xbabcad,true)
   box(u,.64,12.65,.61,.82,.24,0xdad9ca,true)
   box(u,.46,12.13,.37,.02,.43,trim)
@@ -303,7 +307,6 @@ for(let j=0;j<2;j++){
   const u=x+1.39+n*1.78
   box(u,2.49,12.88,.3,.18,.03,trim)
   sign(u,2.49,12.85,.29,.17,'0'+(n+1),Math.PI)
-  box(u-.67,1.07,10.71,.074,.15,.07,0x919897)
  }
 }
 // Three flights share the upper gallery
@@ -493,7 +496,7 @@ const pad=$('pad'),run=$('run'),room=$('room'),view=gl.domElement,keys={}
 const rear=$('rear'),duck=$('duck'),torch=$('torch')
 const touch=navigator.maxTouchPoints>0
 document.body.classList.toggle('touch',touch)
-const help=touch?'왼쪽 이동 · 오른쪽 스와이프 · 뒤보기는 길게':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등'
+const help=touch?'왼쪽 이동 · 오른쪽 스와이프 · 물건에 손전등 비추기':'화면 클릭 후 마우스로 둘러보기 · Esc 해제<br>WASD 이동　Shift 달리기　Q 뒤보기　C 또는 Ctrl 앉기　F 손전등<br>E 상호작용　L 문 잠금 · 해제'
 hint.innerHTML=help
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
@@ -510,7 +513,225 @@ for(const el of [run,duck,torch]){
 }
 rear.onpointerdown=e=>{rear.setPointerCapture(e.pointerId);mark(rear,true)}
 rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
+// Doors, desks and evidence use the same world coordinates as the collision map.
+const doors=[],spots=[],clues=[],action=$('action'),latch=$('latch'),note=$('note')
+let refuge=null,found=0,noticeUntil=0,stride=0,foot=1
+function notify(msg){
+ note.textContent=msg;noticeUntil=performance.now()+2100
+}
+function panel(g,x,y,z,w,h,d,color){
+ const m=new T.Mesh(cube,new T.MeshBasicMaterial({color}))
+ m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m
+}
+function door(x,z,stall=false,dir=-1){
+ const g=new T.Group();scene.add(g)
+ const o={x,z,g,stall,dir,open:1,goal:1,locked:false}
+ doors.push(o)
+ if(stall){
+  g.position.set(x-.765,0,z)
+  o.leaf=new T.Group();g.add(o.leaf);o.leaf.position.x=.765
+  for(const h of [g,o.leaf]){
+   panel(h,.382,1.13,0,.76,1.94,.06,0x455958)
+   panel(h,.38,2.09,0,.765,.042,.072,0x233536)
+  }
+  for(const s of [-1,1])panel(o.leaf,.57,1.07,s*.055,.095,.13,.07,0x797c70)
+  o.light=panel(o.leaf,.57,1.22,0,.1,.035,.09,0x8bae90)
+ }else{
+  g.position.set(x+(dir<0?-.14:.14),0,z)
+  panel(g,0,.62,0,.085,1.24,1.73,0x423123)
+  panel(g,0,2.28,0,.085,.23,1.73,0x493529)
+  for(let s of [-1,1]){
+   panel(g,0,1.7,s*.79,.085,.96,.15,0x493529)
+   panel(g,s*.064,1.03,-dir*.67,.048,.25,.06,0x9a9175)
+  }
+  const pane=panel(g,0,1.7,0,.03,.95,1.44,0x27403f)
+  pane.material.transparent=true;pane.material.opacity=.53
+  o.light=panel(g,0,1.17,-dir*.55,.11,.05,.072,0x8bae90)
+ }
+ pose(o)
+}
+function pose(o){
+ const p=o.open*o.open*(3-2*o.open)
+ if(o.stall){o.g.rotation.y=-1.55*p;o.leaf.rotation.y=3.10*p}
+ else o.g.position.z=o.z+p*o.dir*1.77
+}
+for(let wing of [0,16])for(let i=0;i<3;i++){
+ const z=-9*i
+ door(wing+1.9,z);door(wing+1.9,z-4.5,false,1)
+ for(const dx of [3.42,5,6.59,8.14])for(const dz of [-3.18,-1.88,.88,2.08])
+  spots.push({x:wing+dx,z:z+dz,wing,start:z})
+ const k=i+(wing?3:0),g=new T.Group()
+ scene.add(g);g.position.set(wing+5.9,1.044,z-5.14)
+ const names=['당직 열쇠','학생증','비상 퓨즈','출입 카드','방송실 열쇠','접힌 쪽지']
+ const obj={x:g.position.x,z:g.position.z,g,name:names[k]}
+ if(k===0||k===4){
+  panel(g,0,0,0,.22,.035,.045,0x90805c)
+  panel(g,.1,0,.03,.042,.032,.07,0x978455)
+  obj.face=panel(g,-.108,0,0,.076,.036,.115,0xd2ae68)
+ }else{
+  obj.face=panel(g,0,0,0,.245,.036,k===2?.066:.16,0x817b61)
+  panel(g,-.064,.022,0,.05,.01,.068,0x3d5453)
+ }
+ clues.push(obj)
+}
+for(let j=0;j<2;j++)for(let i=0;i<3;i++)door(1.39+8*j+1.78*i,10.55,true)
+for(let u of [4.1,11.9]){
+ const g=new T.Group();g.position.set(u,0,6.68);scene.add(g)
+ const steel=0x354a46
+ for(let a of [-1,1]){
+  panel(g,a*.425,1,0,.045,2,.83,steel)
+  panel(g,0,1+a*.975,0,.88,.05,.84,steel)
+ }
+ panel(g,0,1,.39,.85,2,.05,0x192321)
+ panel(g,0,.62,-.4,.84,1.24,.04,steel)
+ panel(g,0,1.79,-.4,.84,.42,.04,steel)
+ for(let i=0;i<6;i++)panel(g,0,1.25+i*.064,-.4,.84,.033,.047,0x23322e)
+ panel(g,.31,1,-.46,.047,.25,.075,0x92937f)
+ panel(g,0,1.78,-.43,.29,.098,.02,0xb9b098)
+ walls.push([u-.7,u+.7,6.02,7])
+ spots.push({x:u,z:6.68,locker:true})
+}
+function blocked(a,b){
+ return doors.some(o=>{
+  if(!o.stall)return Math.abs(a-o.g.position.x)<.29&&Math.abs(b-o.g.position.z)<1.11
+  const dx=a-o.x+.765,dz=b-o.z,c=Math.cos(o.g.rotation.y),s=-Math.sin(o.g.rotation.y)
+  for(const u of [dx,1.53*c-dx]){
+   const t=T.MathUtils.clamp(u*c+dz*s,0,.765)
+   if(Math.hypot(u-c*t,dz-s*t)<.257)return true
+  }
+  return false
+ })
+}
+// Shoe contact, panel travel and latch transients.
+let ac,buf
+function wake(){
+ if(!window.AudioContext)return
+ if(!ac){
+  ac=new AudioContext()
+  buf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
+  const v=buf.getChannelData(0)
+  for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
+ }
+ if(ac.state==='suspended')ac.resume().catch(()=>{})
+}
+for(const e of ['pointerdown','keydown','touchend'])document.addEventListener(e,wake,true)
+function hit(hz,vol,len,delay=0,pan=0,tone=false){
+ if(!ac||ac.state!=='running')return
+ const s=tone?ac.createOscillator():ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter()
+ const t=ac.currentTime+delay
+ if(tone){s.frequency.setValueAtTime(hz,t);s.frequency.exponentialRampToValueAtTime(hz*.57,t+len)}
+ else{s.buffer=buf;s.playbackRate.value=.96+.08*Math.random()}
+ f.type='bandpass';f.frequency.value=hz;f.Q.value=tone?.5:1.1
+ const p=ac.createStereoPanner();p.pan.value=pan
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.009)
+ g.gain.exponentialRampToValueAtTime(.0001,t+len)
+ s.connect(f).connect(g).connect(p).connect(ac.destination)
+ s.start(t,tone?0:Math.random()*.27);s.stop(t+len)
+}
+function steps(delta,run,quiet){
+ stride+=delta
+ const span=quiet?.49:run?.97:.74
+ if(!delta||stride<span)return
+ stride%=span;foot=-foot
+ const tile=z>7,stairs=z< -28,wood=spots.some(s=>!s.locker&&x>s.wing+1.9&&x<s.wing+9.85&&z<s.start+3&&z>s.start-6)
+ const volume=quiet?.032:run?.17:.105,h=(tile?1890:stairs?780:wood?420:1050)*(.9+Math.random()*.2)
+ hit(wood?123:stairs?160:187,volume*.65,.129,0,foot*.16,true)
+ hit(h,volume,.14,.01,foot*.16);hit(h*1.6,volume*.48,.11,run?.05:.087,foot*.13)
+ if(!wood)hit(h,volume*(tile?.4:.22),.23,tile?.079:.118,-foot*.32)
+}
+function target(){
+ if(refuge)return refuge
+ let best=null,score=-Infinity
+ for(const o of [...doors,...spots,...clues]){
+  const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz)
+  if(d>2.05||o.taken)continue
+  const facing=-(dx*Math.sin(yaw)+dz*Math.cos(yaw))/Math.max(.01,d)
+  let priority=facing*1.4-d
+  if(o.name){
+   if(d>1.95||!o.lit)continue
+   priority+=5
+  }else if(o.goal!=null){
+   if(o.stall&&(Math.abs(dx)>.835||z<9.02)||!o.stall&&Math.abs(dz)>1.08)continue
+   priority+=1.1
+  }else if(o.locker){
+   if(z>6.4||d>1.8||facing<.22)continue
+  }else{
+   if(x<o.wing+2.1||x>o.wing+9.7||z<o.start-5.9||z>o.start+2.9||d>1.21||facing<.38)continue
+   priority+=.45
+  }
+  if(priority>score){score=priority;best=o}
+ }
+ return best
+}
+function use(lock=false){
+ const o=target()
+ if(!o)return
+ if(refuge){
+  if(lock)return
+  yaw=refuge.yaw;pitch=refuge.pitch;refuge=null
+  hit(410,.1,.25);return
+ }
+ if(o.goal!=null){
+  if(o.open!==o.goal)return
+  if(lock){
+   if(o.open)return notify('문을 먼저 닫으세요')
+   o.locked=!o.locked;o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)
+   hit(2430,.2,.09);hit(680,.22,.11,.065);notify(o.locked?'잠금 완료':'잠금 해제');return
+  }
+  if(o.locked)return notify('잠금을 먼저 해제하세요')
+  if(o.stall&&z>=10.92&&z<11.56&&Math.abs(x-o.x)<.53){
+   // Settle into the free space between the folding panels and the bowl.
+   if(free(o.x,11.49)){x=o.x;z=11.49}
+  }else if(o.stall?z>10.24&&z<11.32:Math.abs(x-o.g.position.x)<.31)return notify('문에서 한 걸음 물러나세요')
+  o.goal=1-o.goal
+  if(!o.stall)for(let n=0;n<5;n++)hit(240+n*28,.072,.16,n*.059)
+  else hit(540,.032,.22,.02,0,true)
+  hit(o.stall?970:370,.18,.43);hit(o.stall?1580:730,.096,.32,.085)
+  return
+ }
+ if(lock)return
+ if(o.name){
+  o.taken=true;o.g.visible=false;found++
+  $('count').textContent='단서 '+found+' / 6'
+  notify(o.name+' 발견'+(found===6?' · 전부 찾았습니다':''));hit(1600,.15,.18);return
+ }
+ refuge={...o,yaw,pitch}
+ yaw=o.locker?0:yaw+Math.PI;pitch=-.025
+ note.textContent="";mark(torch,false);mark(run,false);hit(o.locker?610:320,.13,.26)
+}
+for(const b of [action,latch])b.onpointerdown=e=>{e.preventDefault();use(b===latch)}
+function updateUse(dt){
+ for(const o of doors){
+  if(o.open===o.goal)continue
+  const old=o.open
+  o.open=T.MathUtils.clamp(old+Math.sign(o.goal-old)*dt*2.6,0,1);pose(o)
+  if(blocked(x,z)){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
+  if(o.open===o.goal){hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
+ }
+ for(const o of clues){
+  const ray=o.g.position.clone().sub(cam.position)
+  o.lit=!refuge&&active(torch)&&ray.length()<3.4&&ray.normalize().dot(forward.value)>.91&&z>o.z
+  o.face.material.color.setHex(o.lit?0xffde87:0x807558)
+ }
+ const o=target()
+ $('veil').classList.toggle('inside',!!refuge)
+ action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
+ if(o){
+  const msg=refuge?'나오기':o.name?o.name+' 줍기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
+  const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
+  if(action.textContent!==a)action.textContent=a
+  if(latch.textContent!==b)latch.textContent=b
+ }
+ if(performance.now()>noticeUntil){
+  const near=!refuge&&clues.some(c=>!c.taken&&Math.hypot(x-c.x,z-c.z)<2&&z>=c.z)
+  const tip=near&&!o?.lit?(active(torch)?'교탁 위를 비춰 보세요':'손전등으로 교탁을 살펴보세요'):''
+  if(note.textContent!==tip)note.textContent=tip
+ }
+}
+
 onkeydown=e=>{
+ if(!e.repeat&&['KeyE','KeyL'].includes(e.code))use(e.code==='KeyL')
+
  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggle(torch)
  if(e.code==='KeyQ'||e.code.startsWith('Arrow'))e.preventDefault()
  keys[e.code]=true
@@ -578,7 +799,7 @@ function free(a,b){
  if(b>7&&(a<.35||a>15.65))return false
  if(b< -28&&a>17.55)return false
  if(b< -28&&b> -34&&Math.abs(a-8*Math.round(a/8))>1.55)return false
- return !walls.some(([l,r,f,g])=>a>l&&a<r&&b>f&&b<g)
+ return !blocked(a,b)&&!walls.some(([l,r,f,g])=>a>l&&a<r&&b>f&&b<g)
 }
 function locationName(x,z){
  if(z<=-34)return '본관 3층 · 연결 복도'
@@ -605,11 +826,12 @@ function frame(now){
  beam.value=ease(beam.value,active(torch)?1:0,22)
  pitch=T.MathUtils.clamp(pitch+dt*(held('ArrowUp')-held('ArrowDown')),-1.35,1.35)
  const a=ax+held('KeyD')-held('KeyA'),b=az+held('KeyS')-held('KeyW')
- const v=dt*(crouch?1.32:running?4.9:2.65)/Math.max(1,Math.hypot(a,b))
+ const v=refuge?0:dt*(crouch?1.32:running?4.9:2.65)/Math.max(1,Math.hypot(a,b))
  const dx=v*(a*Math.cos(yaw)+b*Math.sin(yaw)),dz=v*(b*Math.cos(yaw)-a*Math.sin(yaw))
  const ox=x,oz=z
  for(let i=0;i<5;i++){if(free(x+dx/5,z))x+=dx/5;if(free(x,z+dz/5))z+=dz/5}
  const distance=Math.hypot(x-ox,z-oz)
+ steps(distance,running,crouch)
  step+=distance*(running?3.3:4.1)
  bob=ease(bob,distance>.0001?(running?.042:crouch?.012:.024):0,12)
  sprint=ease(sprint,running&&distance>.0001?1:0,7)
@@ -618,9 +840,11 @@ function frame(now){
  if(distance>0&&step>2)hint.style.opacity=0
  y=T.MathUtils.clamp((-28-z)*3.4/6,0,3.4)
  cam.position.set(x,1.59+y-.61*low+bob*Math.sin(step),z)
+ if(refuge)cam.position.set(refuge.x,refuge.locker?1.415:.354,refuge.z)
  cam.rotation.set(pitch,yaw+glance+offset,0,'YXZ')
  cam.getWorldDirection(forward.value)
- const label=locationName(x,z)
+ updateUse(dt)
+ const label=refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z)
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
@@ -630,3 +854,4 @@ requestAnimationFrame(frame)
 }
 load()
 </script></html>
+
