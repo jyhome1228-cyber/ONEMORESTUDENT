@@ -1,3 +1,4 @@
+import {signature,huntPath,reveal} from './hunt.mjs?v=26a'
 import {charge,chooseCharge} from './charge.mjs?v=25b'
 import {encounter,motion} from './floor-rules.mjs'
 import {approachProgress,approachCadence,approachDepth} from './approach.mjs'
@@ -23,7 +24,7 @@ import {createTitleMotion} from './title.mjs?v=20261227-phase23'
 import {plate} from './rooms.mjs'
 import {isStall,stallDoors,roomSlots,roomTrack,projectRoom,walkPose} from './placement.mjs?v=25b'
 import {frames} from './frames.mjs'
-import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=25b'
+import {createStruggle,setHeld,stepStruggle,doorGap,loadIntrusionArt,intrusionBody,drawIntrusion} from './grapple.mjs?v=26a'
 const openDoor=$('#open')
 let idlePainted=false,scene,ghost=0,slots,opened=new Set(),bathroom=null
 let game,images,targets,actor,mode,time,last,w,h,x0,y0,bw,bh,audio,beat
@@ -313,11 +314,11 @@ function drawGrapple(dt){
  const pct=Math.round(s.progress*100)
  if(pct!==lastPercent){fill.style.transform='scaleX('+s.progress+')';bar.setAttribute('aria-valuenow',pct);lastPercent=pct}
  close.dataset.held=String(s.held)
- const instruction=s.held?'계속 누르세요':'다시 눌러 막으세요!'
+ const instruction=!s.held?'다시 눌러 막으세요!':s.lastStand?'끝까지 누르세요!':'계속 누르세요'
  if(hint.textContent!==instruction)hint.textContent=instruction
  if(s.cue!==lastCue){
   lastCue=s.cue
-  fx(s.profile.kind==='impact'?'grappleImpact':s.profile.kind==='claw'?'claw':'strain',s.profile.side*.65)
+  fx(s.lastStand||s.profile.kind==='impact'?'grappleImpact':s.profile.kind==='claw'?'claw':'strain',s.profile.side*.65)
  }
  if(s.result){
   const blocked=s.result==='blocked'
@@ -354,6 +355,9 @@ function crawlPose(col,x,y,H){
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 function rush(){
  Object.assign(actor,practice?{style:'straight',duration:1360}:chooseCharge())
+ actor.hunt=signature(ghost)
+ main.dataset.hunt=actor.hunt.route
+ if(actor.style==='straight'&&!practice)actor.duration+=80
  actor.finalStep=false
  set('rush');main.dataset.attack=actor.pattern;fx('rush')
  msg.textContent='문 닫기를 길게 누르세요!'
@@ -468,7 +472,7 @@ function frame(now){
      const r=game.advance(.01)
      close.disabled=false
      if(r.event==='reveal'){
-      ghost=actor.look;actor.revealed=true;actor.turn=approachDepth(.01);rush()
+      ghost=actor.look;actor.revealed=true;actor.turn=approachDepth(.01);actor.changeAt=now;rush()
      }else{set('walk');msg.textContent='다가오는 학생의 모습을 확인하세요.'}
     }
    }
@@ -522,7 +526,7 @@ function frame(now){
    if(r.event==='reveal'){
     hush()
     ghost=actor.look;actor.revealed=true
-    actor.changeAt=now
+    actor.hunt=signature(ghost);actor.changeAt=now
     actor.lastStride=approachCadence(actor.clock,actor.panic)
     p=r.active.progress;actor.turn=p=approachDepth(p)
     if(!practice){
@@ -539,7 +543,10 @@ function frame(now){
   }
   if(['freeze','blackout','vanish'].includes(mode)){
    p=actor.turn
-   if(time>=actor.delay)rush()
+   if(time>=actor.delay){
+    if(mode==='vanish'||mode==='blackout')actor.changeAt=now
+    rush()
+   }
    else if(mode==='vanish'){requestAnimationFrame(frame);return}
    else if(mode==='blackout'){
     ctx.fillStyle='#020303'
@@ -550,8 +557,10 @@ function frame(now){
   }
   if(mode==='rush'){
    const q=Math.min(1,time/actor.duration)
-   const d=charge(actor.style,q)
-   if(!actor.finalStep&&q>=(actor.style==='hesitate'?.49:.69)){
+   const path=huntPath(actor.hunt.route,q)
+   actor.path=path
+   const d=actor.pace=.78*path.pace+.22*charge(actor.style,q)
+   if(!actor.finalStep&&q>=(actor.hunt.route==='stalk'?.53:actor.hunt.route==='bound'?.48:.69)){
     actor.finalStep=true
     fx(actor.style==='hook'?'scrape':'grappleBreath',actor.side*.55)
    }
@@ -562,7 +571,7 @@ function frame(now){
    const fast=mode==='rush',crawl=fast&&!actor.stall&&actor.pattern==='crawl'
    const q=fast?Math.min(1,time/actor.duration):0
    const {depth,dx}=motion(actor,q)
-   const pace=fast?charge(actor.style,q):Math.max(0,depth)
+   const pace=fast?actor.pace:Math.max(0,depth)
    const n=fast?(actor.lastStride??0)+3.6*pace+2.6*pace*pace:mode==='freeze'?actor.lastStride??0:approachCadence(actor.clock??0,actor.panic)
    if(mode!=='freeze'&&Math.floor(n)!==beat){beat=Math.floor(n);fx(crawl?'scrape':fast||actor.panic?'run':'step',beat%2?.22:-.22)}
    if(mode==='walk')p=approachDepth(p)
@@ -570,11 +579,14 @@ function frame(now){
    const [px,py,ph]=walkPose(room,slots[actor.i],p)
    const reach=fast&&!calm.matches?Math.min(h,w*1.6)*Math.max(0,(pace-.42)/.58)**2:0
    const H=bh*ph+reach*(crawl?.7:1.54)
-   const arc=actor.style==='hook'?actor.side*.14*Math.sin(Math.PI*q)**2:0
+   const arc=fast?actor.hunt.direction*actor.path.x:0
    const lateral=fast&&!calm.matches?Math.min(w,bw)*(arc+Math.max(-.035,Math.min(.035,dx))*Math.sin(Math.PI*q)):0
    const shift=fast?Math.min(1,pace*pace*1.25):0
    const center=x0+bw*px
-   const x=center+(w/2-center)*shift+lateral+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.012:.006)*Math.min(1,n)
+   const pathX=center+(w/2-center)*shift+lateral+Math.cos(n*Math.PI)*H*(fast&&!calm.matches?.012:.006)*Math.min(1,n)
+   // Leave room for a tilted head on narrow screens during a side attack.
+   const inset=Math.min(w*.37,H*.22)
+   const x=fast?Math.max(inset,Math.min(w-inset,pathX)):pathX
    const y=y0+bh*py+reach*(crawl?.1:1.79)
    if(actor.tail&&!fast&&p>.68){
     const lean=Math.min(1,(p-.68)/.32)
@@ -586,25 +598,20 @@ function frame(now){
     ctx.translate(Math.sin(time*.038)*kick,Math.cos(time*.031)*kick)
    }
    
-   const change=actor.changeAt&&!calm.matches?Math.min(1,(now-actor.changeAt)/190):1
+   const change=actor.changeAt&&!calm.matches?Math.min(1,Math.max(0,now-actor.changeAt)/actor.hunt.ms):1
    const light=Math.min(.93,.36+p*1.12)
    const monster=actor.special??cast[1][ghost]
    if(change<1){
-    // The mask appears first while the feet keep their last planted position.
-    const split=y-H+H*change**.72
-    ctx.save();ctx.beginPath();ctx.rect(0,split,w,h);ctx.clip()
-    stride(ctx,cast[0][actor.look],x,y,H,light*(1-change*.8),n,actor.panic)
-    ctx.restore()
-    ctx.save();ctx.beginPath();ctx.rect(0,0,w,split);ctx.clip()
-    stride(ctx,monster,x,y,H,.86,n,false)
-    ctx.restore()
+    reveal(ctx,actor.hunt,change,x,y,H,
+     ()=>stride(ctx,cast[0][actor.look],x,y,H,light*(1-change*.75),n,actor.panic),
+     level=>level<.3?figure(ctx,monster,x,y,H,.58,level):stride(ctx,monster,x,y,H,level,n,false))
    }else if(crawl&&q<.72){
     const rise=Math.max(0,(q-.5)/.22)
     crawlPose(Math.floor(n*1.4)%4,x,y,Math.max(bh*.13,H*(.46+.33*rise)))
    }else if(!fast){
     stride(ctx,actor.revealed?monster:cast[0][actor.look],x,y,H,light,n,actor.panic)
    }else{
-    const lean=calm.matches?0:Math.sin(Math.PI*q)*actor.side*(actor.style==='hook'?.085:.028)
+    const lean=calm.matches?0:actor.hunt.direction*actor.path.tilt*Math.min(1,w/H)
     ctx.save();ctx.translate(x,y);ctx.rotate(lean)
     stride(ctx,monster,0,0,H,.64+.36*Math.min(1,q*3),n,true,true)
     ctx.restore()

@@ -9,7 +9,7 @@ export function intrusionProfile(identity){
   limit:3600+group*110,cadence:420+i*13,tilt:(group-1.5)*.045}
 }
 export function createStruggle(identity){
- return {profile:intrusionProfile(identity),elapsed:0,pressure:1,progress:0,held:true,result:null,nextCue:340,cue:0}
+ return {profile:intrusionProfile(identity),elapsed:0,pressure:1,progress:0,held:true,result:null,nextCue:340,cue:0,impactAt:-1000,lastStand:false}
 }
 export function setHeld(state,held){if(!state.result)state.held=held}
 export function stepStruggle(state,dt){
@@ -18,20 +18,29 @@ export function stepStruggle(state,dt){
  state.elapsed+=dt
  // Let the panels carry momentum when a finger slips or catches again.
  state.pressure+=((state.held?1:0)-state.pressure)*(1-Math.exp(-dt/62))
- state.progress=clamp(state.progress+(state.held?dt/state.profile.hold:-dt/850))
+ // Resistance slows a continuous hold without asking the player to tap again.
+ const resistance=shove(state)*(state.lastStand?.78:.36)
+ state.progress=clamp(state.progress+(state.held?dt*(1-resistance)/state.profile.hold:-dt/850))
  if(state.progress>=1)state.result='blocked'
  else if(state.elapsed>=state.profile.limit)state.result='caught'
- if(state.elapsed>=state.nextCue){state.cue++;state.nextCue+=state.profile.cadence}
+ if(!state.result&&(state.elapsed>=state.nextCue||(!state.lastStand&&state.progress>=.79))){
+  state.cue++
+  state.impactAt=state.elapsed
+  if(state.progress>=.79)state.lastStand=true
+  const p=state.profile
+  const interval=p.kind==='double'&&state.cue%2?250:p.cadence
+  state.nextCue=state.elapsed+(state.lastStand?640:interval)
+ }
  return state
 }
 function shove(s){
- const age=s.elapsed-(s.nextCue-s.profile.cadence)
+ const age=s.elapsed-s.impactAt
  return s.cue&&age>=0&&age<215?Math.sin(Math.PI*age/215)**2:0
 }
 export function doorGap(s,reduced=false){
  const entry=1-(1-clamp(s.elapsed/415))**2
  const base=.86-.30*s.progress-s.pressure*(.10+.42*s.progress)
- const recoil=reduced?0:shove(s)*(s.profile.kind==='impact'?.095:.052)*(1-s.progress**4)
+ const recoil=reduced?0:shove(s)*(s.lastStand?.19:s.profile.kind==='impact'?.127:.079)*(1-s.progress**4)
  return clamp(1-entry+entry*(base+recoil),.035,1)
 }
 // The center-parted mimic has dedicated close-range, connected-body artwork.
@@ -57,11 +66,13 @@ export function intrusionPose(body,s,w,h,gap,reduced=false){
  const kick=reduced?0:shove(s)
  const wave=reduced?0:Math.sin(t*.006+p.id)
  const lunge=(p.kind==='impact'?1.16:p.kind==='double'?1.07:1)
- const peek=p.kind==='peek'?p.side*gap*w*.12:0
+ const peek=reduced?0:p.kind==='peek'?p.side*gap*w*.12:
+  p.kind==='claw'?p.side*Math.min(w,h)*.052*kick:
+  p.kind==='double'?(s.cue%2?1:-1)*Math.min(w,h)*.054*kick:0
  // The same body moves with its head and hands. It remains aligned to the gap.
  const retreat=p.kind==='ambush'&&!reduced?clamp(Math.min((t-320)/140,(680-t)/135)):0
  const focus=w/2+peek+wave*Math.min(w,h)*.014
- const scale=(.83+.17*entry+.10*strain+.115*kick)*lunge
+ const scale=(.83+.17*entry+.10*strain+(s.lastStand?.21:.115)*kick)*lunge
  const aspect=body.frame.width/body.frame.height
  const portrait=h>w*1.2
  const initial=body.close?(portrait?Math.min(h*.89,w*.94):Math.max(h*.89,w*.59))*scale:Math.max(h*1.62,w*.81/aspect*.60)*scale
