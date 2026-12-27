@@ -2501,8 +2501,7 @@ function updateUse(dt){
   if(o.open===o.goal){
    const actor=threat18(),at=actor.root.position
    if(!o.stall&&!o.open&&circuit(x,z)===o.id-1&&circuit(at.x,at.z)!==o.id-1){
-    if(flightChase18.actor)flightChase18.reset(.85)
-    else actor.safe19()
+    actor.wait21(o)
    }
    hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
  }
@@ -2706,6 +2705,16 @@ const flightChase18=(()=>{
  function follow(dt,dist){
   if(!unlocked||won)return
   if(actor?.root.userData.phase==='caught')return
+  if(actor&&['listen21','retreat19'].includes(actor.root.userData.phase)){route=[];at=end=pace=0;return}
+  if(actor&&!actor.root.visible){reset(.85);return}
+  if(actor&&!actor.path18&&route.length===0){
+   if(z< -27.5&&actor.root.position.z< -26){
+    const a=actor.root.position
+    route.push({x:a.x,z:a.z,h:a.y+floorY(),s:0})
+    add();pace=pace19
+   }
+   return
+  }
   if(refuge){if(actor||route.length)reset(.62);return}
   if(delay>0){delay-=dt;return}
   add()
@@ -2718,6 +2727,7 @@ const flightChase18=(()=>{
    actor.pursue18(a,Math.atan2(b.x-a.x,b.z-a.z))
    lastStep=elapsed
   }
+  if(route.length<2)return
   const root=actor.root,pos=root.position
   const remaining=end-at
   const stairs=pos.z< -27.65||z< -27.65
@@ -2738,17 +2748,26 @@ const flightChase18=(()=>{
   let i=0
   while(i+2<route.length&&route[i+1].s<=next)i++
   const a=route[i],b=route[i+1],t=T.MathUtils.clamp((next-a.s)/(b.s-a.s),0,1)
-  const nx=a.x+(b.x-a.x)*t,nz=a.z+(b.z-a.z)*t,h=a.h+(b.h-a.h)*t
+  let nx=a.x+(b.x-a.x)*t,nz=a.z+(b.z-a.z)*t,h=a.h+(b.h-a.h)*t
+  // Round turns within the walkable envelope, preserving the stair height.
+  if(i&&i+2<route.length){
+   const prev=route[i-1],after=route[i+2]
+   const ax=nx+.21*((prev.x+b.x-2*a.x)*(1-t)+(a.x+after.x-2*b.x)*t)
+   const az=nz+.21*((prev.z+b.z-2*a.z)*(1-t)+(a.z+after.z-2*b.z)*t)
+   if(free(ax,az)&&Math.abs(h-stairHeight(ax,az))<.1){nx=ax;nz=az}
+  }
   const high=h-floorY()
   if(Math.abs(high)<.25&&nz> -28&&blocked(nx,nz)){
    blockedTime+=dt
-   if(blockedTime>1){
-    hit(95,.21,.35,0,0,true);reset(.8)
+   if(blockedTime>.16){
+    const o=doors.find(d=>!d.stall&&!d.goal&&Math.abs(nx-d.x)<.4&&Math.abs(nz-d.z)<1.18)
+    if(o&&circuit(x,z)===o.id-1)actor.wait21(o)
+    else{actor.path18=null;route=[];at=end=pace=0}
    }
    return
   }
   blockedTime=0;at=next
-  if(i)route.splice(0,i)
+  if(i>1)route.splice(0,i-1)
   let j=1
   while(j+1<route.length&&route[j].s<at+.48)j++
   const target=route[j],slope=(b.h-a.h)/(b.s-a.s)
@@ -3500,29 +3519,39 @@ function buildStudent(profile,index){
  }
  const wrap=a=>Math.atan2(sin(a),cos(a))
  const hunt19=()=>['rush','turn','change'].includes(state)
- let lag19=0,replan19=0
+ let replan19=0,watch21=null,bridge21=[],bank21=0
  const path19=[],back19=[]
- profile.gap19=()=>hunt19()?lag19+Math.hypot(x-root.position.x,z-root.position.z):-1
- profile.cross19=gap=>{
-  veil20.value=0
-  root.visible=true;root.position.set(x,stairHeight(x,z)-floorY(),z)
-  angle=Math.PI;velocity=pace19;morph=1
-  switchTo('rush');lag19=gap;root.scale.setScalar(profile.scale)
+ // Samples are stored at absolute building height, even over several landings.
+ profile.relay21=direction=>{
+  if(!hunt19()||!root.visible)return null
+  const legs=bridge21.slice()
+  for(const p of path19)legs.push({x:p.x,z:p.z,h:stairHeight(p.x,p.z)})
+  legs.push({x,z,h:floorY()+direction*1.7})
+  return {legs,p:root.position.clone(),base:floorY(),angle,phase,velocity,age,twist,bank21}
+ }
+ profile.receive21=q=>{
+  root.visible=true;root.position.copy(q.p);root.position.y+=q.base-floorY()
+  angle=root.rotation.y=q.angle;phase=q.phase;velocity=q.velocity;morph=1
+  switchTo('rush');age=Math.max(.33,q.age);twist=q.twist;bank21=q.bank21
+  bridge21=q.legs;root.scale.setScalar(profile.scale)
+ }
+ profile.wait21=o=>{
+  if(!hunt19()||!root.visible)return
+  profile.path18=null
+  watch21={o,t:0,walk:0,side:o.z%9===0?-1:1,hold:2.65+Math.random()*1.55}
+  switchTo('listen21')
+  notify('문 너머에서 발소리가 들린다')
  }
  profile.safe19=()=>{
-  if(!hunt19()||!root.visible)return
-  if(lag19>0){
-   lag19=0;root.scale.setScalar(profile.scale)
-   profile.dismiss()
-   notify('발소리가 멀어진다');return
-  }
+  if(!(hunt19()||watch21)||!root.visible)return
+  watch21=null;bridge21.length=0
   root.scale.setScalar(profile.scale)
   switchTo('retreat19');progress();notify('발소리가 멀어진다')
  }
  function switchTo(next){
-  if(next==='hidden'||next==='patrol'){root.scale.setScalar(profile.scale);lag19=0}
+  if(next==='hidden'||next==='patrol'){root.scale.setScalar(profile.scale);watch21=null;bridge21.length=0;bank21=0}
   if(!hunt19()&&['turn','change','rush'].includes(next)){
-   path19.length=back19.length=0;lag19=replan19=0
+   path19.length=back19.length=0;replan19=0
    back19.push(root.position.clone());impact19=0
   }
   document.body.classList.toggle('caught15',next==='caught')
@@ -3573,9 +3602,9 @@ function buildStudent(profile,index){
   age+=dt;clock+=dt
   if(state!=='peek'&&state!=='retreat19'&&!crossing16&&veil20.value<1)
    veil20.value=Math.min(1,veil20.value+dt*3.9)
-  if(hunt19()&&refuge){profile.safe19();return}
+  if((hunt19()||watch21)&&refuge){profile.safe19();return}
   if(state==='rush'&&impact19>.055){hit(92,.27,.4);lose19(true);return}
-  if((!track&&hunt19())||state==='retreat19'){
+  if((!track&&!bridge21.length&&hunt19())||state==='retreat19'){
    pos.y=stairHeight(pos.x,pos.z)-floorY()
    if(state==='retreat19'){
     veil20.value=1-T.MathUtils.smoothstep(age,.98,1.84)
@@ -3678,17 +3707,29 @@ function buildStudent(profile,index){
     if((goalZ-pos.z)*p.dir>-.68||lead< -7.6)leave20()
    }
   }
-  const hunting=['turn','change','rush'].includes(state)
-  if(hunting&&!track){
-   const last=path19[path19.length-1]
-   if(!last||Math.hypot(last.x-x,last.z-z)>.095)path19.push({x,z})
-   if(lag19>0){
-    lag19=Math.max(0,lag19-pace19*dt)
-    veil20.value=0;shade.visible=false
-    return
+  let targetX21=x,targetZ21=z,face21=false
+  if(watch21){
+   const w=watch21,o=w.o
+   if(o.goal||o.open>.02){
+    watch21=null;switchTo('rush');age=.22
+   }else{
+    w.walk+=dt
+    const cx=o.x-.83,cz=o.z
+    if(w.t||Math.hypot(pos.x-cx,pos.z-cz)<.43)w.t+=dt
+    const t=w.t
+    targetX21=cx+.135*Math.sin(t*2.8)
+    targetZ21=cz+w.side*(.96*T.MathUtils.smoothstep(t,.38,1.38)-1.54*T.MathUtils.smoothstep(t,1.62,3.07))
+    face21=t>0
+    if(t>w.hold||w.walk>12){profile.safe19();return}
    }
-   const line=clear(x,z)
-   if(line){path19.length=0;goalX=x;goalZ=z}
+  }
+  const hunting=['turn','change','rush'].includes(state)
+  const routing21=hunting||!!watch21
+  if(routing21&&!track){
+   const last=path19[path19.length-1]
+   if(!last||Math.hypot(last.x-targetX21,last.z-targetZ21)>.095)path19.push({x:targetX21,z:targetZ21})
+   const line=clear(targetX21,targetZ21)
+   if(line){path19.length=0;goalX=targetX21;goalZ=targetZ21}
    else{
     // Follow the last reachable bend. If a door moved, route around the obstruction.
     for(let k=Math.min(48,path19.length-1);k>0;k--)if(clear(path19[k].x,path19[k].z)){path19.splice(0,k);break}
@@ -3699,7 +3740,7 @@ function buildStudent(profile,index){
      const nodes=[{x:pos.x,z:pos.z,i:0,j:0}],visited=new Set([0])
      for(let k=0;k<nodes.length&&k<9000;k++){
       const q=nodes[k]
-      if(Math.hypot(q.x-x,q.z-z)<.31){
+      if(Math.hypot(q.x-targetX21,q.z-targetZ21)<.31&&free((q.x+targetX21)/2,(q.z+targetZ21)/2)){
        path19.length=0
        for(let p=q;p.prev;p=p.prev)path19.unshift({x:p.x,z:p.z})
        break
@@ -3714,11 +3755,11 @@ function buildStudent(profile,index){
      }
     }
     if(path19.length>450)path19.splice(1,path19.length-450)
-    goalX=path19[0]?.x??x;goalZ=path19[0]?.z??z
+    goalX=path19[0]?.x??targetX21;goalZ=path19[0]?.z??targetZ21
    }
-   if(state==='rush'){
+   if(routing21){
     if(pos.distanceTo(back19[back19.length-1])>.39){back19.push(pos.clone());if(back19.length>40)back19.shift()}
-    if(age>.15&&line&&dist<.84)switchTo('caught')
+    if(hunting&&state==='rush'&&!bridge21.length&&age>.15&&line&&dist<.84)switchTo('caught')
    }
   }
   if(state==='caught'&&age>.82){lose19(false);return}
@@ -3746,6 +3787,7 @@ function buildStudent(profile,index){
    }
   }
   if(state==='rush')speed=pace19
+  if(watch21)speed=face21?1.39:Math.min(4.5,.85+dist*.67)
   if(state==='retreat19'){
    while(back19.length&&pos.distanceTo(back19[back19.length-1])<.34)back19.pop()
    const p=back19[back19.length-1]
@@ -3760,7 +3802,23 @@ function buildStudent(profile,index){
    }else speed=Math.min(3.45,Math.hypot(tx-pos.x,tz-pos.z)*3.3)
   }
   if(track){tx=track.tx;tz=track.tz;speed=track.pace}
-  const desired=state==='caught'?aim:Math.atan2(tx-pos.x,tz-pos.z),err=wrap(desired-angle)
+  let relay21=false
+  if(bridge21.length&&routing21){
+   let budget=dt*pace19
+   const a={x:pos.x,z:pos.z,h:pos.y+floorY()}
+   while(bridge21.length&&budget>0){
+    const b=bridge21[0],d=Math.hypot(b.x-a.x,b.z-a.z)
+    const f=d<.00001?1:Math.min(1,budget/d)
+    a.x+=(b.x-a.x)*f;a.z+=(b.z-a.z)*f;a.h+=(b.h-a.h)*f
+    budget-=d*f
+    if(f<1)break
+    bridge21.shift()
+   }
+   tx=a.x;tz=a.z;relay21=a
+  }
+  const walkAngle21=Math.atan2(tx-pos.x,tz-pos.z)
+  const desired=face21?Math.atan2(watch21.o.x-pos.x,watch21.o.z-pos.z):state==='caught'?aim:walkAngle21,err=wrap(desired-angle)
+  bank21=ease(bank21,state==='rush'?T.MathUtils.clamp(err,-.94,.94):0,9)
   if(pivoting)angle=crossing16.turnFrom+wrap(aim-crossing16.turnFrom)*snap17
   else if(state==='turn'&&age>.13)angle+=err*(1-Math.exp(-dt*[4.6,6.7,3.6,5.1][index]*T.MathUtils.smoothstep(age/turnTime16,.27,.86)))
   else if(state!=='turn')angle+=err*(1-Math.exp(-dt*(state==='change'?6:state==='rush'||state==='caught'?19:4)))
@@ -3776,13 +3834,20 @@ function buildStudent(profile,index){
   velocity=ease(velocity,speed,state==='rush'||dash?10:14)
   const ox=pos.x,oz=pos.z
   const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-(hunting?0:.12)))
-  const heading19=hunting?desired:angle
+  let heading19=routing21?walkAngle21:angle
+  if(routing21&&!relay21&&Math.abs(err)<1.38&&!face21&&pos.z> -27.65&&travel>.001){
+   const arc=heading19-.34*err
+   const ax=ox+sin(arc)*travel,az=oz+cos(arc)*travel
+   if(clear(ax,az)&&free((ax+tx)*.5,(az+tz)*.5)&&Math.hypot(tx-ox,tz-oz)>.52)heading19=arc
+  }
   const nx=ox+sin(heading19)*travel,nz=oz+cos(heading19)*travel
   if(track){
    pos.set(track.x,track.y,track.z)
    shade.visible=Math.abs(track.slope)<.08
   }
-  else if((hunting||state==='retreat19'||nz>=-27.6)&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
+  else if(relay21)pos.set(tx,relay21.h-floorY(),tz)
+  else if((routing21||state==='retreat19'||nz>=-27.6)&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
+  if(routing21&&!relay21&&!track)pos.y=stairHeight(pos.x,pos.z)-floorY()
   const distance=Math.hypot(pos.x-ox,pos.z-oz)
   if(crossing16)crossing16.stall=speed>0&&distance<.001?crossing16.stall+dt:0
   const run=T.MathUtils.clamp((velocity-.9)/4.1,0,1)
@@ -3792,7 +3857,7 @@ function buildStudent(profile,index){
    hauntCue(run>.3?'run':'walk',pos.x,pos.z,Math.floor(phase/pi)%2?1:-1)
   const contact=state==='caught'?Math.sin(Math.min(1,age/.68)*pi):0
   const tension=state==='change'?sin(age*pi/.57):0
-  morph=ease(morph,pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,.057,.338):dash||(departing&&crossing16.fast)||state==='rush'||state==='caught'?1:0,19)
+  morph=ease(morph,pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,.057,.338):dash||(departing&&crossing16.fast)||state==='rush'||state==='listen21'||state==='retreat19'||state==='caught'?1:0,19)
   if(ignoring&&dist<2.64){
    // A short involuntary look as the two shoulders cross.
    const startle20=Math.exp(-(((dist-1.47)/.43)**2))
@@ -3844,6 +3909,9 @@ function buildStudent(profile,index){
   neck.rotation.set(.19*(1-morph)-lean-.31*run-.18*tension-.22*snap+.09*lunge,
    twist*.79+.04*morph*sin(clock*3.2),morph*(tilt*(1-.61*run-.56*lunge)+twitch)+snap*.21)
   face.scale.y=1+.021*morph;face.position.y=-.002*morph;change.value=morph
+  body.rotation.z+=.147*bank21
+  neck.rotation.y+=.18*bank21+(face21?.18*sin(age*3.4):0)
+  if(face21)neck.rotation.z+=.27*sin(age*2.1)
   const load19=state==='change'?T.MathUtils.smoothstep(age,.25,.54):state==='rush'?1-T.MathUtils.smoothstep(age,0,.26):0
   hips.position.y-=.057*load19;hips.position.x+=.036*load19
   body.rotation.y-=.18*load19;neck.rotation.y+=.13*load19
@@ -4010,8 +4078,9 @@ function progress(){
 }
 function syncStorey(direction){
  if(level+direction<1||level+direction>4)return
- const prev=current(),gap19=unlocked?-1:prev.gap19()
+ const prev=current(),handoff21=unlocked?null:prev.relay21(direction)
  prev.doors=doors.map(({open,goal,locked})=>({open,goal,locked}))
+ if(flightChase18.actor?.root.userData.phase==='listen21')flightChase18.reset(.65)
  if(prev!==flightChase18.actor&&prev.root.visible)prev.dismiss()
  level+=direction
  const next=current()
@@ -4022,7 +4091,7 @@ function syncStorey(direction){
 
  boards.forEach(paint=>paint());selectRoom()
  if(next!==flightChase18.actor)next.root.visible=false
- if(gap19>=0)next.cross19(gap19)
+ if(handoff21)next.receive21(handoff21)
  stairsWorld.position.y=-floorY()
  storey.value=level;levels.fill(0);flickerZone=-1;progress();hit(235,.13,.34);notify(unlocked?guide():level+'층 · 교실과 화장실 칸을 살펴보세요')
 }
