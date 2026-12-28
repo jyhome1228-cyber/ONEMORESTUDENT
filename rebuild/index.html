@@ -1435,12 +1435,16 @@ function makePatina36(){
  return new T.CanvasTexture(sheet)
 }
 const patina36=makePatina36()
+const mirrorLive38=[{value:0},{value:0}]
+let washEntered38=-1,washSide38=-1
 function addMirror(x,z){
  const glass=new T.Mesh(new T.PlaneGeometry(1.12,.92),new T.MeshBasicMaterial({map:reflection.texture,color:0xc5dbd1}))
  glass.material.onBeforeCompile=shader=>{
   shader.uniforms.patina36={value:patina36}
-  shader.fragmentShader='uniform sampler2D patina36;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.uniforms.mirrorLive38=mirrorLive38[x<8?0:1]
+  shader.fragmentShader='uniform sampler2D patina36;uniform float mirrorLive38;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
+   diffuseColor.rgb=mix(vec3(.045,.055,.052),diffuseColor.rgb,mirrorLive38);
    vec4 film=texture2D(patina36,vMapUv);
    diffuseColor.rgb=mix(diffuseColor.rgb,film.rgb*.32,film.a*.84);`)
  }
@@ -1463,13 +1467,32 @@ function washHidden37(box,eye,side){
  const left=lo.x-eye.x,right=hi.x-eye.x,door=side===0?2:14
  return eye.x+Math.max(right*a,right*b)<door-1.06||eye.x+Math.min(left*a,left*b)>door+1.06
 }
+function outsideWash38(box,eye){
+ if(eye.z>=6.9||box.min.z<=7.1||box.max.x<=0||box.min.x>=16)return false
+ const a=(7-eye.z)/(box.min.z-eye.z),b=(7-eye.z)/(box.max.z-eye.z)
+ const l=box.min.x-eye.x,r=box.max.x-eye.x
+ const lo=eye.x+Math.min(l*a,l*b),hi=eye.x+Math.max(r*a,r*b)
+ return ![2,14].some(u=>hi>=u-1.08&&lo<=u+1.08)
+}
 const openings37=[2,14].map(cx=>new T.Box3(new T.Vector3(cx-1.09,-.05,6.89),new T.Vector3(cx+1.09,2.64,7.11)))
 const mirrorHidden37=[],mirrorBounds37=new T.Frustum(),mirrorBox37=new T.Box3()
 function hideMirror37(m){mirrorHidden37.push(m);m.visible=false}
 function reflectRoom(){
- const eye=cam.position,plane=eye.x<8?7.81:15.81,d=plane-eye.x
- if(eye.z<6.6||eye.z>13||d<.08||d>7.85||forward.value.x<-.4)return
- if(plane===lastPlane36&&elapsed-lastMirror22<(cpu6||coarse6?.083:.04))return
+ const eye=cam.position,plane=eye.x<8?7.81:15.81,d=plane-eye.x,side38=eye.x<8?0:1
+ // A reflection belongs to the room and floor in which it was rendered.
+ // Never expose the previous restroom or render mirrors from the hallway.
+ if(eye.z<=7.18||eye.z>12.9||eye.x<=0||eye.x>=16){
+  mirrorLive38[0].value=mirrorLive38[1].value=0;washSide38=-1;return
+ }
+ if(washSide38!==side38||mirrorFloor37!==level&&washEntered38<0){
+  washSide38=side38;washEntered38=elapsed
+  mirrorLive38[0].value=mirrorLive38[1].value=0
+ }
+ if(mirrorFloor37!==level||lastPlane36!==plane)mirrorLive38[side38].value=0
+ if(elapsed-washEntered38<.24||d<.08||d>7.85||forward.value.x<.06)return
+ const activeDebris=breach&&breach.t<1.48
+ const interval=activeDebris?.22:cpu6||coarse6?.135:.085
+ if(plane===lastPlane36&&mirrorFloor37===level&&elapsed-lastMirror22<interval)return
  cam.updateMatrixWorld()
  mirrorClip36.setFromProjectionMatrix(mirrorVP36.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  const first=plane<8?0:2
@@ -1503,7 +1526,10 @@ function reflectRoom(){
  const prior=gl.getRenderTarget()
  try{gl.setRenderTarget(reflection);gl.render(scene,mirrorCam)}
  finally{gl.setRenderTarget(prior);for(const m of mirrorHidden37)m.visible=true;mirrorHidden37.length=0}
+ mirrorLive38[side38].value=1
 }
+// Retain the real mirror pass for the off-screen warmup.
+const warmMirror38=reflectRoom
 
 // Restrooms with three walk-in stalls each
 // Suspended restroom ceiling, service space and two breakaway inspection hatches.
@@ -1561,6 +1587,14 @@ sign(21,2.87,6.87,2.23,.395,()=>level===1?'비상구   ·   운동장':'운동�
 sign(17.25,2.24,6.87,1.92,.31,()=>level===1?'←   운동장 출구':'운동장 출구   1F',Math.PI)
 for(let j=0;j<2;j++){
  const x=j*8,door=j?14:2
+ // Full-height tiled privacy return blocks the direct view of the stalls
+ // from the corridor; the wide inner aisle remains open on the centre side.
+ const privacyX=door+(j? .08:-.08)
+ partition(privacyX,8.44,2.32,.16)
+ for(const side of [-1,1]){
+  for(let k=0;k<7;k++)box(privacyX,.24+k*.27,8.44+side*.085,2.28,.009,.006,0x536460)
+  for(let k=0;k<8;k++)box(privacyX-1.07+k*.305,.95,8.44+side*.086,.009,1.86,.006,0x52615e)
+ }
  box(door,2.97,7,2,.86,.16,green)
  sign(door,2.81,6.89,1.65,.4,j?'여자 화장실':'남자 화장실',Math.PI,j?'#67383e':'#264862')
  for(let dz of [8.6,11.7])lamp(x+4,dz)
@@ -2746,6 +2780,7 @@ for(const batch of groups.values()){
 if(++groupStep33%95===0)await yield33()
 const mesh=new T.InstancedMesh(profileOf(batch[0]),!desks14.has(batch[0])&&batch[0][7]!==15&&batch[0][2]>-24&&!cpu6?propMaterial:mat,batch.length)
 static25.push(mesh)
+if(batch[0][2]>7.09&&batch[0][2]<13&&batch[0][0]>0&&batch[0][0]<16)mesh.userData.wash38=true
 if(batch.some(b=>b[3]*b[4]+b[3]*b[5]+b[4]*b[5]>3))mesh.layers.enable(9)
 batch.forEach(([x,y,z,w,h,d,c],i)=>{mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c))})
 mesh.matrixAutoUpdate=false;mesh.layers.enable(3)
@@ -3760,9 +3795,44 @@ async function prepare23(){
    try{
     for(const [m] of flags35){m.visible=true;m.frustumCulled=false}
     gl.setRenderTarget(tiny35);gl.render(warm35,cam)
+    // Upload restroom-only vertex/instance buffers before play, in small
+    // batches; never do the first upload on the door threshold.
+    const washMeshes=static25.filter(m=>m.userData.wash38)
+    for(let i=0;i<washMeshes.length;i+=16){
+     if(document.hidden||gpu6.isContextLost())return
+     warm35.children=washMeshes.slice(i,i+16)
+     const vis=warm35.children.map(m=>[m,m.visible,m.frustumCulled])
+     try{for(const [m] of vis){m.visible=true;m.frustumCulled=false;if(!m.boundingBox)m.computeBoundingBox()}gl.render(warm35,cam)}
+     finally{for(const [m,v,f] of vis){m.visible=v;m.frustumCulled=f}}
+     gl.setRenderTarget(prior35);await yield33();gl.setRenderTarget(tiny35)
+    }
+    if(gl.initRenderTarget)gl.initRenderTarget(reflection)
    }finally{
     gl.setRenderTarget(prior35);for(const [m,v,f] of flags35){m.visible=v;m.frustumCulled=f}
     tiny35.dispose()
+   }
+   // Prime both real mirror passes before the entrance is traversed.
+   // Use the gameplay camera only offscreen, restore every flag even if lost.
+   const camPos38=cam.position.clone(),camRot38=cam.rotation.clone(),aim38=forward.value.clone()
+   const washFrame38=new T.WebGLRenderTarget(4,4),washPrior38=gl.getRenderTarget()
+   try{
+    for(const side of [0,1]){
+     if(document.hidden||gpu6.isContextLost())return
+     cam.position.set(side*8+5.5,1.59,9.77);cam.rotation.set(0,-Math.PI/2,0,'YXZ')
+     cam.getWorldDirection(forward.value);washSide38=side;washEntered38=elapsed-.5
+     lastMirror22=-100;mirrorFloor37=-1
+     updateClassroomVisibility();distance6();scene.updateMatrixWorld();warmMirror38()
+     // Run the exact depth + color path as well, with a tiny off-screen target.
+     // This prewarms the restroom's visible material/LOD combinations.
+     gl.setRenderTarget(washFrame38);warmWorld38();gl.setRenderTarget(washPrior38)
+     await yield33()
+    }
+   }finally{
+    gl.setRenderTarget(washPrior38);washFrame38.dispose()
+    cam.position.copy(camPos38);cam.rotation.copy(camRot38);forward.value.copy(aim38)
+    mirrorLive38[0].value=mirrorLive38[1].value=0;washSide38=-1;washEntered38=-1
+    lastMirror22=-100;mirrorFloor37=-1;lastPlane36=0
+    updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld()
    }
    // Warm the exact two-pass world and flashlight render.
    scene.updateMatrixWorld();cast10(.08);world25()
@@ -4261,6 +4331,20 @@ const hallDetail27=[
  [1.18,.83,.94,.76,1.16,.75,.90,1.46],
  [1.10,.62,.88,.69,.92,1.15,1.10,.80]
 ]
+// Temple contraction, chin elongation, cheek depth, lateral face pull,
+ // neck cant and shoulder bias. Ten distinct silhouettes, no extra draws.
+const hallDesign38=[
+ [.92,.82,.94,-.86,-.31,.13],
+ [1.22,.48,.72,.32,.14,-.07],
+ [.54,-.34,.64,.76,-.09,.18],
+ [.97,.19,1.08,-.14,.04,-.08],
+ [1.05,-.15,.83,.91,.27,.22],
+ [1.34,.68,1.17,-.52,.35,-.14],
+ [.71,.36,.93,-.74,-.18,.18],
+ [1.26,1.32,1.22,1.09,.24,-.16],
+ [1.48,.78,1.41,-.29,-.17,.06],
+ [0,0,0,0,0,-.20]
+]
 let hallBag26=[],lastHall26=-1
 function nextHall26(){
  if(!hallBag26.length){
@@ -4757,7 +4841,8 @@ function buildStudent(profile,index){
  ][index%4])}
  const skull24={value:new T.Vector4().fromArray(skulls24[index%4*4])}
  const twitch24={value:new T.Vector4()},hallTone26={value:new T.Vector4(1,1,1,0)}
- const hallFace27={value:new T.Vector4(-1,0,0,1)}
+  const hallFace27={value:new T.Vector4(-1,0,0,1)}
+  const shape38={value:new T.Vector4()}
  const tileId24={value:index%4},socketHome24=sockets16.value.clone()
  const faceMat=new T.MeshStandardMaterial({map:atlasMap,roughness:.74})
  faceMat.onBeforeCompile=shader=>{
@@ -4906,10 +4991,10 @@ function buildStudent(profile,index){
   faceMat.customProgramCacheKey=()=>'hollow24'
   faceMat.onBeforeCompile=shader=>{
    compile22(shader)
-   Object.assign(shader.uniforms,{skull24,twitch24,hallTone26,hallFace27,hallAtlas27,hallAtlasReady27})
+   Object.assign(shader.uniforms,{skull24,twitch24,hallTone26,hallFace27,hallAtlas27,hallAtlasReady27,shape38})
    shader.vertexShader=`
     attribute vec4 regions24;
-    uniform vec4 skull24,twitch24,hallFace27;
+    uniform vec4 skull24,twitch24,hallFace27,shape38;
     uniform float change;
    `+shader.vertexShader.replace('#include <morphnormal_vertex>',`
     #include <morphnormal_vertex>
@@ -4929,7 +5014,12 @@ function buildStudent(profile,index){
     float oval27=exp(-pow((ax27-.38)/.22,2.)-pow((ay27-.12)/.105,2.))*front27;
     float ridge27=exp(-pow((ax27-.49)/.22,2.)-pow((ay27+.09)/.18,2.))*front27;
     objectNormal.x+=hallLift27*(side24*.13*ridge27-.21*side24*oval27)*hallFace27.y;
-    objectNormal.y+=hallLift27*(.16*oval27*clamp(ay27-.12,-.3,.3)-.07*ridge27);
+         objectNormal.y+=hallLift27*(.16*oval27*clamp(ay27-.12,-.3,.3)-.07*ridge27);
+     float temple38=exp(-pow((ax27-.83)/.25,2.)-pow((ay27-.19)/.38,2.));
+     float cheek38=exp(-pow((ax27-.54)/.24,2.)-pow((ay27+.35)/.22,2.))*front27;
+     float chin38=smoothstep(.2,1.0,-ay27);
+     objectNormal.x-=hallLift27*side24*(.11*temple38*shape38.x+.17*cheek38*shape38.z);
+     objectNormal.y-=hallLift27*.10*chin38*shape38.y;
    `).replace('#include <morphtarget_vertex>',`
     #include <morphtarget_vertex>
     // The eye socket rides with the brow, while the loose jaw pulls in
@@ -4946,9 +5036,13 @@ function buildStudent(profile,index){
     transformed.z+=hallLift27*(-.0185*oval27*hallFace27.y+.009*ridge27
                  -.0045*regions24.y*front27+.0046*lower27*(1.-change));
     transformed.x+=hallLift27*(-.0032*side24*ridge27+.008*lift24*lower27*twitch24.x);
-    transformed.y-=hallLift27*lower27*hallFace27.z*(.006+.016*twitch24.x);
+         transformed.y-=hallLift27*lower27*hallFace27.z*(.006+.016*twitch24.x);
+     transformed.x-=hallLift27*(position.x*.095*temple38*shape38.x+side24*.007*cheek38*shape38.z);
+     transformed.y-=hallLift27*chin38*.012*shape38.y;
+     transformed.z-=hallLift27*front27*(.009*cheek38*shape38.z+.006*temple38*shape38.x);
+     transformed.x+=hallLift27*shape38.w*chin38*.009*(.55+.45*twitch24.x);
    `)
-   shader.fragmentShader=`uniform vec4 skull24,twitch24,hallTone26,hallFace27;uniform sampler2D hallAtlas27;uniform float hallAtlasReady27;\n`+shader.fragmentShader
+   shader.fragmentShader=`uniform vec4 skull24,twitch24,hallTone26,hallFace27,shape38;uniform sampler2D hallAtlas27;uniform float hallAtlasReady27;\n`+shader.fragmentShader
    shader.fragmentShader=shader.fragmentShader.replace('float dissolve=smoothstep',`
     // Fine bruising from the existing atlas relief. No extra texture lookup.
     float bruise22=flow18*(1.-smoothstep(.028,.185,abs(cheek18.x)));
@@ -5003,7 +5097,12 @@ function buildStudent(profile,index){
     float cheek27=exp(-pow((abs(faceX27-.5)-.242)*8.7,2.)-pow((faceY27-.56)*7.2,2.));
     float mottled27=texture2D(cloth12,portrait27*1.45+tile27*.27).g;
     flesh27*=hallTone26.rgb*(.84+.23*mottled27)*hallFace27.w;
-    flesh27*=(1.-.30*cheek27*change)*(1.-.44*socketWall30)*(1.-.15*cheekCrease30);
+         flesh27*=(1.-.30*cheek27*change)*(1.-.44*socketWall30)*(1.-.15*cheekCrease30);
+     float sides38=smoothstep(.24,.46,abs(faceX27-.5));
+     float fold38=exp(-pow((abs(faceX27-.5)-(.205+.11*(faceY27-.56)))*24.,2.)-pow((faceY27-.65)*5.,2.));
+     float asym38=clamp(.5+(faceX27-.5)*shape38.w,0.,1.);
+     flesh27*=1.-(.14*sides38*shape38.x+.16*fold38*shape38.z)*(.7+.3*mottled27);
+     flesh27*=mix(vec3(.86,.91,.98),vec3(1.08,1.02,.96),asym38);
     // Eye sockets are matte, without an emitting or glossy eyeball.
     flesh27=mix(flesh27,vec3(.0012,.0013,.0015),hollowEye27*.97);
     vec3 neutral27=flesh27*vec3(.69,.73,.76);
@@ -5518,7 +5617,7 @@ function buildStudent(profile,index){
  function clearHall26(){
   hall26=null;root.userData.hall26=-1;root.userData.hallName26=''
   hallVoice26.envelope=null;hallVoice26.called=false
-  hairShape27.value.set(0,0,1);hallFace27.value.set(-1,0,0,1);hallTone26.value.set(1,1,1,0);hair.color.setHex(0x171619);hair.roughness=.51;pants.color.setHex(0x353337)
+  shape38.value.set(0,0,0,0);hairShape27.value.set(0,0,1);hallFace27.value.set(-1,0,0,1);hallTone26.value.set(1,1,1,0);hair.color.setHex(0x171619);hair.roughness=.51;pants.color.setHex(0x353337)
   shoe.color.setHex(0x222127);skin.color.setHex(0x494344);handSkin16.color.setRGB(1,1,1);tie.color.setHex(0x502631)
   body.scale.set(1,1,1)
   model32(null)
@@ -5535,6 +5634,8 @@ function buildStudent(profile,index){
   skull24.value.fromArray(h.skull);hallTone26.value.fromArray(h.tone)
   const d=hallDetail27[id]
   hallFace27.value.set(h.atlas??id,d[0],d[1],d[2])
+  shape38.value.fromArray(hallDesign38[id])
+  root.userData.design38=hallDesign38[id].slice()
   hairShape27.value.set(1,[.81,.025,.95,.82,.72,.045,.88,.32,.012,.92][id],[.96,1.07,.91,.94,1.06,1.02,.97,.94,1.01,.91][id])
   root.userData.shape28=h.kind??'student'
   model32(h.kind)
@@ -5652,7 +5753,7 @@ function buildStudent(profile,index){
   if(p.seen>(beam.value>.65?.46:.95)||dist<1.13)p.hold=Math.min(p.hold,age)
  }
 
- let state='hidden',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0,overhead30=null
+ let state='hidden',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0,overhead30=null,ambush38=null
  let goalX=0,goalZ=0,crossing16=null
  // One rig per floor. A sighting commits to the chase even if the player turns off the light.
  let launch22=null
@@ -5888,7 +5989,7 @@ function buildStudent(profile,index){
  }
  // Samples are stored at absolute building height, even over several landings.
  profile.relay21=direction=>{
-  if(!hunt19()||!root.visible)return null
+  if(!(hunt19()||state==='ambush38')||!root.visible)return null
   const legs=bridge21.slice()
   for(const p of path19)legs.push({x:p.x,z:p.z,h:stairHeight(p.x,p.z)})
   legs.push({x,z,h:floorY()+direction*1.7})
@@ -5925,6 +6026,7 @@ function buildStudent(profile,index){
  }
  let search22=null,commit23=0,guard23=null
  function switchTo(next){
+  if(next!=='ambush38')ambush38=null
   if(next!=='stare37')stare37=null
   if(next==='hidden'||next==='patrol')doorTried37.clear()
   if(next!=='shelter34'&&shelter34){shelter34.spot.searching34=false;shelter34=null}
@@ -5984,6 +6086,70 @@ function buildStudent(profile,index){
   root.visible=true;hair16(0,clock,0,0,0)
   morph=1;switchTo('rush')
  }
+ // Seven new encounters use the existing articulated rig and navigate
+ // from their physical start; they all hand off to the persistent chase.
+ profile.ambush38=(q)=>{
+  if(root.visible||refuge||unlocked||breach||tap17||won||!free(q.x,q.z))return false
+  resetGhost();let id=nextHall26()
+  if(['desk','stall','stairs'].includes(q.kind)&&id>=8){hallBag26.unshift(id);id=nextHall26();if(id>=8){hallBag26.unshift(id);id=6}}
+  applyHall26(id);phase=0;root.visible=true;hips.visible=true
+  root.position.set(q.x,stairHeight(q.x,q.z)-floorY(),q.z)
+  const toward=Math.atan2(x-q.x,z-q.z)
+  angle=root.rotation.y=toward+(q.kind==='window'||q.kind==='mirror'?pi:q.kind==='blackboard'?pi*.64:0)
+  ambush38={...q,from:angle,call:false,second:false,turn:toward}
+  root.userData.encounter=q.kind+'38';switchTo('ambush38')
+  cue17(q.kind==='window'?'peek':'inhale',q.x,q.z)
+  if(q.kind==='stall')hit(810,.1,.22,0,0)
+  else if(q.kind==='window'){hit(1980,.095,.14);hit(2430,.075,.11,.23);hit(1980,.08,.13,.47)}
+  else if(q.kind==='blackout')hit(620,.09,.14,0,0)
+  else hit(q.kind==='stairs'?144:230,.12,.23)
+  playAmbush38(0);return true
+ }
+ function playAmbush38(dt){
+  const q=ambush38;if(!q)return
+  const t=age,ramp=T.MathUtils.smoothstep,pos=root.position
+  const crawling=q.kind==='desk'||q.kind==='stairs',stall=q.kind==='stall'
+  const duration={desk:1.79,blackboard:1.57,stall:2.24,mirror:1.46,blackout:1.63,window:1.56,stairs:1.91}[q.kind]
+  const rise=ramp(t,crawling?.78:.43,crawling?1.52:1.17)
+  const turn=ramp(t,q.kind==='mirror'?.49:.35,q.kind==='mirror'?.83:1.12)
+  if(stall&&t>.29&&!q.call){q.call=true;if(!q.door.locked){q.door.goal=1;hit(870,.16,.25);hit(166,.10,.19,.06,0,true)}}
+  if(q.kind==='blackout'){
+   flickerZone=circuit(pos.x,pos.z)
+   if(!q.call){q.call=true;flickerAge=0}
+   if(t>.59&&!q.second){q.second=true;flickerAge=0;hit(460,.14,.10)}
+  }
+  const tx=q.tx??q.x,tz=q.tz??q.z
+  const move=Math.min(Math.hypot(tx-pos.x,tz-pos.z),dt*(crawling?1.27:stall?1.65:1.03))
+  if(move>0&&t>(stall?.72:.22)&&(!stall||q.door.open>.92)){
+   const dx=tx-pos.x,dz=tz-pos.z,d=Math.hypot(dx,dz),u=pos.x+dx/d*move,v=pos.z+dz/d*move
+   if(free(u,v)&&clear(u,v)){pos.x=u;pos.z=v}
+  }
+  pos.y=stairHeight(pos.x,pos.z)-floorY()
+  const target=Math.atan2(x-pos.x,z-pos.z)
+  angle=q.from+wrap(target-q.from)*turn;root.rotation.y=angle
+  const low=crawling?1-rise:q.kind==='blackboard'?.66*(1-rise):stall?.27*(1-rise):.09*(1-rise)
+  const gait=Math.sin(t*(crawling?10.7:5.6)),weight=gait*(1-rise)
+  hips.position.set(.036*weight,.932-(crawling?.55:.48)*low,0)
+  hips.rotation.set(.045*weight,-.13*weight,.06*weight)
+  body.scale.set(hall26?.width??1,1,hall26?.depth??1)
+  body.rotation.set(.09+low*(crawling?1.11:.72),.12*weight,.15*weight)
+  neck.rotation.set(-.17-.37*low,.21*wrap(target-angle),.18*Math.sin(t*3.5)*(1-rise))
+  change.value=morph=.6+.4*ramp(t,.31,1.04)
+  face.morphTargetInfluences[0]=morph;face.morphTargetInfluences[1]=0
+  actorLight.value=.10+.22*beam.value+.13*rise
+  shade.visible=true;veil20.value=1
+  hair16(dt,clock,.38*weight,.32*weight,morph)
+  for(const l of limbs){
+   const k=(low*.94+.15)*(1+.28*l.s*weight)
+   l.hip.rotation.set(-k*.59-.22*l.s*weight,0,l.s*.06)
+   l.knee.rotation.x=k*1.35;l.foot.rotation.x=-k*.68
+   articulate(l,dt,clock,crawling?-1.03-.65*low+.46*l.s*weight:-.22-.74*low-.23*weight,.13+.28*low,-.78+.23*rise,-.13*l.s,.31+.49*low,.33+.36*low,.10)
+  }
+  if(t>=duration-.43&&!q.warned){q.warned=true;notify('도망치세요!');cue17('scuff',pos.x,pos.z);hit(116,.16,.26,0,0,true)}
+  if(t>=duration){
+   goalX=x;goalZ=z;seen=0;switchTo('rush');progress()
+  }
+ }
  profile.canReach18=()=>clear(x,z)
  profile.grab18=()=>switchTo('caught')
  function update(dt,moved,running,crouch){
@@ -6029,6 +6195,7 @@ function buildStudent(profile,index){
   eyes16.z=state==='change'?Math.exp(-(((age-.195)/.057)**2)):0
   eyes16.w=fix16?1:Math.max(near22*(1-dart22*.57),state==='turn'?.71:0)
   face.morphTargetInfluences[1]=0
+  if(state==='ambush38'){playAmbush38(dt);return}
   if(state==='locker24'){leaveBay24(dt);return}
   if(state==='peek'){peer17(dt);return}
   if(state==='ceiling30'||state==='drop'){
@@ -6530,6 +6697,13 @@ function buildStudent(profile,index){
    twist*.79+.04*morph*sin(clock*3.2),morph*(tilt*(1-.61*run-.56*lunge)+twitch)+snap*.21)
   face.scale.y=1+.021*morph;face.position.y=-.002*morph;change.value=morph
   body.rotation.z+=.147*bank21
+  if(hall26){
+   const d38=hallDesign38[root.userData.hall26]
+   neck.rotation.z+=d38[4]*(.55+.45*morph)*(1-.42*run)
+   body.rotation.z+=d38[5]*(.7-.42*run)
+   neck.position.x+=.026*d38[3]*(.4+.6*morph)
+   neck.position.z+=.022*d38[1]*morph
+  }
   neck.rotation.y+=.18*bank21+(face21?.18*sin(age*3.4):0)
   if(face21)neck.rotation.z+=.27*sin(age*2.1)
   if(staring37){
@@ -7267,7 +7441,7 @@ function breakPose(site,t){
  if(site.sheet37){site.sheet37.instanceMatrix.needsUpdate=true;site.sheet37.visible=true}
  dust.visible=t>0
  if(!dust.visible)site.dustAt35=-1
- if(dust.visible&&(t===1.6||t<(site.dustAt35??-1)||t-(site.dustAt35??-1)>=(cpu6||coarse6?.045:.024))){
+ if(dust.visible&&(t===1.6||t<(site.dustAt35??-1)||t-(site.dustAt35??-1)>=(cpu6||coarse6?.067:.033))){
   site.dustAt35=t
   shards.forEach(([r,v,size,delay],i)=>{
    const age=Math.max(0,t-delay),a=Math.min(.812,age),after=age-a
@@ -7284,6 +7458,66 @@ function breakPose(site,t){
 }
 let breach=null,shake=0,tilt=0
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+const scareSeen38=new Set()
+let nextScare38=10,scareTravel38=0
+function scareSites38(px,pz,fx,fz){
+ const zone=circuit(px,pz),sites=[]
+ const offer=(kind,a,b,tx=a,tz=b,door=null,back=false)=>{
+  if(sites.some(q=>q.kind===kind))return
+  const dx=a-px,dz=b-pz,d=Math.hypot(dx,dz)
+  if(d<2.65||d>7.5)return
+  const facing=(dx*fx+dz*fz)/d
+  if(back?facing>-.15:facing<.25)return
+  if(!free(a,b)||!free(tx,tz)||!door&&(!openLine22(a,b,tx,tz)||!openLine22(tx,tz,px,pz)))return
+  sites.push({kind,x:a,z:b,tx,tz,door})
+ }
+ if(zone>=0&&zone<6){
+  const wing=zone>=3?16:0,top=-(zone%3)*9
+  // Open gaps next to the classroom desks, and in front of the chalkboard.
+  for(const desk of seatMap[level-1]){
+   if(desk.wing!==wing||desk.start!==top)continue
+   for(const [dx,dz] of [[-.59,0],[.59,0],[0,-.61],[0,.61]]){
+    const u=desk.x+dx,v=desk.z+dz,d=Math.hypot(px-u,pz-v)
+    if(d>2.9){const k=.76/d;offer('desk',u,v,u+(px-u)*k,v+(pz-v)*k)}
+   }
+   if(sites.some(q=>q.kind==='desk'))break
+  }
+  for(const a of [3.2,4.3,5.4,6.7,7.8,9])offer('blackboard',wing+a,top-5.05,wing+a,top-4.4)
+  for(const b of [-4.8,-2.8,-.8,1.4])offer('window',wing+9.24,top+b,wing+8.86,top+b)
+ }else if(zone===11||zone===12){
+  const side=zone===11?0:8
+  // Empty closed cubicles only. Real students never get replaced.
+  for(const o of stalls23){
+   if(o.x<side||o.x>=side+8||o.open||o.goal||o.locked||helpers.some(h=>h.root.visible&&h.person.stall18&&Math.abs(h.x-o.x)<.84))continue
+   if(pz>10.25||pz<8.78)continue
+   offer('stall',o.x,11.31,o.x,9.82,o)
+  }
+  if(fx>.48&&pz>9.24&&pz<11.58&&px>side+3.9)
+   for(const a of [px-3.05,px-3.65])for(const b of [pz,pz-.42,pz+.42])offer('mirror',a,b,a+.55,b,null,true)
+ }else if(zone>=6&&zone<=10){
+  for(const d of [4.9,5.7,6.4])offer('blackout',px+fx*d,pz+fz*d,px+fx*(d-1.18),pz+fz*(d-1.18))
+ }else if(pz< -27.98){
+  for(const b of [pz-3.3,pz+3.3,pz-2.8,pz+2.8]){
+   if(b< -31.5||b> -27.7||stairHeight(px,b)>stairHeight(px,pz)+.1)continue
+   offer('stairs',px,b,px,b+(pz-b)*.35)
+  }
+ }
+ return sites
+}
+function encounter38(dt,distance){
+ scareTravel38+=distance
+ if(elapsed<nextScare38||elapsed<quiet22||scareTravel38<1.9||distance<.001||refuge||tap17||breach||won||unlocked||threat18().root.visible)return
+ const zone=circuit(x,z),key=level+':'+zone
+ if(scareSeen38.has(key))return
+ // Limit candidate scans to one every 0.8 seconds, not every frame.
+ nextScare38=elapsed+.8
+ const sites=scareSites38(x,z,forward.value.x,forward.value.z)
+ if(!sites.length)return
+ scareSeen38.add(key)
+ if(Math.random()>.54){nextScare38=elapsed+3;return}
+ const q=sites[Math.floor(Math.random()*sites.length)]
+ if(current().ambush38(q)){nextScare38=elapsed+19+Math.random()*12;scareTravel38=0}
+}
 function washTick(dt,previousZ){
  shake*=Math.exp(-dt*8);tilt*=Math.exp(-dt*4)
  const f=current()
@@ -7863,9 +8097,12 @@ function world25(){
  for(const h of helpers){
   if(!h.root.visible||tap17?.person===h.person)continue
   if(h.person.stall18){
-   if(wash37&&(h.x<side37||h.x>side37+8)){h.root.visible=false;hidden25.push(h.root)}
-   continue
-  }
+    personBox35.min.set(h.x-.76,.02,h.z-.76);personBox35.max.set(h.x+.76,2.32,h.z+.76)
+    if((wash37&&(h.x<side37||h.x>side37+8))||outsideWash38(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
+     h.root.visible=false;hidden25.push(h.root)
+    }
+    continue
+   }
   personBox35.min.set(h.x-.86,.02,h.z-.86)
   personBox35.max.set(h.x+.86,2.35,h.z+.86)
   if((wash37&&washHidden37(personBox35,cam.position,side37))||outsideFlight36(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
@@ -7876,7 +8113,7 @@ function world25(){
   if(!m.visible||!m.parent.visible)continue
   if(!m.boundingBox)m.computeBoundingBox()
   const box=m.boundingBox
-  if((enclosed37&&box.max.z<6.99)||!clip25.intersectsBox(box)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
+  if((enclosed37&&box.max.z<6.99)||outsideWash38(box,cam.position)||!clip25.intersectsBox(box)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
    m.visible=false;hidden25.push(m)
   }
  }
@@ -7893,6 +8130,7 @@ function world25(){
   gl.autoClear=clear;scene.background=bg;cam.layers.mask=mask;scene.overrideMaterial=null
  }
 }
+const warmWorld38=world25
 let last=performance.now()
 built33=true;showSheet();boot33.hidden=true
 prepare23()
@@ -7923,6 +8161,7 @@ function frame(now){
   if(dz&&free(x,z+dz/5))z+=dz/5
  }
  const distance=Math.hypot(x-ox,z-oz)
+ encounter38(dt,distance)
  washTick(dt,oz)
  flightChase18.follow(dt,distance)
  const pursuer=threat18()
@@ -7967,7 +8206,7 @@ function frame(now){
  if(refuge&&refuge.searching34&&$('count').textContent!=='숨을 죽이세요.')$('count').textContent='숨을 죽이세요.'
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
- updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();cast10(dt);if(!refuge)reflectRoom();world25();submit23()
+ updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();cast10(dt);if(!refuge)reflectRoom();else{mirrorLive38[0].value=mirrorLive38[1].value=0;washSide38=-1}world25();submit23()
 }
 }
 load()
