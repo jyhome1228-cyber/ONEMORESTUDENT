@@ -943,6 +943,16 @@ for(const a of [-2.36,26.36]){
 // One overhead service hatch per pair of floors. The covered opening remains
 // in the architecture on the other floors. The underlying room slab is solid.
 function selectDrop18(){return Math.random()<.5?0:1}
+// One corner slips below the T-grid, with the dark cavity visible behind it.
+const looseTile36=new T.BoxGeometry(1,1,1,4,1,5)
+{
+ const v=looseTile36.attributes.position
+ for(let i=0;i<v.count;i++){
+  const drop=(.5+v.getX(i))*(.5+v.getZ(i))
+  v.setY(i,v.getY(i)-drop*3.9)
+ }
+ looseTile36.computeVertexNormals()
+}
 const hatchRows18=[-6.45,-15.45],hatchFloors18=[3+selectDrop18(),1+selectDrop18()]
 for(shift of [0,16]){
 await yield33()
@@ -967,6 +977,15 @@ box(4,-.1,-10.5,12,.2,27,0x8b9088)
 for(let j=0;j<3;j++){
  await yield33()
  const q=-9*j
+ const bay36=q-1.8
+ const edge36=(j+(shift?1:0))%2?-.9:.9
+ box(edge36,3.394,bay36,.596,.009,1.194,0x222522)
+ formed(edge36,3.376,bay36,.581,.027,1.17,0x959483,looseTile36)
+ for(const side of [-1,1]){
+  box(edge36+.3*side,3.383,bay36,.016,.024,1.21,0x696a5f)
+  box(edge36,3.382,bay36+.6*side,.592,.024,.015,0x848271)
+ }
+ for(const offset of [-.45,.45])box(edge36-.287,3.365,bay36+offset,.029,.014,.047,0x4d4438)
  for(let u of [.3,5.7]){
   const v=q-3.3
   box(u,3.38,v,.595,.055,.595,0x75766d)
@@ -1358,28 +1377,73 @@ for(let z of [-25,4]){
 const reflection=new T.WebGLRenderTarget(384,160)
 const mirrorCam=new T.PerspectiveCamera()
 mirrorCam.rotation.y=Math.PI/2
-const mirrorSurfaces=[]
+const mirrorSurfaces=[],mirrorBoxes36=[]
+// One mask for the two panes. Dark flecks mark lost silver, pale rings dry on the glass.
+function makePatina36(){
+ const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=384
+ const c=sheet.getContext('2d')
+ let seed=36
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(const left of [0,578]){
+  for(let i=0;i<1800;i++){
+   const u=left+rand()*446,v=rand()**.42*384
+   const edge=Math.min(u-left,446+left-u,384-v,v)
+   if(edge<rand()*19){
+    c.fillStyle='#231b14b0';c.fillRect(u,v,rand()*6,rand()*7)
+   }else{
+    c.strokeStyle='#cfd6bc46';c.lineWidth=.85;c.beginPath()
+    c.arc(u,v,.45+rand()**5*4,0,5.4);c.stroke()
+   }
+  }
+ }
+ function split(x,y,angle,len,depth){
+  for(let n=0;n<8;n++){
+   const a=angle+(rand()-.5)*.55,b=x+Math.cos(a)*len/8,d=y+Math.sin(a)*len/8
+   c.beginPath();c.moveTo(x,y);c.lineTo(b,d)
+   c.strokeStyle='#121411';c.lineWidth=depth+1;c.stroke()
+   c.strokeStyle='#dee5c7c2';c.lineWidth=.53+depth*.34;c.stroke()
+   x=b;y=d
+   if(depth&&n===3)split(x,y,angle+(rand()>.5?.65:-.75),len*.44,depth-1)
+  }
+ }
+ for(let k=0;k<9;k++)split(836,104,k*.698,35+rand()*172,2)
+ return new T.CanvasTexture(sheet)
+}
+const patina36=makePatina36()
 function addMirror(x,z){
  const glass=new T.Mesh(new T.PlaneGeometry(1.12,.92),new T.MeshBasicMaterial({map:reflection.texture,color:0xc5dbd1}))
+ glass.material.onBeforeCompile=shader=>{
+  shader.uniforms.patina36={value:patina36}
+  shader.fragmentShader='uniform sampler2D patina36;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   vec4 film=texture2D(patina36,vMapUv);
+   diffuseColor.rgb=mix(diffuseColor.rgb,film.rgb*.32,film.a*.84);`)
+ }
  glass.rotation.y=-Math.PI/2
  glass.position.set(x,1.74,z)
  const uv=glass.geometry.attributes.uv
  // The plane faces west, so its local right edge is south.
  for(let i=0;i<4;i++)uv.setX(i,1-(z-9.19+(i%2)*1.12)/2.57)
- scene.add(glass);mirrorSurfaces.push(glass)
+ scene.add(glass);mirrorSurfaces.push(glass);mirrorBoxes36.push(new T.Box3().setFromObject(glass))
 }
-let lastMirror22=-1
+const mirrorClip36=new T.Frustum(),mirrorVP36=new T.Matrix4()
+let lastMirror22=-1,lastPlane36=0
 function reflectRoom(){
  const eye=cam.position,plane=eye.x<8?7.81:15.81,d=plane-eye.x
  if(eye.z<6.6||eye.z>13||d<.08||d>7.85||forward.value.x<-.4)return
- if(elapsed-lastMirror22<(cpu6||coarse6?.083:.04))return
- lastMirror22=elapsed
+ if(plane===lastPlane36&&elapsed-lastMirror22<(cpu6||coarse6?.083:.04))return
+ cam.updateMatrixWorld()
+ mirrorClip36.setFromProjectionMatrix(mirrorVP36.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ const first=plane<8?0:2
+ if(!mirrorClip36.intersectsBox(mirrorBoxes36[first])&&!mirrorClip36.intersectsBox(mirrorBoxes36[first+1]))return
+ lastMirror22=elapsed;lastPlane36=plane
  mirrorCam.position.set(plane+d,eye.y,eye.z)
- mirrorCam.projectionMatrix.makePerspective(eye.z-11.76,eye.z-9.19,2.2-eye.y,1.28-eye.y,d+.012,d+14)
+ mirrorCam.projectionMatrix.makePerspective(eye.z-11.76,eye.z-9.19,2.2-eye.y,1.28-eye.y,d+.012,d+7.89)
  mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert()
  for(const m of mirrorSurfaces)m.visible=false
- gl.setRenderTarget(reflection);gl.render(scene,mirrorCam);gl.setRenderTarget(null)
- for(const m of mirrorSurfaces)m.visible=true
+ const prior=gl.getRenderTarget()
+ try{gl.setRenderTarget(reflection);gl.render(scene,mirrorCam)}
+ finally{gl.setRenderTarget(prior);for(const m of mirrorSurfaces)m.visible=true}
 }
 
 // Restrooms with three walk-in stalls each
@@ -1402,7 +1466,16 @@ for(const cx of [2.4,13.6]){
   formed(cx+s*.51,4.3,9.25,.119,.119,3.6,0x5a4130,barGeo)
   for(let n=0;n<3;n++)formed(cx+s*.51,4.3,8.53+n*.71,.153,.153,.081,0x817565,barGeo)
  }
- const cable=new T.CatmullRomCurve3([new T.Vector3(cx-.69,4,8.7),new T.Vector3(cx-.65,3.55,9.1),new T.Vector3(cx+.28,3.75,9.89)])
+ // Exposed channel, fastening clips and a loose service loop above the drop.
+ for(const side of [-1,1]){
+  box(cx+side*.73,3.59,9.25,.048,.58,1.58,0x322e29)
+  box(cx,3.61,9.25+side*.72,1.54,.62,.046,0x2d302d)
+  for(const k of [-1,1]){
+   box(cx+side*.725,3.348,9.25+.57*k,.085,.163,.055,0x886549)
+   box(cx+side*.762,3.239,9.25+.57*k,.038,.013,.043,0x272622)
+  }
+ }
+ const cable=new T.CatmullRomCurve3([new T.Vector3(cx-.69,4,8.7),new T.Vector3(cx-.3,3.39,9.1),new T.Vector3(cx+.28,3.75,9.89)])
  scene.add(new T.Mesh(new T.TubeGeometry(cable,16,.019,7,false),new T.MeshStandardMaterial({color:0x231b19})))
 }
 for(const u of [5.98,10.02]){
@@ -1432,6 +1505,24 @@ for(let j=0;j<2;j++){
  box(door,2.97,7,2,.86,.16,green)
  sign(door,2.81,6.89,1.65,.4,j?'여자 화장실':'남자 화장실',Math.PI,j?'#67383e':'#264862')
  for(let dz of [8.6,11.7])lamp(x+4,dz)
+ // Recessed floor drain, slotted steel grate and fasteners.
+ box(x+5.85,.002,9.62,.277,.004,.277,0x454541)
+ box(x+5.85,.005,9.62,.251,.004,.251,0x99998c)
+ for(let slot=-4;slot<=4;slot++)box(x+5.85+.023*slot,.008,9.62,.012,.002,.18,0x151916)
+ for(const a of [-1,1])for(const b of [-1,1])box(x+5.85+.108*a,.008,9.62+.108*b,.014,.002,.014,0x313431)
+ // Pipe riser, return elbows and retaining straps.
+ for(let n=0;n<2;n++){
+  const u=x+.17+.143*n
+  formed(u,1.63,12.68,.075,3.26,.075,0x765e47,handleTube)
+  for(const h of [.24,1.86,2.98]){
+   formed(u,h,12.68,.099,.062,.099,0x48483f,handleTube)
+   box(u,h,12.796,.031,.04,.171,0x625345)
+  }
+ }
+ for(const u of [.5,2.28,4.06,5.84]){
+  box(x+u,.086,10.55,.127,.172,.133,0x484d4b)
+  box(x+u,2.133,11.75,.126,.054,2.43,0x929286)
+ }
  for(let n=0;n<4;n++)box(x+.5+n*1.78,1.08,11.75,.09,2.13,2.4,0x526d75,true)
  for(let n=0;n<3;n++){
   const u=x+1.39+n*1.78
@@ -1457,6 +1548,15 @@ for(let j=0;j<2;j++){
   formed(x+7.544,1.193,z-.486,.099,.018,.017,trim,crossGeo)
   box(x+7.86,1.74,z,.07,1,1.2,0x929992)
   addMirror(x+7.81,z)
+  for(const side of [-1,1]){
+   box(x+7.798,1.74,z+side*.567,.035,.974,.019,0x636558)
+   box(x+7.795,1.74+side*.472,z,.042,.019,1.15,0x888b81)
+   box(x+7.785,1.306,z+side*.393,.038,.051,.044,0x777c70)
+  }
+  formed(x+7.35,.223,z,.093,.085,.093,0x615440,handleTube)
+  formed(x+7.577,.21,z,.061,.061,.452,0x66655b,crossGeo)
+  formed(x+7.789,.21,z,.114,.114,.049,0x45463f,crossGeo)
+  box(x+7.023,.807,z,.027,.026,1.19,0x555b56)
   // Glazed porcelain shares the room lighting and flashlight.
   formed(x+7.35,.94,z,.252,1,.405,0xd0d2ca,porcelain17)
   formed(x+7.35,.948,z,.063,.009,.063,trim,barrel)
@@ -1470,6 +1570,11 @@ for(let j=0;j<2;j++){
   formed(u+.713,.876,11.8,.046,.046,.216,0x484f4c,barGeo)
   box(u+.723,.98,11.8,.212,.013,.23,0x878d87)
   box(u+.628,.822,11.8,.005,.119,.117,0xb6b6a5)
+  if((n+j)%3===1){
+   box(u+.617,.703,11.8,.008,.134,.112,0xa6a590)
+   box(u+.607,.628,11.787,.015,.036,.086,0x939283)
+   for(let i=0;i<4;i++)box(u+.314+i*.037,.004+i*.001,11.31+.06*Math.sin(i*2),.122,.007,.094,0x8a8978)
+  }
   box(u,2.49,12.88,.3,.18,.03,trim)
   sign(u,2.49,12.85,.29,.17,'0'+(n+1),Math.PI)
  }
@@ -1490,6 +1595,7 @@ const stairHint=()=>level===1?'오른쪽 계단으로 올라가세요':level===4
 const stairsWorld=new T.Group()
 scene.add(stairsWorld)
 const stairBatches=new Map()
+const stairLane36=[]
 const stairMat=new T.MeshStandardMaterial({roughness:.84,emissive:0x040607})
 stairMat.onBeforeCompile=shader=>{
   shader.uniforms.riserStone={value:surfaces[2]}
@@ -1512,6 +1618,19 @@ stairMat.onBeforeCompile=shader=>{
    outgoingLight*=clamp(.3+1.55*mix(grit,pits,wallSide),.34,1.48);
    outgoingLight+=diffuseColor.rgb*(areaLight+torch)*(.4+pits);
    outgoingLight*=1.-wallSide*wear*.57;
+   float lane36=mod(stairP.x+4.,8.)-4.;
+   float run36=lane36<.21?-.82:1.03;
+   float path36=1.-smoothstep(.13,.71,abs(lane36-run36)+.38*(grit-.5));
+   if(stairN.y>.72 && stairP.z< -28. && stairP.z> -31.22){
+    float edge36=abs(fract((-stairP.z)/.32)-.5);
+    float scuff36=smoothstep(.29,.477,edge36)*path36;
+    outgoingLight*=.84+.21*path36+.54*scuff36*(.36+pits);
+   }
+   if(wallSide>.5){
+    float rust36=smoothstep(.56,.73,.72*pits+.28*grit);
+    float drip36=texture2D(riserWall,faceUV*vec2(1.79,.106)).r;
+    outgoingLight*=mix(vec3(1.),vec3(.68,.44,.27),rust36*smoothstep(.31,.63,drip36));
+   }
    #include <opaque_fragment>`)
  }
 const stepGeo=new T.BoxGeometry()
@@ -1521,9 +1640,12 @@ const tread16=milled(1.62,.286,.32,.009,3)
 const railEnd16=new T.SphereGeometry(.5,10,6)
 const railGeo=new T.CylinderGeometry(.5,.5,1,12).rotateX(Math.PI/2)
 function solidStep(x,y,z,w,h,d,color,angle=0,geo=stepGeo){
- const group=stairBatches.get(geo)||[]
+ const lane=laneAt(x)
+ const key=geo.id+'@'+lane
+ if(!stairBatches.has(key))stairBatches.set(key,{geo,lane,parts:[]})
+ const group=stairBatches.get(key).parts
  group.push([new T.Matrix4().makeRotationX(angle).scale(new T.Vector3(w,h,d)).setPosition(x,y,z),new T.Color(color)])
- stairBatches.set(geo,group)
+
 }
 for(const lane of [0,8,16]){
  for(const s of [-1,1]){
@@ -1543,6 +1665,12 @@ for(const lane of [0,8,16]){
   solidStep(lane,base-.11,-26,3.81,.2,4,0x303939)
   if(k===3)continue
   solidStep(lane,base+1.58,-32.71,3.83,.24,3.02,0x3b4543)
+  for(const edge of [-1,1]){
+   solidStep(lane+edge*1.81,base+1.79,-32.7,.074,.19,2.97,0x45473f)
+   solidStep(lane+edge*1.57,base+2.69,-34.1,.051,1.98,.06,0x767468)
+   for(let k=0;k<3;k++)solidStep(lane+edge*1.57,base+1.89+k*.79,-34.066,.087,.044,.038,0x333331)
+  }
+  solidStep(lane,base+3.78,-34.14,1.39,.19,.12,0x484c43)
   solidStep(lane,base+3.78,-34.12,1.2,.112,.09,0x565e5c)
   const tube=new T.Mesh(new T.CylinderGeometry(.022,.022,1.12,10).rotateZ(Math.PI/2),new T.MeshBasicMaterial({color:0xb6c8bb}))
   tube.position.set(lane,base+3.77,-34.05);stairsWorld.add(tube)
@@ -1555,6 +1683,8 @@ for(const lane of [0,8,16]){
   const ctx=board.getContext('2d');ctx.fillStyle='#1b302c';ctx.fillRect(0,0,512,142)
   ctx.fillStyle='#c1ccb6';ctx.font='bold 54px sans-serif';ctx.textAlign='center'
   ctx.fillText('←  '+(k+2)+'F     ·     '+(k+1)+'F  →',256,91)
+  ctx.fillStyle='#c8c6ac';ctx.fillRect(8,8,496,3);ctx.fillRect(8,131,496,3)
+  for(const a of [18,494])for(const b of [20,122]){ctx.beginPath();ctx.arc(a,b,4,0,Math.PI*2);ctx.fill()}
   const map=new T.CanvasTexture(board);map.colorSpace=T.SRGBColorSpace
   const plaque=new T.Mesh(new T.PlaneGeometry(2,.55),new T.MeshBasicMaterial({map}))
   plaque.position.set(lane,base+3.24,-34.12);stairsWorld.add(plaque)
@@ -1569,6 +1699,7 @@ for(const lane of [0,8,16]){
     
     if(n%3===0)for(const a of [-1,1]){
      const post=x+a*(w/2-.09)
+     solidStep(post,y+.094,z,.052,.069,.052,0x765338,0,stairPost16)
      solidStep(post,y+.45,z,.037,.91,.037,0x525953,0,stairPost16)
      solidStep(post,y+.018,z,.092,.036,.092,0x77756b,0,stairPost16)
      solidStep(post,y+.86,z,.055,.047,.055,0x868679,0,stairPost16)
@@ -1594,14 +1725,20 @@ const flightDetail35=[],flightLOD35=new Map([
  [railGeo,new T.CylinderGeometry(.5,.5,1,6).rotateX(Math.PI/2)],
  [railEnd16,new T.OctahedronGeometry(.5)],[nose16,stepGeo],[tread16,stepGeo]
 ])
-for(const [geo,parts] of stairBatches){
+for(const {geo,lane,parts} of stairBatches.values()){
  const m=new T.InstancedMesh(geo,stairMat,parts.length)
  parts.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color)})
  if(flightLOD35.has(geo)){
   m.computeBoundingSphere()
-  flightDetail35.push([m,geo,flightLOD35.get(geo)])
+  flightDetail35.push([m,geo,flightLOD35.get(geo),lane])
  }
- stairsWorld.add(m)
+ stairLane36.push([m,lane]);stairsWorld.add(m)
+}
+stairBatches.clear()
+// Seal the distant, inactive floor openings beyond the stairwell, leaving the active one clear.
+for(const h of [-6,9.4]){
+ const shade=new T.Mesh(new T.PlaneGeometry(28,12),new T.MeshBasicMaterial({color:0x151e1d}))
+ shade.rotation.y=Math.PI;shade.position.set(12,h,-27.86);scene.add(shade)
 }
 stairsWorld.position.y=-floorY()
 // Two-way wayfinding at intersections
@@ -2166,6 +2303,30 @@ mat.onBeforeCompile=s=>{
    shine6*=1.-.46*worn18-.44*mark18;
   }
  }
+ // Rust along tee bars, damp ceiling tile edges and mineral rings in the splash zone.
+ if(wash){
+  if(abs(p.y-3.3095)<.003 && N.y<-.95){
+   vec2 cell36=abs(fract(vec2(p.x/.8,(p.z-7.)/.75))-.5);
+   float seam36=smoothstep(.457,.496,max(cell36.x,cell36.y));
+   vec2 delta36=p.xz-vec2(p.x<8.?3.28:12.74,8.71);
+   float spot36=length(delta36*vec2(.9,1.32))+.59*(surface-.5)+.22*(pores-.5);
+   float damp36=1.-smoothstep(.61,.76,spot36);
+   float salt36=1.-smoothstep(.013,.061,abs(spot36-.73));
+   outgoingLight*=mix(vec3(1.),vec3(.68,.47,.29),damp36);
+   lit*=1.-.41*seam36-.32*salt36;
+  }
+  if(abs(p.y)<.005){
+   float drain36=length((vec2(mod(p.x,8.),p.z)-vec2(5.85,9.62))*vec2(.81,1.15));
+   float wet36=1.-smoothstep(.42,.75,drain36+.55*(surface-.5)+.22*(pores-.5));
+   outgoingLight*=1.-.29*wet36;
+   shine6+=vec3(.048,.058,.061)*wet36*beam*pow(clamp(dot(eye,N),0.,1.),9.);
+  }
+  if(mod(p.x,8.)>7.04 && p.y>.92 && p.y<1.095){
+   vec2 basin36=vec2(mod(p.x,8.)-7.35,p.z-(p.z<10.475?9.75:11.2));
+   float ring36=abs(length(basin36*vec2(1./.274,1./.42))-.78);
+   outgoingLight*=mix(vec3(1.),vec3(.61,.49,.31),(1.-smoothstep(.02,.115,ring36))*smoothstep(.33,.6,pores));
+  }
+ }
  // Roll off flashlight highlights on porcelain and preserve the black LCD surface.
  if(wash && mod(p.x,8.)>7.065 && mod(p.x,8.)<7.68 && p.y>.93 && p.y<1.09){
   lit*=.69/(1.+lit*.42);
@@ -2236,7 +2397,13 @@ function distance6(){
  if(lastLevel22===level&&Math.abs(lastX22-p.x)+Math.abs(lastZ22-p.z)<.19)return
  lastLevel22=level;lastX22=p.x;lastZ22=p.z
  const modest35=coarse6||cpu6
- for(const [mesh,fine,low] of flightDetail35)mesh.geometry=p.z< -19?fine:low
+ // Past the return wall only the current stairwell is visible.
+ for(const [m,lane] of stairLane36)m.visible=p.z> -28.45||lane===laneAt(p.x)
+ for(const [mesh,fine,low,lane] of flightDetail35){
+  const far=p.z> -16
+  if(far&&(fine===railEnd16||fine===nose16))mesh.visible=false
+  mesh.geometry=p.z< -19&&Math.abs(p.x-lane)<5?fine:low
+ }
  for(const [mesh,fine,bounds,mid,far] of lod22){
   if(!enabled(mesh.userData.mask??15))continue
   const d=bounds.distanceToPoint(p)
@@ -2244,7 +2411,10 @@ function distance6(){
  }
  for(const o of doors){
   const d=(p.x-o.x)**2+(p.z-o.z)**2
-  if(o.stall){o.g.visible=p.z>2.2||d<110;continue}
+  if(o.stall){
+   o.g.visible=(p.z>2.2||d<110)&&(p.z<7.3||(o.x<8)===(p.x<8))
+   continue
+  }
   for(const m of o.g.children){
    if(m.userData.trim22)m.geometry=d>81?cube:d>25?cheapTrim22:m.userData.trim22
    if(m.userData.grip22)m.visible=d<121
@@ -2280,7 +2450,7 @@ static25.push(mesh)
 if(batch.some(b=>b[3]*b[4]+b[3]*b[5]+b[4]*b[5]>3))mesh.layers.enable(9)
 batch.forEach(([x,y,z,w,h,d,c],i)=>{mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c))})
 mesh.matrixAutoUpdate=false;mesh.layers.enable(3)
-if((mesh.geometry.type==="BoxGeometry"&&mesh.geometry.index.count>36&&mesh.geometry!==slab6)||low35.has(mesh.geometry)){
+if((mesh.geometry.type==="BoxGeometry"&&mesh.geometry.index.count>36&&mesh.geometry!==slab6&&mesh.geometry!==looseTile36)||low35.has(mesh.geometry)){
  const fine=mesh.geometry,far=low35.get(fine)||cube
  mesh.computeBoundingBox();lod22.push([mesh,fine,mesh.boundingBox,mid35.get(fine)||fine,far])
 }
@@ -2484,6 +2654,30 @@ function glassTick35(dt){
  }
  splinters35.instanceMatrix.needsUpdate=true
 }
+// The two leaves swing independently. Keep the active lock lamp separate.
+const leafMat36=interiorMaterial(new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
+const leafGeo36=[]
+function bakeLeaf36(group,index){
+ const pieces=group.children.filter(o=>o.isMesh)
+ if(!leafGeo36[index]){
+  const pos=[],norm=[],colors=[],indices=[]
+  for(const m of pieces){
+   m.updateMatrix()
+   const geo=m.geometry.clone().applyMatrix4(m.matrix),offset=pos.length/3
+   pos.push(...geo.attributes.position.array);norm.push(...geo.attributes.normal.array)
+   for(let i=0;i<geo.attributes.position.count;i++)m.material.color.toArray(colors,colors.length)
+   for(const n of geo.index.array)indices.push(n+offset)
+   geo.dispose()
+  }
+  const shape=new T.BufferGeometry()
+  shape.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  shape.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
+  shape.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  shape.setIndex(indices);leafGeo36[index]=shape
+ }
+ for(const m of pieces){group.remove(m);m.material.dispose()}
+ group.add(new T.Mesh(leafGeo36[index],leafMat36))
+}
 const stallSkin=milled(.752,1.933,.043,.008,3)
 const hinge15=new T.CylinderGeometry(.5,.5,1,10)
 function door(x,z,stall=false,dir=-1){
@@ -2509,6 +2703,7 @@ function door(x,z,stall=false,dir=-1){
    panel(o.leaf,.511,1.07,s*.079,.147,.022,.023,0xa0a498).geometry=crossGeo
    panel(o.leaf,.57,1.22,s*.028,.118,.058,.012,0x1c2524)
   }
+  bakeLeaf36(g,0);bakeLeaf36(o.leaf,1)
   o.light=panel(o.leaf,.57,1.22,0,.1,.035,.09,0x8bae90)
  }else{
   g.position.set(x+(dir<0?-.14:.14),0,z)
@@ -6604,31 +6799,24 @@ scene.add(chips34)
 const breakSites=[2.4,13.6,0,16].map((u,side)=>{
  const hall=side>=2,plates=[],shards=[],origin=hall?hatchRows18[side-2]:9.25
  const porcelain=new T.MeshStandardMaterial({map:surfaces[1],color:0x64665c,roughness:.85})
- const frame=new T.MeshStandardMaterial({color:0x292e2e,roughness:.6})
+
  for(let i=0;i<4;i++){
   const panel=new T.Group(),sx=i%2?1:-1,sz=i<2?-1:1
   scene.add(panel);panel.visible=false
-  if(hall){
-   // Recessed louvers and the screws share one instanced draw per moving plate.
-   const batch=new T.InstancedMesh(cube,porcelain,15),fixture=new T.Object3D()
-   let n=0
-   function fitting(x,y,z,w,h,d,ink){
-    fixture.position.set(x,y,z);fixture.scale.set(w,h,d);fixture.updateMatrix()
-    batch.setMatrixAt(n,fixture.matrix);batch.setColorAt(n++,new T.Color(ink))
-   }
-   fitting(0,0,0,.794,.063,.786,0xe6e3d6)
-   fitting(.35*sx,-.033,0,.018,.018,.74,0x4b443d)
-   fitting(0,-.033,.35*sz,.71,.015,.02,0x4a463d)
-   for(const edge of [-1,1])fitting(.29*sx,-.035,.28*edge,.025,.018,.025,0x765c48)
-   for(let j=0;j<10;j++)fitting(-.22+.049*j,-.034,0,.029,.012,.36,0x312e2a)
-   batch.layers.enable(3);panel.add(batch)
-   plates.push({panel,sx,sz,i});continue
+  const vents=hall?10:i===0?9:0
+  const batch=new T.InstancedMesh(cube,porcelain,7+vents),fixture=new T.Object3D()
+  let count=0
+  function fitting(x,y,z,w,h,d,ink){
+   fixture.position.set(x,y,z);fixture.scale.set(w,h,d);fixture.updateMatrix()
+   batch.setMatrixAt(count,fixture.matrix);batch.setColorAt(count++,new T.Color(ink))
   }
-  piece(panel,porcelain,0,0,0,.785,.054,.739)
-  piece(panel,frame,sx*.355,-.031,0,.014,.012,.68)
-  for(const t of [-1,1])piece(panel,brass,sx*.31,-.038,t*.27,.023,.012,.023)
-  if(i===0)for(let n=0;n<9;n++)piece(panel,frame,-.23+n*.048,-.036,0,.019,.009,.36)
-  panel.traverse(m=>{if(m.isMesh)m.layers.enable(3)})
+  fitting(0,0,0,hall?.794:.785,hall?.063:.054,hall?.786:.739,0xe6e3d6)
+  fitting(.35*sx,-.033,0,.018,.014,hall?.74:.68,0x4b443d)
+  fitting(0,-.033,.342*sz,.71,.012,.02,0x4a463d)
+  for(const side of [-1,1])for(const edge of [-1,1])
+   fitting(.31*side,-.035,.28*edge,.024,.014,.024,0x907359)
+  for(let j=0;j<vents;j++)fitting(-.22+.049*j,-.034,0,.029,.012,.36,0x312e2a)
+  batch.layers.enable(3);panel.add(batch)
   plates.push({panel,sx,sz,i})
  }
  const dust=new T.InstancedMesh(chipGeo34,chipMat34,cpu6?34:coarse6?48:76)
@@ -7243,6 +7431,18 @@ function occluded25(min,max,eye){
  }
  return false
 }
+// Reject geometry which cannot be seen through the current stairwell opening.
+function outsideFlight36(box,eye){
+ if(eye.z>=-28.5||box.min.z<=-27.86)return false
+ const lane=laneAt(eye.x),depth=-28-eye.z
+ const far=depth/(box.max.z-eye.z)
+ const l=eye.x+(box.min.x-eye.x)*far,r=eye.x+(box.max.x-eye.x)*far
+ if(l>lane+1.98||r<lane-1.98)return true
+ // Below the lintel the opening stays clear. The upper edge is at 2.51 m.
+ const near=depth/(box.min.z-eye.z)
+ const low=eye.y+(box.min.y-eye.y)*(box.min.y<eye.y?near:far)
+ return low>2.55&&eye.y<3.38&&box.max.y<3.18
+}
 const personBox35=new T.Box3()
 function world25(){
  cam.updateMatrixWorld()
@@ -7253,7 +7453,7 @@ function world25(){
   if(!h.root.visible||h.person.stall18||tap17?.person===h.person)continue
   personBox35.min.set(h.x-.86,.02,h.z-.86)
   personBox35.max.set(h.x+.86,2.35,h.z+.86)
-  if(occluded25(personBox35.min,personBox35.max,cam.position)){
+  if(outsideFlight36(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
    h.root.visible=false;hidden25.push(h.root)
   }
  }
@@ -7261,7 +7461,7 @@ function world25(){
   if(!m.visible||!m.parent.visible)continue
   if(!m.boundingBox)m.computeBoundingBox()
   const box=m.boundingBox
-  if(!clip25.intersectsBox(box)||occluded25(box.min,box.max,cam.position)){
+  if(!clip25.intersectsBox(box)||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
    m.visible=false;hidden25.push(m)
   }
  }
