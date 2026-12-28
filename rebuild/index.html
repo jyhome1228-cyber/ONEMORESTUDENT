@@ -1454,7 +1454,19 @@ for(let z of [-25,4]){
  }
 }
 // Both mirrors in one room share a cropped off-axis view.
-const reflection=new T.WebGLRenderTarget(cpu6||coarse6?288:384,cpu6||coarse6?120:160)
+const reflection=new T.WebGLRenderTarget(cpu6||coarse6?192:320,cpu6||coarse6?80:134)
+// A single reflected room shell on mobile. The articulated actor and doors
+// keep their actual world transforms. No traversal of the school for this pass.
+const washScenes39=[0,8].map(side=>{
+ const room=new T.Scene();room.matrixWorldAutoUpdate=false;room.background=new T.Color(0x10191a)
+ const pieces=[[4,-.05,10,8,.1,6,0x313937],[4,1.7,13,8,3.4,.13,0x182124],[.05,1.7,10,.1,3.4,6,0x212b2a],[4,3.35,10,8,.1,6,0x1a2425],
+ [4,1.65,7,8,3.3,.1,0x192022],[side?6.08:1.92,1.7,8.44,2.32,3.4,.16,0x27312f]]
+ for(let i=0;i<4;i++)pieces.push([.5+i*1.78,1.08,11.75,.09,2.13,2.4,0x253739])
+ const shell=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),pieces.length)
+ pieces.forEach(([x,y,z,w,h,d,c],i)=>{shell.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x+side,y,z));shell.setColorAt(i,new T.Color(c))})
+ room.add(shell);room.add(new T.HemisphereLight(0xbbccdd,0x454137,.85))
+ return room
+})
 const mirrorCam=new T.PerspectiveCamera()
 mirrorCam.rotation.y=Math.PI/2
 const mirrorSurfaces=[],mirrorBoxes36=[]
@@ -1544,7 +1556,7 @@ function reflectRoom(){
   mirrorLive38[0].value=mirrorLive38[1].value=0
  }
  if(mirrorFloor37!==level||lastPlane36!==plane)mirrorLive38[side38].value=0
- if(elapsed-washEntered38<.24||d<.08||d>7.85||forward.value.x<.06)return
+ if(eye.z<8.58||elapsed-washEntered38<.24||d<.08||d>7.85||forward.value.x<.06)return
  const activeDebris=breach&&breach.t<1.48
  const interval=activeDebris?.22:cpu6||coarse6?.135:.085
  if(plane===lastPlane36&&mirrorFloor37===level&&elapsed-lastMirror22<interval)return
@@ -1565,6 +1577,19 @@ function reflectRoom(){
  mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert()
  mirrorCam.updateMatrixWorld()
  mirrorBounds37.setFromProjectionMatrix(mirrorVP36.multiplyMatrices(mirrorCam.projectionMatrix,mirrorCam.matrixWorldInverse))
+ if(cpu6||coarse6){
+  const room=washScenes39[side38],n=room.children.length,prev=gl.getRenderTarget()
+  try{
+   for(const o of stalls23)if((o.x<8)===(side38===0)){
+    room.children.push(o.g)
+    if(o.open>.12)for(const h of helpers)if(h.root.visible&&h.person.stall18&&Math.abs(h.x-o.x)<.35)room.children.push(h.root)
+   }
+   const actor=threat18().root
+   if(actor.visible&&actor.position.z>7&&actor.position.x>=side&&actor.position.x<side+8)room.children.push(actor)
+   gl.setRenderTarget(reflection);gl.render(room,mirrorCam);mirrorLive38[side38].value=1
+  }finally{gl.setRenderTarget(prev);room.children.length=n}
+  return
+ }
  for(const m of mirrorSurfaces)hideMirror37(m)
  if(dust37.visible)hideMirror37(dust37)
  const enclosed=eye.z>7.14&&!mirrorBounds37.intersectsBox(openings37[side/8])
@@ -2044,7 +2069,7 @@ function shadowRig38(f){
 }
 function cast10(dt){
  const eye=cam.position
- if(eye.z<=7.1||eye.z>13||eye.x<0||eye.x>=16)return shadows38(dt)
+ if(eye.z<5.2||eye.z>13||eye.x<0||eye.x>=16)return shadows38(dt)
  const side=eye.x<8?0:8,f=current()
  try{
   for(const m of static25){
@@ -2052,9 +2077,10 @@ function cast10(dt){
    if(!m.boundingBox)m.computeBoundingBox()
    const box=m.boundingBox
    // Keep the doorway and all corridor casters. Exclude the sealed adjacent room.
-   if(box.min.z>7.1&&(box.max.x<side-.08||box.min.x>side+8.08)){hidden38.push(m);m.visible=false}
+   if((eye.z>7.1&&washHidden37(box,eye,side))||outsideWash38(box,eye)){hidden38.push(m);m.visible=false}
   }
-  for(const h of helpers)if(h.root.visible&&h.z>7.1&&(h.x<side||h.x>side+8)){
+  for(const h of helpers)if(h.root.visible&&h.z>7.1&&((eye.z>7.1&&(h.x<side||h.x>side+8))||
+    (eye.z<9.9&&h.person.stall18&&stalls23.some(o=>Math.abs(h.x-o.x)<.25&&o.open===0)))){
    hidden38.push(h.root);h.root.visible=false
   }
   if(f.root.visible&&(cpu6||coarse6||scale10<.9||breach)&&
@@ -2844,6 +2870,10 @@ if((mesh.geometry.type==="BoxGeometry"&&mesh.geometry.index.count>36&&mesh.geome
  mesh.computeBoundingBox();lod22.push([mesh,fine,mesh.boundingBox,mid35.get(fine)||fine,far])
 }
 const category6=detail6(batch[0])
+if(mesh.userData.wash38&&(cpu6||coarse6)&&!mesh.layers.isEnabled(9)&&category6==='hardware'){
+ mesh.material=fixtureMat37
+ mesh.layers.disable(3)
+}
 if(category6){
  if(!mesh.boundingBox)mesh.computeBoundingBox()
  const tiny=category6==='hardware'
@@ -3819,6 +3849,7 @@ async function prepare23(){
    if(document.hidden||gpu6.isContextLost())return
    if(tex?.image){gl.initTexture(tex);await yield33()}
   }
+  for(let id=0;id<8;id++){floors[0].prepare39(id);if(id%2)await yield33()}
   // Compile each shader configuration once, rather than once per material or
   // per copy of a student. Include hidden morphing ghosts and distant rooms.
   const stage=new T.Group(),seen=new Set()
@@ -4446,6 +4477,42 @@ function plan24(pos){
 }
 const anatomyCache32=new Map()
 let tallFace32=null
+// Shoulder slope, waist taper, jaw depth, cheek hollow, stride lead, wrist recovery.
+const cuts39=[
+ [-.027,.06,-.004,.008,.33,.14],[.014,.12,.002,.006,.48,.23],
+ [.009,-.04,.014,.004,-.16,.07],[-.005,.04,-.006,.009,.12,.15],
+ [.041,-.055,.004,.006,-.38,.18],[-.022,.135,-.008,.010,.54,.30],
+ [.027,-.025,.007,.007,-.45,.12],[-.032,.09,.011,.011,.23,.27],
+ [.014,.08,.003,.006,.6,.34],[.043,.055,0,0,-.51,.29]]
+const forms39=[]
+function form39(id,base,portrait){
+ if(forms39[id])return forms39[id]
+ const [slope,taper,jaw,hollow]=cuts39[id]
+ function sculpt(src,facial){
+  const g=src.clone()
+  for(const a of [g.attributes.position,...(g.morphAttributes.position||[])]){
+   for(let i=0;i<a.count;i++){
+    const x=a.getX(i),y=a.getY(i),z=a.getZ(i)
+    if(facial){
+     const f=T.MathUtils.smoothstep(z,.014,.074),chin=T.MathUtils.smoothstep(-y,.032,.12)
+     const hollowing=Math.exp(-(((Math.abs(x)-.052)/.022)**2+((y+.036)/.026)**2))*f
+     a.setXYZ(i,x*(1-.085*hollowing)+slope*.15*chin,y+slope*x*.85*f,z+jaw*chin*f-hollow*hollowing)
+    }else{
+     const shoulder=T.MathUtils.smoothstep(y,.26,.46)*T.MathUtils.smoothstep(Math.abs(x),.04,.18)
+     const waist=Math.exp(-(((y-.15)/.115)**2)),side=Math.sign(x)
+     const fold=.004*Math.sin(47*y+side*13*x+id)*waist
+     a.setXYZ(i,x*(1-taper*waist),y+side*slope*shoulder,z+Math.sign(z)*fold-.007*shoulder*side)
+    }
+   }
+  }
+  g.computeVertexNormals()
+  if(g.morphAttributes.normal)g.morphAttributes.normal=g.morphAttributes.position.map(a=>{
+   const m=new T.BufferGeometry();m.setIndex(g.index);m.setAttribute('position',a);m.computeVertexNormals();return m.attributes.normal
+  })
+  g.computeBoundingSphere();return g
+ }
+ return forms39[id]={coat:sculpt(base,false),face:portrait?sculpt(portrait,true):null}
+}
 function geometry32(key,make){
  if(!anatomyCache32.has(key))anatomyCache32.set(key,make())
  return anatomyCache32.get(key)
@@ -4786,6 +4853,8 @@ function buildStudent(profile,index){
    float length24=tail24*hairLen16*(1.+.22*sweep24*flow24.x);
    transformed.x+=w16*((.68+.42*seed24)*(pull24+flutter16*poseHair16.z)
     +.029*flow24.x*smoothstep(.04,.11,position.z));
+   transformed.x+=hairShape27.x*w16*w16*(seed24-.5)*(.012+.31*flow24.z);
+   transformed.z+=hairShape27.x*tail24*(seed24-.5)*flow24.w*.63;
    transformed.y-=length24+fringe24*w16*flow24.y*(.36+.58*seed24);
    transformed.y+=hairHang30*(1.88*length24+1.52*max(0.,.018-position.y)*smoothstep(.15,.92,w16));
    transformed.z+=hairHang30*.046*tail24*sin(5.*seed24+poseHair16.w*2.);
@@ -4825,7 +4894,7 @@ function buildStudent(profile,index){
   if(!dt){tipV24=hairVel16=0;h.set(0,0,0,now);flow.set(0,0,0,0)}
   const kick=impact24*(calm?.27:1),bias=hall26?.part??parts24[id]
   const drag27=hall26?hallDetail27[root.userData.hall26][7]:1
-  const target=.015*swing-.058*neck.rotation.z+.0017*sin(4.3*now)+.04*kick*bias
+  const target=(hall26?.009*run*sin(phase-.44)*drag27:0)+.015*swing-.058*neck.rotation.z+.0017*sin(4.3*now)+.04*kick*bias
   hairVel16=((hairVel16+(target-h.x)*248*d/drag27)-.67*drag*drag27)*Math.exp(-12*d/drag27)
   h.x=clip16(h.x+hairVel16*d,-.076,.076)
   tipV24=(tipV24+((h.x-flow.z)*142/drag27-8*tipV24)*d-.23*drag*drag27)*Math.exp(-1.8*d)
@@ -5277,7 +5346,8 @@ function buildStudent(profile,index){
     const catchFlex=grab?.37*snap-.12*(1-snap):0
     const hesitate=i===id%4?.24:0
     const twitch=sin(t*(5.3+id*.08)+2.33*i+s)
-    const tension=curl*(.84+i*.063)+.037*sin(3.7*t+i+s)+.012*sin(17*t+s*4+i)
+    const recoil39=hall26&&!grab?cuts39[root.userData.hall26][5]*sin(phase-.36*i-.52*s)*strain:0
+    const tension=.42*recoil39+curl*(.84+i*.063)+.037*sin(3.7*t+i+s)+.012*sin(17*t+s*4+i)
       +claw*(.086*twitch-hesitate*.5+catchFlex)+recoil*(.095-hesitate)
     const target=T.MathUtils.clamp(tension,.014,1)
     const f=flexion[i]+=((target-flexion[i])*(posed&&dt?1-Math.exp(-dt*(grab?19:21)/(1+.127*order)):1))
@@ -5360,7 +5430,7 @@ function buildStudent(profile,index){
   headless32=joint(body);headless32.name='headless-body32';headless32.visible=false
   const dressBody=make(tall32,'dress-body32',[
    [-.145,.150,.117,-.004,0],[-.095,.143,.111,-.004,0],[-.045,.139,.107,-.004,0],[.02,.123,.093,0,0],[.09,.113,.087,0,0],[.16,.118,.085,.001,0],
-   [.235,.135,.094,.011,0],[.30,.147,.107,.013,0],[.36,.147,.102,.006,0],[.41,.154,.094,0,0],[.456,.172,.077,-.008,0],
+   [.235,.125,.099,.012,-.004],[.30,.147,.107,.013,0],[.36,.147,.102,.006,0],[.41,.154,.094,0,0],[.456,.166,.079,-.012,.006],
    [.482,.153,.066,-.008,0],[.505,.119,.056,-.007,0],[.523,.064,.053,-.003,0]],'tall',dress)
   dressBody.name='tall-tailored-bodice32'
   // Thin rolled neckline, waist dart and seams authored onto the new garment.
@@ -5381,8 +5451,8 @@ function buildStudent(profile,index){
   // shoulder and a hollow open collar. The collar is cloth, not a wound.
   const emptyTorso=make(headless32,'headless-torso32',[
    [-.105,.163,.12,-.005,.013],[-.078,.179,.125,-.01,.009],[-.025,.171,.118,-.005,0],[.065,.167,.123,.002,0],
-   [.13,.156,.108,.004,0],[.19,.161,.108,.009,-.004],[.28,.176,.126,.010,-.008],[.36,.192,.118,.006,-.007],
-   [.422,.214,.105,-.005,-.004],[.456,.216,.09,-.011,.003],[.482,.188,.077,-.007,.015],[.507,.124,.065,-.004,.019],[.526,.077,.058,0,.011]],'dark',charcoal)
+   [.13,.156,.108,.004,0],[.19,.153,.115,.015,-.008],[.28,.176,.126,.010,-.008],[.36,.192,.118,.006,-.007],
+   [.422,.214,.105,-.005,-.004],[.456,.216,.09,-.011,.003],[.482,.182,.076,-.016,.019],[.507,.124,.065,-.004,.019],[.526,.077,.058,0,.011]],'dark',charcoal)
   emptyTorso.name='headless-collapsed-jacket32'
   hollow28=joint(headless32);hollow28.name='empty-collar28';hollow28.visible=true
   make(hollow28,'collar-outer32',[[.466,.102,.073,0,.012],[.487,.095,.073,0,.012],[.511,.084,.066,0,.012],[.54,.077,.059,0,.012]],'plain',collarCloth)
@@ -5671,7 +5741,10 @@ function buildStudent(profile,index){
   face.geometry=source.geo;face.updateMorphTargets()
   sockets16.value.copy(source.sockets)
  }
+ const original39=jacket.geometry
+ if(!profile.helper)profile.prepare39=id=>form39(id,original39,skins24[hallStyles26[id].face>>2].geo)
  function clearHall26(){
+  jacket.geometry=original39
   hall26=null;root.userData.hall26=-1;root.userData.hallName26=''
   hallVoice26.envelope=null;hallVoice26.called=false
   shape38.value.set(0,0,0,0);hairShape27.value.set(0,0,1);hallFace27.value.set(-1,0,0,1);hallTone26.value.set(1,1,1,0);hair.color.setHex(0x171619);hair.roughness=.51;pants.color.setHex(0x353337)
@@ -5696,6 +5769,11 @@ function buildStudent(profile,index){
   hairShape27.value.set(1,[.81,.025,.95,.82,.72,.045,.88,.32,.012,.92][id],[.96,1.07,.91,.94,1.06,1.02,.97,.94,1.01,.91][id])
   root.userData.shape28=h.kind??'student'
   model32(h.kind)
+  if(id<8){
+   const mesh=profile.prepare39(id)
+   jacket.geometry=mesh.coat;face.geometry=mesh.face;face.updateMorphTargets()
+  }
+  root.userData.model39=id
   if(h.kind==='tall'){
    if(!tallFace32){
     tallFace32=face.geometry.clone()
@@ -6896,6 +6974,14 @@ function buildStudent(profile,index){
   if(hall26&&moving23){
    const h=hall26,d27=hallDetail27[root.userData.hall26],walk=1-run,move=T.MathUtils.clamp(drive,0,1)
    const asym=sin(phase+h.side*.43),jerk=sin(2*phase-.73)*sin(phase*.5+.9)
+   const [slope39,,,,lead39,recovery39]=cuts39[root.userData.hall26]
+   const loading39=sin(phase-lead39)*race18
+   body.rotation.y+=loading39*(.082+recovery39*.25)
+   hips.rotation.y-=loading39*.065
+   neck.rotation.y-=sin(phase-lead39-.31)*race18*.079
+   neck.rotation.x+=sin(phase*2-.47-lead39)*race18*.032
+   body.rotation.z+=slope39*loading39
+   if(h.kind==='headless')hollow28.rotation.z=.12+.087*loading39
    const burden=move*h.limp*(.65+.35*walk)
    body.rotation.x+=h.lean*(.65+.35*move)+.045*jerk*burden
    body.rotation.z+=h.side*(.07+.15*burden)+.08*asym*burden
@@ -7108,11 +7194,13 @@ function buildStudent(profile,index){
     const pump27=d27?d27[5]*race18*(1-close23):0
     const flex27=d27?d27[6]*race18*(1-close23):0
     const feel28=h?.kind==='headless'&&s===h.side?(1-seize)*(.50+.26*sin(clock*3.6+phase*.39)):0
-    const arm27=arm26+.20*pump27*s*cos(phase-.16)-feel28
+    const cut39=h?cuts39[root.userData.hall26]:null
+    const trail39=cut39?cut39[4]*.53:0
+    const arm27=arm26+.24*pump27*s*cos(phase-.16-trail39)-feel28
     const elbow26=elbow-held*.79*asym-.24*flex27*(.55-.45*s*cos(phase-.53))-.20*feel28
     const roll26=roll+(h?.limp??0)*.17*asym*(favored22?1:.23)
     articulate(l,dt,clock,arm27+(-1.32-arm27)*seize,roll26+.11*seize,
-     Math.min(-.059,elbow26+(-.24-elbow26)*seize),wristLag-.22*seize+held*.27*asym-.086*pump27*s*cos(phase-.62),
+     Math.min(-.059,elbow26+(-.24-elbow26)*seize),wristLag-.22*seize+held*.27*asym-(cut39?.[5]??.086)*pump27*s*cos(phase-.62-trail39),
      clench*(1-.74*seize),Math.min(.98,.17+.32*rake+.47*seize),lift+.09*seize+held*.075*asym)
     continue
    }
@@ -8155,15 +8243,19 @@ function world25(){
  for(const h of helpers){
   if(!h.root.visible||tap17?.person===h.person)continue
   if(h.person.stall18){
+    const door39=stalls23.find(o=>Math.abs(o.x-h.x)<.25)
+    if(door39&&door39.open===0&&cam.position.z<9.9&&cam.position.y>.8&&cam.position.y<2){
+     h.root.visible=false;hidden25.push(h.root);continue
+    }
     personBox35.min.set(h.x-.76,.02,h.z-.76);personBox35.max.set(h.x+.76,2.32,h.z+.76)
-    if((wash37&&(h.x<side37||h.x>side37+8))||outsideWash38(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
+    if(!clip25.intersectsBox(personBox35)||(wash37&&(h.x<side37||h.x>side37+8))||outsideWash38(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
      h.root.visible=false;hidden25.push(h.root)
     }
     continue
    }
   personBox35.min.set(h.x-.86,.02,h.z-.86)
   personBox35.max.set(h.x+.86,2.35,h.z+.86)
-  if((wash37&&washHidden37(personBox35,cam.position,side37))||outsideFlight36(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
+  if(!clip25.intersectsBox(personBox35)||(wash37&&washHidden37(personBox35,cam.position,side37))||outsideFlight36(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
    h.root.visible=false;hidden25.push(h.root)
   }
  }
@@ -8232,7 +8324,8 @@ function frame(now){
   const otherBay=!h.person.stall18&&x>wing+2.21&&x<wing+9.7&&z<2.89&&z> -23.87&&
       Math.floor((3-z)/9)!==Math.floor((3-h.z)/9)
   const pose=h.pose18.hips
-  const activeRoom=tapped||d2<342&&!otherBay
+  const covered39=h.person.stall18&&z<9.9&&stalls23.some(o=>Math.abs(h.x-o.x)<.25&&o.open===0&&!o.goal)
+  const activeRoom=tapped||!covered39&&d2<342&&!otherBay
   const fresh=!pose.visible||h.lastPerson!==h.person
   pose.visible=h.pose18.shade.visible=activeRoom
   if(!activeRoom)continue
