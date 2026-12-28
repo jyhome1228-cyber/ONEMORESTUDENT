@@ -50,7 +50,7 @@ body.escape #count{color:#d8efd9;border-left:2px solid #8aab97}
 :root{--paper:#e3e4da;--light:#a6b2b1;--line:#9eaead38;--ember:#db8771;--glass:#080e11ed;--edge:clamp(16px,3.2vw,54px)}
 body{background:#05090c;letter-spacing:-.03em;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
 body>canvas{filter:var(--screen,none)}
-#veil:not(.inside){background:radial-gradient(ellipse at 50% 47%,transparent 30%,#01040935 64%,#010309c2 105%),linear-gradient(#01050845,transparent 20% 82%,#0203056e)}
+#veil:not(.inside){background:radial-gradient(ellipse at 50% 47%,transparent 30%,#01040924 64%,#01030991 105%),linear-gradient(#01050830,transparent 19% 85%,#02030550)}
 body.reviewing>:is(header,aside,#count,#dot,#actions,#note,#pad,button){visibility:hidden}
 body.caught15 :is(#note,#actions,#count,#hint,#power,header,aside,#pad,#run,#rear,#torch,#duck){visibility:hidden!important}
 #sheet,#finish{box-sizing:border-box;position:fixed;inset:0;margin:auto;background:radial-gradient(ellipse at 85% 0,#2130335c,transparent 58%),linear-gradient(120deg,#101719f7,#070c0ffb);color:var(--paper);border:1px solid var(--line);border-radius:0;box-shadow:0 28px 100px #000b;padding:0;width:min(740px,92vw);max-width:none;max-height:94dvh;outline:0;word-break:keep-all;touch-action:pan-y;overflow:auto;scrollbar-width:thin;scrollbar-color:#62716b #0b1115}
@@ -1675,7 +1675,7 @@ mat.onBeforeCompile=s=>{
  float bounce=(1.-smoothstep(0.,1.3,p.y))*.085+.032;
  lit+=vec3(.86,.78,.57)*l*bounce*blink;
  lit+=vec3(.036,.064,.102)*sky;
- lit=mix(vec3(.016,.025,.037)+sky*vec3(.026,.053,.096)+lit*.036,lit,power);
+ lit=mix(vec3(.049,.065,.083)+sky*vec3(.043,.073,.113)+lit*.056,lit,power);
  if(p.z<3.&&p.z> -24.){
   float paneZ=abs(mod(p.z+.04,3.)-1.5);
   float panes=(1.-smoothstep(1.15,1.49,paneZ))*(.58+.42*smoothstep(.025,.14,paneZ));
@@ -1772,7 +1772,7 @@ mat.onBeforeCompile=s=>{
  float core=.62*smoothstep(.937,.997,cone)+.38*pow(max(.0,cone),58.);
  float spill=smoothstep(.81,.98,cone);
  float incidence=max(.08,dot(-ray/range,N));
- float reach=beam*(1.-.985*blocked10(torchDepth,torchVP,p,N,.94))*(core*1.96+spill*.28)/(1.+range*range*.055);
+ float reach=beam*(1.-.985*blocked10(torchDepth,torchVP,p,N,.94))*(core*2.11+spill*.43)/(1.+range*range*.055);
  lit+=vec3(1.,.94,.78)*reach*incidence;
  vec2 reliefUV=oak?(abs(N.y)>.7?uv.yx:uv)/1.46:ageUV/3.1;
  if(damp6>.001){
@@ -1911,7 +1911,7 @@ mat.onBeforeCompile=s=>{
  if(localX>1.94 && localX<9.95 && p.z>-24. && p.z<3.){
   vec3 ray15=p-eyeLight;
   float hot15=beam*smoothstep(.941,.997,dot(normalize(ray15),forward));
-  lit*=mix(.57,.87,hot15);
+  lit*=mix(.84,.99,hot15);
   shine6*=.68;
  }
  outgoingLight*=lit;
@@ -2070,7 +2070,7 @@ function interiorMaterial(material){
   s.fragmentShader=powerGLSL+'varying vec3 sitePos;uniform float beam;uniform vec3 forward;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
   vec3 delta=sitePos-cameraPosition;
   float spot=smoothstep(.82,.98,dot(normalize(delta),forward))*beam;
-  outgoingLight*=.105+.895*powerAt(sitePos)+spot*1.25/(1.+.12*dot(delta,delta));
+  outgoingLight*=.142+.858*powerAt(sitePos)+spot*1.25/(1.+.12*dot(delta,delta));
   #include <opaque_fragment>`)
  }
  return material
@@ -2670,8 +2670,10 @@ function use(lock=false,student=null){
  if(!o)return
  if(refuge){
   if(lock)return
-  hide9.reset();echoes8.cancel();yaw=refuge.yaw;pitch=refuge.pitch;refuge=null
-  quiet22=elapsed+4.6
+  hide9.reset();echoes8.cancel();yaw=refuge.yaw;pitch=refuge.pitch
+  const restore30=refuge.torch30??true;refuge=null
+  mark(torch,restore30);beam.value=restore30?1:0;level22=-1
+  $('veil').classList.remove('inside');quiet22=elapsed+4.6
   hit(410,.1,.25);return
  }
  if(o.switchId!=null){if(!lock)lightControl();return}
@@ -2707,7 +2709,7 @@ function use(lock=false,student=null){
  const hunter=threat18().root
  const escaped=hunter.visible&&['rush','turn','change','listen21'].includes(hunter.userData.phase)
     &&Math.hypot(hunter.position.x-x,hunter.position.z-z)<12
- refuge={...o,yaw,pitch,escaped,entered:elapsed}
+ refuge={...o,yaw,pitch,escaped,entered:elapsed,torch30:active(torch)}
  quiet22=elapsed+5
  if(o.locker)echoes8.enter();else echoes8.cancel()
  yaw=0;pitch=o.locker?-.016:-.18
@@ -3389,7 +3391,7 @@ function buildStudent(profile,index){
  const cloth=new T.MeshStandardMaterial({color:profile.coat,roughness:.88})
  const pants=new T.MeshStandardMaterial({color:0x353337,vertexColors:true})
  const white=new T.MeshStandardMaterial({color:0x938c86})
- const skin=new T.MeshStandardMaterial({color:0x624d45})
+ const skin=new T.MeshStandardMaterial({color:0x624d45,roughness:.78})
  const shoe=new T.MeshStandardMaterial({color:0x222127,roughness:.49,vertexColors:true})
  const sole20=new T.MeshStandardMaterial({color:0x262425,roughness:.86,vertexColors:true})
  const hair=new T.MeshStandardMaterial({color:0x171619,roughness:.49})
@@ -3545,7 +3547,7 @@ function buildStudent(profile,index){
  oval(body,cloth,-.115,.348,.103,.019,.022,.006)
  // One draw for the scalp, overlapping wet clumps and broken wisps.
  const fibers16=sharedScalp24||new T.BufferGeometry()
- const poseHair16={value:new T.Vector4()},hairLen16={value:0}
+ const poseHair16={value:new T.Vector4()},hairLen16={value:0},hairHang30={value:0}
  const clip16=T.MathUtils.clamp
  const flow24={value:new T.Vector4()},hairShape27={value:new T.Vector3(0,0,1)}
  if(!sharedScalp24){
@@ -3622,8 +3624,8 @@ function buildStudent(profile,index){
  }
  hair.side=T.DoubleSide;hair.vertexColors=true;hair.roughness=.51
  hair.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{poseHair16,hairLen16,flow24,hairShape27})
-  shader.vertexShader='attribute vec4 fiber16;uniform vec4 poseHair16,flow24;uniform float hairLen16;uniform vec3 hairShape27;varying vec2 filament24;\n'+shader.vertexShader.replace('#include <morphtarget_vertex>',`
+  Object.assign(shader.uniforms,{poseHair16,hairLen16,flow24,hairShape27,hairHang30})
+  shader.vertexShader='attribute vec4 fiber16;uniform vec4 poseHair16,flow24;uniform float hairLen16,hairHang30;uniform vec3 hairShape27;varying vec2 filament24;\n'+shader.vertexShader.replace('#include <morphtarget_vertex>',`
    #include <morphtarget_vertex>
    float w16=fiber16.x,seed24=fiber16.y;
    filament24=vec2(fiber16.w,seed24);
@@ -3636,6 +3638,8 @@ function buildStudent(profile,index){
    transformed.x+=w16*((.68+.42*seed24)*(pull24+flutter16*poseHair16.z)
     +.029*flow24.x*smoothstep(.04,.11,position.z));
    transformed.y-=length24+fringe24*w16*flow24.y*(.36+.58*seed24);
+   transformed.y+=hairHang30*(1.88*length24+1.52*max(0.,.018-position.y)*smoothstep(.15,.92,w16));
+   transformed.z+=hairHang30*.046*tail24*sin(5.*seed24+poseHair16.w*2.);
    transformed.y+=w16*abs(poseHair16.y)*.23;
    transformed.z+=tail24*(poseHair16.y-length24*.085)+w16*flow24.w*(.47+.54*seed24);
    // Lift the fringe of short-haired identities out of the sockets. Long
@@ -3916,7 +3920,7 @@ function buildStudent(profile,index){
     float front27=smoothstep(.014,.074,position.z);
     float oval27=exp(-pow((ax27-.38)/.22,2.)-pow((ay27-.12)/.105,2.))*front27;
     float ridge27=exp(-pow((ax27-.49)/.22,2.)-pow((ay27+.09)/.18,2.))*front27;
-    objectNormal.x+=hallLift27*(side24*.10*ridge27-.16*side24*oval27)*hallFace27.y;
+    objectNormal.x+=hallLift27*(side24*.13*ridge27-.21*side24*oval27)*hallFace27.y;
     objectNormal.y+=hallLift27*(.16*oval27*clamp(ay27-.12,-.3,.3)-.07*ridge27);
    `).replace('#include <morphtarget_vertex>',`
     #include <morphtarget_vertex>
@@ -3931,7 +3935,7 @@ function buildStudent(profile,index){
                   +(.0031*strain24+.0019*lift24)*zones24.z+.009*jaw24*zones24.w;
     // Real recessed orbital cavities and cheek ridge deform with the skull.
     float lower27=regions24.w*front27;
-    transformed.z+=hallLift27*(-.0135*oval27*hallFace27.y+.007*ridge27
+    transformed.z+=hallLift27*(-.0185*oval27*hallFace27.y+.009*ridge27
                  -.0045*regions24.y*front27+.0046*lower27*(1.-change));
     transformed.x+=hallLift27*(-.0032*side24*ridge27+.008*lift24*lower27*twitch24.x);
     transformed.y-=hallLift27*lower27*hallFace27.z*(.006+.016*twitch24.x);
@@ -3985,13 +3989,15 @@ function buildStudent(profile,index){
     // Low frequency mottling preserves photographic pores and avoids a noisy mask.
     float irisX27=faceX27<.5?.245:.745;
     vec2 orbital27=(portrait27-vec2(irisX27,.309))/vec2(.12,.055);
-    float hollowEye27=1.-smoothstep(.71,1.05,length(orbital27));
+    float hollowEye27=1.-smoothstep(.57,1.04,length(orbital27));
+    float socketWall30=exp(-1.1*dot(orbital27,orbital27));
+    float cheekCrease30=exp(-pow((abs(faceX27-.5)-.25-.11*(faceY27-.52))*19.,2.)-pow((faceY27-.57)*5.4,2.));
     float cheek27=exp(-pow((abs(faceX27-.5)-.242)*8.7,2.)-pow((faceY27-.56)*7.2,2.));
     float mottled27=texture2D(cloth12,portrait27*1.45+tile27*.27).g;
     flesh27*=hallTone26.rgb*(.84+.23*mottled27)*hallFace27.w;
-    flesh27*=1.-.25*cheek27*change;
+    flesh27*=(1.-.30*cheek27*change)*(1.-.44*socketWall30)*(1.-.15*cheekCrease30);
     // Eye sockets are matte, without an emitting or glossy eyeball.
-    flesh27=mix(flesh27,vec3(.0017,.0018,.0020),hollowEye27*.72);
+    flesh27=mix(flesh27,vec3(.0012,.0013,.0015),hollowEye27*.97);
     vec3 neutral27=flesh27*vec3(.69,.73,.76);
     vec3 transformed27=flesh27*vec3(1.06,1.10,1.13)*(1.-.24*scarShade26*fine18);
     before=mix(before,neutral27,useHall27);
@@ -4005,17 +4011,24 @@ function buildStudent(profile,index){
     edgeSkin27=mix(edgeSkin27,vec3(.071,.059,.058)*hallTone26.rgb*(.78+.22*hallFace27.w),useHall27);
     diffuseColor.rgb*=mix(edgeSkin27,mix(before,after,dissolve),maskFace);
    `)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    float skinHeight30=dot(mix(after,flesh27,useHall27),vec3(.27,.55,.18));
+    vec2 relief30=clamp(vec2(dFdx(skinHeight30),dFdy(skinHeight30))*1.55,vec2(-.115),vec2(.115));
+    float close30=(1.-smoothstep(.005,.026,length(fwidth(portrait27))))*maskFace*(1.-empty27)*max(dissolve,useHall27);
+    normal=normalize(normal+vec3(-relief30*close30,0.));
+   `)
    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
     roughnessFactor=clamp(roughnessFactor+maskFace*dissolve*
-       (.092*(blot18-.5)-.45*damp24),.295,.91);
+       (.13*(blot18-.5)-.27*damp24),.39,.94);
     roughnessFactor=mix(roughnessFactor,.997,empty27*maskFace*max(dissolve,useHall27));
    `)
   }
  }
  // A cupped palm, tendons and five independently curling digits. Nails, pads
  // and joint creases share the deforming surface, including in the shadow pass.
- const handSkin16=new T.MeshStandardMaterial({vertexColors:true,roughness:.53})
+ const handSkin16=new T.MeshStandardMaterial({vertexColors:true,roughness:.72})
  function fingers(hand,s){
   const palm=section(hand,handSkin16,[[-.095,.005,.024],[-.089,.012,.034],[-.08,.017,.038],[-.068,.018,.041],[-.054,.019,.04],[-.035,.022,.038],[-.02,.02,.031],[.009,.023,.029]],32)
   const pos=palm.geometry.attributes.position,tone=[]
@@ -4178,7 +4191,8 @@ function buildStudent(profile,index){
  for(const m of materials){
   const original=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey()
   const fabric=m===cloth||m===pants||m===white||m===tie||m.userData.woven
-  m.customProgramCacheKey=()=>key+'-student12-'+fabric
+  const skinSurface30=m===skin||m===handSkin16
+  m.customProgramCacheKey=()=>key+'-student12-'+fabric+'-skin30-'+skinSurface30
   m.onBeforeCompile=(s,r)=>{
    original(s,r);Object.assign(s.uniforms,{actorLight,slitShadow17,veil20,flash12:beam,aim12:forward,cloth12:{value:surfaces[1]}})
    s.vertexShader='varying vec3 local12;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocal12=position;')
@@ -4210,6 +4224,16 @@ function buildStudent(profile,index){
     float lint27=texture2D(cloth12,stitch*5.1+vec2(.13,.31)).r;
     outgoingLight*=1.+.11*fold27*closeWeave27+.09*(lint27-.5)*closeWeave27;
     outgoingLight+=diffuseColor.rgb*.065*folded27*closeWeave27*fall12;
+    `:''}
+    ${skinSurface30?`
+    // Uneven skin pigment follows the actual hand/neck surface. A matte
+    // knuckle and tendon relief reads under the flashlight instead of rubber.
+    vec2 patch30=vec2(local12.x+local12.z,local12.y);
+    float tone30=texture2D(cloth12,patch30*4.2+vec2(.27,.51)).g;
+    float tendon30=pow(.5+.5*sin(patch30.x*115.+2.3*sin(patch30.y*29.)),5.);
+    float near30=1.-smoothstep(.006,.028,length(fwidth(patch30)));
+    outgoingLight*=mix(vec3(.66,.69,.73),vec3(1.05,1.01,.98),tone30);
+    outgoingLight+=diffuseColor.rgb*fall12*near30*tendon30*.064;
     `:''}
     // Let the coat disappear in the shadows a little ahead of the face.
     // Screen coverage preserves depth order between hair, skin and uniform.
@@ -4384,7 +4408,7 @@ function buildStudent(profile,index){
   hall26=null;root.userData.hall26=-1;root.userData.hallName26=''
   hallVoice26.envelope=null;hallVoice26.called=false
   hairShape27.value.set(0,0,1);hallFace27.value.set(-1,0,0,1);hallTone26.value.set(1,1,1,0);hair.color.setHex(0x171619);pants.color.setHex(0x353337)
-  shoe.color.setHex(0x222127);skin.color.setHex(0x494344);tie.color.setHex(0x502631)
+  shoe.color.setHex(0x222127);skin.color.setHex(0x494344);handSkin16.color.setRGB(1,1,1);tie.color.setHex(0x502631)
   body.scale.set(1,1,1)
   neck.visible=ordinaryNeck28.visible=ordinaryCollar28.visible=true
   if(hollow28)hollow28.visible=false
@@ -4415,6 +4439,7 @@ function buildStudent(profile,index){
   root.scale.setScalar(h.size)
   uniform24(h.coat,h.tie);pants.color.setHex(h.pants);hair.color.setHex(h.hair)
   skin.color.setHex(id===3?0x56504b:id===6?0x403c41:0x494344)
+  handSkin16.color.setRGB(1.01,1.23,1.35)
   shoe.color.setHex(id===6?0x34322b:0x222127)
   for(const l of limbs)l.posed=false
   hallVoice26.envelope=null;hallVoice26.called=false
@@ -4494,7 +4519,7 @@ function buildStudent(profile,index){
   if(p.seen>(beam.value>.65?.46:.95)||dist<1.13)p.hold=Math.min(p.hold,age)
  }
 
- let state='hidden',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0
+ let state='hidden',age=0,clock=0,phase=0,angle=pi,velocity=0,twist=0,morph=0,seen=0,overhead30=null
  let goalX=0,goalZ=0,crossing16=null
  // One rig per floor. A sighting commits to the chase even if the player turns off the light.
  let launch22=null
@@ -4694,6 +4719,7 @@ function buildStudent(profile,index){
   profile.path18=null
   shut17();fromSeat18=null
   root.position.y=0;shade.visible=true;crossing16=null
+  overhead30=null;hairHang30.value=0;root.rotation.set(0,pi,0,'YXZ')
   angle=pi;velocity=morph=twist=0
   switchTo('hidden')
  }
@@ -4755,24 +4781,52 @@ function buildStudent(profile,index){
   face.morphTargetInfluences[1]=0
   if(state==='locker24'){leaveBay24(dt);return}
   if(state==='peek'){peer17(dt);return}
-  if(state==='drop'){
-   // Free fall followed by a knee absorb and a delayed head lift.
-   const fall=Math.max(0,age-.06),compression=Math.max(0,Math.min(1,(age-.89)/.51))
-   const bend=.22+.96*Math.sin(compression*pi)+.66*(1-compression)
-   pos.y=Math.max(0,3.38-4.905*fall*fall)
-   shade.visible=pos.y<.06
-   hips.position.set(0,.935-.86*(1-cos(bend*.5)),0)
-   body.rotation.set(.17+.51*bend,0,.065*sin(age*17))
-   neck.rotation.set(-.5*bend,0,.82*(1-compression))
-   if(skirt28.visible)skirt28.morphTargetInfluences[0]=.58*bend/1.32
-   change.value=morph=Math.min(1,age*3.1);face.morphTargetInfluences[0]=morph
-   actorLight.value=.48+.32*beam.value+.31*morph
-   hair16(dt,clock,1-compression,sin(compression*pi),morph)
+  if(state==='ceiling30'||state==='drop'){
+   const q=overhead30,pre=state==='ceiling30',ramp=T.MathUtils.smoothstep
+   if(!q){profile.dismiss();return}
+   const size=root.scale.y,reach=pre?ramp(age,.08,.62):1
+   const rotate=pre?0:ramp(age,.10,.71)
+   const invert=pi*(1-rotate),hang=(1-cos(invert))*.5
+   const fall=pre?0:ramp(age,0,.89),gather=pre?0:ramp(age,.55,.89)
+   const absorb=pre?0:Math.sin(pi*ramp(age,.89,1.29))
+   const rise=pre?0:ramp(age,.97,1.43)
+   const headFirst=pre?1:1-rotate
+   const wobble=.03*sin(clock*12.1)*(1-rise)
+   angle+=wrap(aim-angle)*(1-Math.exp(-dt*(pre?3.5:5.2)))
+   root.rotation.set(invert,angle+pi*hang,.06*sin(clock*6.6)*hang,'YXZ')
+   hairHang30.value=hang
+   const dropStart=3.38+size*.93-.49
+   const landing=.76*size
+   const center=pre?dropStart+.47*(1-reach):dropStart+(landing-dropStart)*Math.pow(Math.min(1,age/.89),1.82)
+   pos.y=pre?center+size*.87:age<.89?Math.max(0,center-cos(invert)*size*.87):0
+   shade.visible=!pre&&pos.y<.07
+   // The hanging shoulders brace; the legs tuck before turning over and absorbing landing.
+   hips.position.set(.018*sin(clock*10),.93-.21*gather*(1-rise)-.17*absorb,0)
+   hips.rotation.set(.09*hang,.07*sin(clock*5)*hang,.038*hang)
+   body.scale.set(hall26?.width??1,1+.03*headFirst,hall26?.depth??1)
+   body.rotation.set(-.095*headFirst+.43*gather*(1-rise)+.13*absorb,.13*sin(clock*6)*hang,wobble)
+   neck.position.set(.018*sin(clock*7)*hang,.57,.026)
+   head.position.set(0,.148,.025)
+   neck.rotation.set(.18*headFirst-.23*gather*(1-rise),.22*sin(clock*3.7)*hang,.12*sin(clock*4.2)*hang-.16*absorb)
+   if(skirt28.visible)skirt28.morphTargetInfluences[0]=.2+.39*gather
+   face.morphTargetInfluences[0]=morph=change.value=.92
+   face.morphTargetInfluences[1]=.08
+   twitch24.value.set(.34+.42*hang+.12*sin(clock*5),.09*hang,0,0)
+   actorLight.value=.33+.48*beam.value+.20*reach
+   hair16(dt,clock,pre?0:.74*(1-rise),sin(clock*6)*hang,morph)
    for(const l of limbs){
-    l.hip.rotation.x=-bend*.5;l.knee.rotation.x=bend;l.foot.rotation.x=-bend*.5
-    articulate(l,dt,clock,-.42-bend*.43,.17+.61*(1-compression),-.45,-.26,.17+.48*compression,.85,.22)
+    const first=l.s===q.hand,grip=pre?ramp(age,first?.02:.19,first?.39:.58):1
+    const knee=.34+.78*hang+.49*gather*(1-rise)+.64*absorb
+    l.hip.rotation.set(-knee*.48,0,l.s*.055);l.knee.rotation.x=knee;l.foot.rotation.x=-knee*.52
+    // Fingers curl over the widening panel first; the wrist recoils when it falls.
+    const lift=pre?(-2.49+.28*(1-grip)):T.MathUtils.lerp(-2.32,-.42,rotate)-.25*absorb
+    l.arm.scale.set(.94,1.065,.94);l.hand.scale.set(1,1.14,1)
+    articulate(l,dt,clock,lift,l.s===q.hand?.28:.39,pre?-.67-.33*grip:-.9+.44*rotate,-.15,pre?.21+.53*grip:.13+.42*gather,.48+.32*(1-grip),.13*grip)
    }
-   if(age>=1.42){pos.y=0;shade.visible=true;goalX=x;goalZ=z;seen=0;switchTo('rush')}
+   if(!pre&&age>=1.43){
+    pos.y=0;root.rotation.set(0,angle,0,'YXZ');hairHang30.value=0;hips.rotation.set(0,0,0);shade.visible=true
+    overhead30=null;goalX=x;goalZ=z;seen=0;switchTo('rush')
+   }
    return
   }
   const sight=!!crossing16&&!track&&!refuge&&z>=-28&&dist<profile.vision&&clear(x,z)
@@ -5546,13 +5600,17 @@ function buildStudent(profile,index){
   goalX=x;goalZ=z;seen=velocity=morph=twist=0;switchTo('turn')
   update(0,0,false,false)
  }
- profile.drop=(u,v)=>{
-  resetGhost()
-  applyHall26(nextHall26());body.scale.set(1,1,1);neck.position.set(0,.57,0);head.position.set(0,.148,.025)
+ profile.ceiling30=(u,v)=>{
+  resetGhost();applyHall26(nextHall26())
+  overhead30={hand:Math.random()<.5?-1:1}
   root.userData.encounter='ceiling'
-  root.visible=true
-  root.position.set(u,3.38,v);angle=Math.atan2(x-u,z-v);root.rotation.y=angle
-  goalX=x;goalZ=z;seen=0
+  root.visible=true;angle=Math.atan2(x-u,z-v)
+  root.position.set(u,5.15,v);root.rotation.set(pi,angle,0,'YXZ')
+  shade.visible=false;goalX=x;goalZ=z;seen=0
+  switchTo('ceiling30');update(0,0,false,false)
+ }
+ profile.drop=(u,v)=>{
+  if(state!=='ceiling30')profile.ceiling30(u,v)
   switchTo('drop')
  }
  return update
@@ -5760,12 +5818,13 @@ function breakPose(site,t){
  site.last=t
  const {u,origin,plates,dust,shards,cracks}=site
  cracks.visible=t<0
+ const parted=t<0?T.MathUtils.smoothstep(t,-1.64,-.59):t>0?1:0
  for(const {panel,sx,sz,i} of plates){
   const a=Math.max(0,t-i*.036),fall=Math.min(.81,a),rest=Math.min(1,Math.max(0,(a-.65)/.21))
   const bounce=a>.81?.15*Math.abs(Math.sin((a-.81)*18))*Math.exp(-6*(a-.81)):0
-  panel.position.set(u+sx*(.4+(site.hall?.73:.94)*fall),Math.max(.04+.009*i,3.31-4.96*fall*fall)+bounce,origin+sz*((site.hall?.398:.375)+.55*fall))
-  panel.rotation.set(sx*(1-rest)*a*2.1,sz*fall*.53,sz*(1-rest)*a*2.9)
-  if(t<0)panel.rotation.z=Math.sin(t*52+i)*.028*(1+t)
+  panel.position.set(u+sx*(.4+.26*parted+(site.hall?.73:.94)*fall),Math.max(.04+.009*i,3.31-.026*parted-4.96*fall*fall)+bounce,origin+sz*((site.hall?.398:.375)+.17*parted+.55*fall))
+  panel.rotation.set(sx*(1-rest)*(a*2.1-.19*parted),sz*fall*.53,sz*(1-rest)*(a*2.9+.23*parted))
+  if(t<0)panel.rotation.z+=Math.sin(t*52+i)*.024*(.28+.72*parted)
  }
  dust.visible=t>0
  if(dust.visible){
@@ -5793,7 +5852,7 @@ function washTick(dt,previousZ){
   if(site.onFloor===level&&!(f.damage&(1<<site.side))&&Math.abs(x-site.u)<1.68&&
      d>=2.75&&d<=8.1&&(d<5.55||forward.value.z*Math.sign(ahead)>.26||ahead*(z-previousZ)>.0002)){
    if(f.root.visible)f.dismiss()
-   const lead=.66+Math.random()*.31
+   const lead=2.08+Math.random()*.34
    breach={floor:level,site,t:-lead,lead}
    cue17('peek',site.u,site.origin)
    hit(192,.18,.36);hit(1220,.14,.21,.13);hit(329,.14,.31,.34)
@@ -5804,7 +5863,7 @@ function washTick(dt,previousZ){
    // Stay outside arm's reach of the falling actor and let taps take priority.
    if(!(f.damage&(1<<bathroom.side))&&d>=1.95&&d<6.4){
     if(f.root.visible)f.dismiss()
-    const lead=.61+Math.random()*.36
+    const lead=2.02+Math.random()*.37
     breach={floor:level,site:bathroom,t:-lead,lead}
     cue17('peek',bathroom.u,bathroom.origin)
     hit(230,.17,.26);hit(1650,.09,.24,.17);hit(490,.11,.24,.3)
@@ -5816,19 +5875,31 @@ function washTick(dt,previousZ){
   const b=breach,old=b.t;b.t+=dt
   const hall=b.site.hall
   if(old<0&&(unlocked||refuge||tap17||won||
-      (f.root.visible||(hall?(Math.abs(x-b.site.u)>2.12||Math.abs(z-b.site.origin)>10):z<6.4||z>12.6)))){breach=null}
-  else if(old<0&&b.t>=0){
+      (!b.revealed&&(f.root.visible||(hall?(Math.abs(x-b.site.u)>2.12||Math.abs(z-b.site.origin)>10):z<6.4||z>12.6))))){
+   if(b.revealed&&f.root.userData.phase==='ceiling30')f.dismiss()
+   breach=null
+  }else if(!b.revealed&&b.t>=-1.23){
+   b.revealed=true;f.ceiling30(b.site.u,b.site.origin)
+   cue17('inhale',b.site.u,b.site.origin)
+   hit(425,.12,.24);hit(1560,.085,.21,.045);hit(105,.13,.43,.16,0,true)
+  }
+  if(breach&&b.revealed&&!b.warned&&b.t>=-.43){
+   b.warned=true;notify('도망치세요!')
+   hit(112,.13,.18,0,0,true)
+  }
+  if(breach&&old<0&&b.t>=0){
    f.damage=(f.damage||0)|(1<<b.site.side)
    const pan=Math.max(-.8,Math.min(.8,(b.site.u-x)*.3))
    hit(103,.35,.66,0,pan,true);hit(375,.32,.43,0,pan);hit(1980,.23,.47,.028,pan);hit(2890,.13,.26,.075,pan)
    for(let k=0;k<6;k++)hit(540+k*312,.075,.19,.74+.046*k,pan)
    $('veil').classList.add('impact');shake=.064
    f.drop(b.site.u,b.site.origin)
-   notify('뛰어!')
+   notify('도망치세요!')
   }
   if(breach&&b.t<.58&&!calm){
-   const lift=hall?b.lead:.5
-   tilt=(hall?.315:.24)*Math.sin(Math.PI*Math.max(0,(b.t+lift)/(lift+.58)))
+   const hold=1.45
+   // Guide the player's eye up after the crack, without taking away look control.
+   tilt=(hall?.32:.45)*T.MathUtils.smoothstep(b.t,-hold,-1.03)*(1-T.MathUtils.smoothstep(b.t,-.13,.58))
   }
   if(breach&&old<.85&&b.t>=.85){shake=.036;hit(128,.23,.39,0,0,true);hit(390,.2,.26)}
   if(breach&&b.t>1.48)breach=null
@@ -6182,7 +6253,7 @@ const haunt7=(()=>{
  return function encounter22(dt,distance,oz17){
   const dir=forward.value,phase=current().root.userData.phase
   if(level!==lastFloor){lastFloor=level;end();first16=!current().passed17;wait=rand(2.6,6);nextPeek17=elapsed+.9;consider17=null;return}
-  if(elapsed<quiet22||unlocked||won||refuge||echoes8.busy||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','drop'].includes(phase))){
+  if(elapsed<quiet22||unlocked||won||refuge||echoes8.busy||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','ceiling30','drop'].includes(phase))){
    if(scene7)end()
    if(phase==='caught'){first16=false;wait=9;walked=0;nextPeek17=elapsed+5}
    return
