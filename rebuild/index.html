@@ -5066,9 +5066,18 @@ const hallDesign38=[
  [0,0,0,0,0,-.20]
 ]
 let hallBag26=[],lastHall26=-1
+// Retain the shuffled remainder across retries in this tab only.
+try{
+ const saved=JSON.parse(sessionStorage.getItem('school.hall55'))
+ const valid=i=>Number.isInteger(i)&&i>=0&&i<=10
+ if(saved&&valid(saved.last)&&Array.isArray(saved.bag)&&saved.bag.length<=10&&
+    saved.bag.every(valid)&&!saved.bag.includes(saved.last)&&new Set(saved.bag).size===saved.bag.length){
+  hallBag26=saved.bag;lastHall26=saved.last
+ }
+}catch{}
 function nextHall26(allowCrawl=false,lowSpace=false){
  // Preserve incompatible entries for another encounter, including the crawler.
- const fits=i=>lowSpace?i<8:allowCrawl||i!==10
+ const fits=i=>i===10?allowCrawl:!lowSpace||i<8
  const pick=skip=>{for(let i=hallBag26.length-1;i>=0;i--)if(fits(hallBag26[i])&&hallBag26[i]!==skip)return i;return -1}
  let k=pick()
  if(k<0){
@@ -5079,7 +5088,9 @@ function nextHall26(allowCrawl=false,lowSpace=false){
   hallBag26.unshift(...fresh)
   k=pick(lastHall26)
  }
- return lastHall26=hallBag26.splice(k,1)[0]
+ lastHall26=hallBag26.splice(k,1)[0]
+ if(started)try{sessionStorage.setItem('school.hall55',JSON.stringify({bag:hallBag26,last:lastHall26}))}catch{}
+ return lastHall26
 }
 const skins24=[]
 const neutralFaces23=[]
@@ -7225,7 +7236,7 @@ function buildStudent(profile,index){
  profile.ambush38=(q)=>{
   if(root.visible||refuge||unlocked||breach||tap17||won||!free(q.x,q.z))return false
   resetGhost()
-  const id=nextHall26(false,['desk','stall','stairs'].includes(q.kind))
+  const id=nextHall26(q.kind==='blackout'||q.kind==='desk',['desk','stall','stairs'].includes(q.kind))
   applyHall26(id);phase=0;root.visible=true;hips.visible=true
   root.position.set(q.x,stairHeight(q.x,q.z)-floorY(),q.z)
   const toward=Math.atan2(x-q.x,z-q.z)
@@ -7239,9 +7250,50 @@ function buildStudent(profile,index){
   else hit(q.kind==='stairs'?144:230,.12,.23)
   playAmbush38(0);return true
  }
+ function pullAlong55(dt,distance,dist,pos,response24){
+   const backup=state==='caught'?T.MathUtils.smoothstep(age,0,.26):0
+   const speed41=Math.min(1,distance/Math.max(.001,dt)/ghostPace25)
+   const near45=1-T.MathUtils.smoothstep(dist,.7,4.4)
+   const jaw45=Math.max(response24,.17+.115*sin(clock*3.65)+.051*sin(clock*15.7)+.34*speed41+.19*near45)
+   const face45=Math.max(.84,morph)
+   face.morphTargetInfluences[0]=face45*(1-jaw45)
+   face.morphTargetInfluences[1]=face45*jaw45
+   change.value=face45;twitch24.value.set(jaw45,.14*sin(clock*8.8),0,0)
+   actorLight.value+=.047*near45
+   const prev=palm41
+   drag41+=distance;palm41+=distance*6.55
+   if(drag41>.16){drag41%=.16;stain41(pos,angle)}
+   const pull=sin(2*palm41-.68)
+   hips.position.set(.042*sin(palm41-.27),.144+.028*pull+.11*backup+.004*sin(clock*4),0)
+   hips.rotation.set(0,.12*sin(palm41),0)
+   body.rotation.set(1.33-.115*speed41-.51*backup-.042*pull,.075*cos(palm41),.13*sin(palm41))
+   neck.rotation.set(-1.1+.19*backup+.053*sin(2*palm41-.98),.16*sin(palm41-.45)+.052*sin(clock*3.7),-.19+.069*pull-.096*near45)
+   for(const l of limbs){
+    l.hip.visible=false
+    const side=l.s,shift=side<0?pi:0,t=((palm41+shift)%(2*pi))/pi
+    const lift=Math.max(0,-sin(t*pi)),plant=t<1
+    const land=Math.floor((prev+shift)/(2*pi))!==Math.floor((palm41+shift)/(2*pi))
+    const anchor=l.anchor44||(l.anchor44=new T.Vector3())
+    const u=side*(.29+.095*lift),v=.87-.48*(plant?t:1-T.MathUtils.smoothstep(t,1,2))
+    const p=gripPoint24.set(pos.x+u*cos(angle)+v*sin(angle),pos.y+.056+.153*lift+.27*backup,pos.z-u*sin(angle)+v*cos(angle))
+    if(plant){
+     if(!l.planted44||p.distanceToSquared(anchor)>.046)anchor.copy(p)
+     p.copy(anchor)
+     if(land&&!backup){stain41(p,angle,side);wet44(p,dist,side,speed41)}
+    }
+    l.planted44=plant
+    l.shoulder.rotation.set(.072*pull,side*.18*cos(t*pi),side*.09*lift)
+    l.shoulder.worldToLocal(p).sub(l.arm.position)
+    l.elbow.rotation.set(0,0,0)
+    solveArm44(l,p,1,0)
+    l.elbow.getWorldQuaternion(localPalm44)
+    floorPalm44.setFromEuler(palmEuler44.set(-1.43+.54*lift,angle+side*.13,side*.09*lift,'YXZ'))
+    l.hand.quaternion.copy(localPalm44.invert()).multiply(floorPalm44)
+   }
+ }
  function playAmbush38(dt){
   const q=ambush38;if(!q)return
-  const t=age,ramp=T.MathUtils.smoothstep,pos=root.position
+  const t=age,ramp=T.MathUtils.smoothstep,pos=root.position,fromX=pos.x,fromZ=pos.z
   const crawling=q.kind==='desk'||q.kind==='stairs',stall=q.kind==='stall'
   const duration={desk:1.79,blackboard:1.57,stall:2.24,mirror:1.46,blackout:1.63,window:1.56,stairs:1.91}[q.kind]
   const rise=ramp(t,crawling?.78:.43,crawling?1.52:1.17)
@@ -7279,6 +7331,7 @@ function buildStudent(profile,index){
    l.knee.rotation.x=k*1.35;l.foot.rotation.x=-k*.68
    articulate(l,dt,clock,crawling?-1.03-.65*low+.46*l.s*weight:-.22-.74*low-.23*weight,.13+.28*low,-.78+.23*rise,-.13*l.s,.31+.49*low,.33+.36*low,.10)
   }
+  if(crawl41)pullAlong55(dt,Math.hypot(pos.x-fromX,pos.z-fromZ),Math.hypot(pos.x-x,pos.z-z),pos,0)
   if(t>=duration-.43&&!q.warned){q.warned=true;notify('도망치세요!');cue17('scuff',pos.x,pos.z);hit(116,.16,.26,0,0,true)}
   if(t>=duration){
    goalX=x;goalZ=z;seen=0;switchTo('rush');progress()
@@ -8401,47 +8454,7 @@ function buildStudent(profile,index){
   if(hiding34)actorLight.value+=.105*(1-T.MathUtils.smoothstep(dist,2.6,8.0))+.045*peek34
   if(event22?.through35)actorLight.value+=.24*event22.through35
   if(state==='caught')actorLight.value+=.09+.22*impact24
-  if(crawl41){
-   const backup=state==='caught'?T.MathUtils.smoothstep(age,0,.26):0
-   const speed41=Math.min(1,distance/Math.max(.001,dt)/ghostPace25)
-   const near45=1-T.MathUtils.smoothstep(dist,.7,4.4)
-   const jaw45=Math.max(response24,.17+.115*sin(clock*3.65)+.051*sin(clock*15.7)+.34*speed41+.19*near45)
-   const face45=Math.max(.84,morph)
-   face.morphTargetInfluences[0]=face45*(1-jaw45)
-   face.morphTargetInfluences[1]=face45*jaw45
-   change.value=face45;twitch24.value.set(jaw45,.14*sin(clock*8.8),0,0)
-   actorLight.value+=.047*near45
-   const prev=palm41
-   drag41+=distance;palm41+=distance*6.55
-   if(drag41>.16){drag41%=.16;stain41(pos,angle)}
-   const pull=sin(2*palm41-.68)
-   hips.position.set(.042*sin(palm41-.27),.144+.028*pull+.11*backup+.004*sin(clock*4),0)
-   hips.rotation.set(0,.12*sin(palm41),0)
-   body.rotation.set(1.33-.115*speed41-.51*backup-.042*pull,.075*cos(palm41),.13*sin(palm41))
-   neck.rotation.set(-1.1+.19*backup+.053*sin(2*palm41-.98),.16*sin(palm41-.45)+.052*sin(clock*3.7),-.19+.069*pull-.096*near45)
-   for(const l of limbs){
-    l.hip.visible=false
-    const side=l.s,shift=side<0?pi:0,t=((palm41+shift)%(2*pi))/pi
-    const lift=Math.max(0,-sin(t*pi)),plant=t<1
-    const land=Math.floor((prev+shift)/(2*pi))!==Math.floor((palm41+shift)/(2*pi))
-    const anchor=l.anchor44||(l.anchor44=new T.Vector3())
-    const u=side*(.29+.095*lift),v=.87-.48*(plant?t:1-T.MathUtils.smoothstep(t,1,2))
-    const p=gripPoint24.set(pos.x+u*cos(angle)+v*sin(angle),pos.y+.056+.153*lift+.27*backup,pos.z-u*sin(angle)+v*cos(angle))
-    if(plant){
-     if(!l.planted44||p.distanceToSquared(anchor)>.046)anchor.copy(p)
-     p.copy(anchor)
-     if(land&&!backup){stain41(p,angle,side);wet44(p,dist,side,speed41)}
-    }
-    l.planted44=plant
-    l.shoulder.rotation.set(.072*pull,side*.18*cos(t*pi),side*.09*lift)
-    l.shoulder.worldToLocal(p).sub(l.arm.position)
-    l.elbow.rotation.set(0,0,0)
-    solveArm44(l,p,1,0)
-    l.elbow.getWorldQuaternion(localPalm44)
-    floorPalm44.setFromEuler(palmEuler44.set(-1.43+.54*lift,angle+side*.13,side*.09*lift,'YXZ'))
-    l.hand.quaternion.copy(localPalm44.invert()).multiply(floorPalm44)
-   }
-  }
+  if(crawl41)pullAlong55(dt,distance,dist,pos,response24)
   if(crossing16)actorLight.value+=.074+.051*Math.max(0,1-dist/4)+(ignoring?.095*morph:0)
  }
  profile.dismiss=()=>{root.visible=false;resetGhost();progress()}
