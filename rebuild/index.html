@@ -3009,32 +3009,49 @@ rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
 const doors=[],spots=[],action=$('action'),latch=$('latch'),note=$('note')
 let refuge=null,noticeUntil=0,stride=0,foot=1
 // A visit ends after a real departure from the south corridor, not after a timer in the doorway.
-let south41=0,away41=0,lastLine41=-1,saying41=null
+let south41=0,away41=0,saying41=null
 function holdSouth41(){
  south41=level;away41=0
 }
 function protected41(){return south41===level&&z>=3&&x<17}
 function stopWhisper41(){
- if(saying41){saying41=null;window.speechSynthesis?.cancel()}
+ const v=saying41
+ if(!v)return
+ saying41=null
+ v.g.gain.setTargetAtTime(0,ac.currentTime,.018)
+ v.src.stop(ac.currentTime+.1)
 }
 function whisper41(spot,at){
- const lines=['어디 있니…','숨소리가 들려…','거기… 있지?','아직 한 명이 남았네…']
- lastLine41=lastLine41<0?0:(lastLine41+1+Math.floor(Math.random()*(lines.length-1)))%lines.length
- const line=lines[lastLine41]
- notify('“'+line+'”')
- cue17('breath',at.x,at.z)
- // Keep the spatial breath and subtitle if there is no Korean system voice.
- try{
-  const synth=window.speechSynthesis
-  if(!synth||synth.speaking||synth.pending||ac?.state!=='running')return
-  const voice=synth.getVoices().find(v=>v.localService&&/^ko([-_]|$)/i.test(v.lang))
-  if(!voice)return
-  const speech=new SpeechSynthesisUtterance(line)
-  speech.lang='ko-KR';speech.voice=voice;speech.pitch=spot.locker?.67:.77
-  speech.rate=.72;speech.volume=.32
-  speech.onend=speech.onerror=()=>{if(saying41===speech)saying41=null}
-  saying41=speech;synth.speak(speech)
- }catch{ saying41=null }
+ if(!ac||ac.state!=='running'||paused)return
+ stopWhisper41()
+ const t=ac.currentTime,span=2.6+Math.random()*.7,base=(spot.locker?108:124)+Math.random()*18
+ const g=ac.createGain(),src=ac.createOscillator(),air=ac.createBufferSource(),mix=ac.createGain()
+ src.type='sawtooth';air.buffer=buf;air.loop=true
+ const wind=ac.createGain();wind.gain.value=.76
+ air.connect(wind).connect(mix);src.connect(mix)
+ // A continuous open vowel, with a narrowing throat and an unvoiced tail.
+ for(const [hz,q,amp] of [[610,5,.84],[1070,7,.48],[2470,10,.13]]){
+  const f=ac.createBiquadFilter(),w=ac.createGain()
+  f.type='bandpass';f.Q.value=q;w.gain.value=amp
+  f.frequency.setValueAtTime(hz*.82,t)
+  f.frequency.linearRampToValueAtTime(hz,t+span*.45)
+  f.frequency.linearRampToValueAtTime(hz*.74,t+span)
+  mix.connect(f).connect(w).connect(g)
+ }
+ const v={src,g},env=ac.createGain()
+ saying41=v;g.gain.value=.55;g.connect(env)
+ for(let i=0;i<=100;i++){
+  const u=i/100,s=u*span
+  src.frequency.linearRampToValueAtTime(base*(.92+.21*Math.sin(u*4.4)+.029*Math.sin(29*s+2*Math.sin(5*s))+.025*Math.random()),t+s)
+  env.gain.linearRampToValueAtTime(Math.sin(Math.PI*u)**.78*(.74+.16*Math.sin(11*s)+.09*Math.random()),t+s)
+ }
+ wind.gain.linearRampToValueAtTime(.28,t+.48)
+ wind.gain.linearRampToValueAtTime(1.3,t+span)
+ const p=ac.createStereoPanner?.(),loc={pan:p,wx:at.x,wz:at.z}
+ if(p){voices18.add(loc);env.connect(p).connect(ac.destination)}
+ else env.connect(ac.destination)
+ src.onended=()=>{air.stop();voices18.delete(loc);env.disconnect();if(saying41===v)saying41=null}
+ src.start(t);air.start(t);src.stop(t+span);air.stop(t+span)
 }
 function notify(msg){
  note.dataset.alert=/귀신|도망|쫓|위험|숨으|쾅|유리|깨진/.test(msg)
@@ -3350,7 +3367,6 @@ let ac,buf
 function wake(){
  if(!window.AudioContext)return
  if(!ac){
-  try{window.speechSynthesis?.getVoices()}catch{}
   ac=new AudioContext();warmHaunt16();setTimeout(prepareCries23,0);setTimeout(prepareHallCries26,40)
   buf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
   const v=buf.getChannelData(0)
