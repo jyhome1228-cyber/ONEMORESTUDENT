@@ -398,7 +398,7 @@ const gpu6=gl.getContext(),debug6=gpu6.getExtension('WEBGL_debug_renderer_info')
 const cpu6=debug6&&/swiftshader|llvmpipe|software|softpipe/i.test(gpu6.getParameter(debug6.UNMASKED_RENDERER_WEBGL))
 const coarse6=matchMedia('(pointer:coarse)').matches
 const pixels6=cpu6?420000:coarse6?845000:1600000
-let parked10=false,scale10=cpu6?.78:1,samples10=0,cost10=0
+let parked10=false,scale10=cpu6?.60:1,samples10=0,cost10=0
 let streak33=0,changed33=0
 function adapt10(ms){
  if(ms<=0||!Number.isFinite(ms))return
@@ -2128,6 +2128,7 @@ function shadowRig38(f){
   limb38(l.arm,-.14,0,.066,.214,.071)
   limb38(l.elbow,-.13,0,.055,.174,.058)
   limb38(l.hand,-.069,0,.045,.11,.033)
+  if(f.root.userData.model41===10)continue
   limb38(l.hip,-.2,0,.09,.267,.10)
   limb38(l.knee,-.2,0,.072,.253,.08)
   limb38(l.foot,0,.056,.061,.059,.14)
@@ -2184,7 +2185,7 @@ function shadows38(dt){
   roof.camera.position.copy(currentLamp);roof.camera.position.y=3.075
   roof.camera.up.set(0,0,-1);roof.camera.lookAt(currentLamp.x,0,currentLamp.z);roof.draw()
  }
- if(beam.value>.001&&(!busy40||!roof40||level22!==level||shadowTime22>.12||beamDir22.dot(forward.value)<.99)&&(level22!==level||shadowTime22>(cpu6||coarse6?.051:.029)&&(eye.distanceToSquared(beamOrigin22)>.0036||beamDir22.dot(forward.value)<.9996||shadowTime22>.095))){
+ if(beam.value>.001&&(!busy40||!roof40||level22!==level||shadowTime22>.12||beamDir22.dot(forward.value)<.99)&&(level22!==level||shadowTime22>(breach&&breach.t>-.95&&breach.t<1.45?(cpu6||coarse6?.145:.075):cpu6||coarse6?.051:.029)&&(eye.distanceToSquared(beamOrigin22)>.0036||beamDir22.dot(forward.value)<.9996||shadowTime22>.095))){
   shadowTime22=0;level22=level;beamOrigin22.copy(eye);beamDir22.copy(forward.value)
   handheld.camera.position.set(.255,-.215,.025).applyQuaternion(cam.quaternion).add(eye)
   handheld.camera.lookAt(aim10.copy(eye).addScaledVector(forward.value,4));handheld.draw()
@@ -3951,6 +3952,7 @@ async function prepare23(){
    if(tex?.image){gl.initTexture(tex);await yield33()}
   }
   for(let id=0;id<8;id++){floors[0].prepare39(id);if(id%2)await yield33()}
+  for(let id=0;id<11;id++){floors[0].build41(id);if(id%2)await yield33()}
   // Compile each shader configuration once, rather than once per material or
   // per copy of a student. Include hidden morphing ghosts and distant rooms.
   const stage=new T.Group(),seen=new Set()
@@ -3993,9 +3995,13 @@ async function prepare23(){
      if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||unique40.has(m.geometry))return
      unique40.add(m.geometry);models40.push(new T.Mesh(m.geometry,m.material))
     })
-    for(let i=0;i<models40.length;i+=4){
+    for(const rig of rigs41)rig.rig.traverse(m=>{
+     if(m.isMesh&&!unique40.has(m.geometry)){unique40.add(m.geometry);models40.push(new T.Mesh(m.geometry,m.material))}
+    })
+    for(const m of models40.slice())if(m.geometry.userData.low41)models40.push(new T.Mesh(m.geometry.userData.low41,m.material))
+    for(let i=0;i<models40.length;i+=12){
      if(document.hidden||gpu6.isContextLost())return
-     warm35.children=models40.slice(i,i+4)
+     warm35.children=models40.slice(i,i+12)
      for(const m of warm35.children)m.frustumCulled=false
      gl.render(warm35,cam);gl.setRenderTarget(prior35)
      await yield33();gl.setRenderTarget(tiny35)
@@ -4019,6 +4025,14 @@ async function prepare23(){
    const camPos38=cam.position.clone(),camRot38=cam.rotation.clone(),aim38=forward.value.clone()
    const washFrame38=new T.WebGLRenderTarget(4,4),washPrior38=gl.getRenderTarget()
    try{
+    // Upload the actual entrance, depth casters and opposite angle before movement.
+    for(const [cx,cz,ry] of [[2,6.55,Math.PI],[5.1,9.5,Math.PI/2],[14,6.55,Math.PI]]){
+     if(document.hidden||gpu6.isContextLost())return
+     cam.position.set(cx,1.59,cz);cam.rotation.set(0,ry,0,'YXZ')
+     cam.getWorldDirection(forward.value);updateClassroomVisibility();distance6();scene.updateMatrixWorld()
+     gl.setRenderTarget(washFrame38);warmWorld38();gl.setRenderTarget(washPrior38)
+     await yield33()
+    }
     for(const side of [0,1]){
      if(document.hidden||gpu6.isContextLost())return
      cam.position.set(side*8+5.5,1.59,9.77);cam.rotation.set(0,-Math.PI/2,0,'YXZ')
@@ -4745,6 +4759,29 @@ function longHair32(){
  g.computeBoundingSphere();g.boundingSphere.radius+=.58
  return g
 }
+// Each model owns a hierarchy. The controller retargets its pose onto the
+// selected model. Only one is attached, including on a stair handoff.
+const rigs41=[],gait41=[
+ [.83,.18,-.13,.08],[1.13,.06,.07,.13],[.73,.26,-.06,.16],
+ [1.22,.035,.01,.05],[.88,.21,.15,.2],[1.05,.12,-.19,.17],
+ [.62,.17,-.14,.15],[.95,.24,.19,.14],[1.32,.08,-.04,.09],[.76,.29,.17,.22],[.7,.14,.12,.18]]
+let crawlFloor41=1+Math.floor(Math.random()*4),crawlUsed41=false
+const trail41=new T.InstancedMesh(new T.CircleGeometry(1,10),new T.MeshBasicMaterial({color:0x4c0d0a,transparent:true,opacity:.72,depthWrite:false}),96)
+trail41.count=0;trail41.frustumCulled=false;trail41.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(trail41)
+const stamp41=new T.Object3D()
+let print41=0,trailFloor41=0
+function stain41(p,a){
+ if(p.z< -27.95||p.y>.04)return
+ if(trailFloor41!==level){trailFloor41=level;print41=trail41.count=0}
+ for(let i=0;i<3;i++){
+  const k=print41++%96,u=i?Math.sin(print41*37)*.148:0
+  stamp41.position.set(p.x+u*Math.cos(a),.009+i*.0005,p.z-u*Math.sin(a))
+  stamp41.rotation.set(-Math.PI/2,0,-a+.15*Math.sin(k),'YXZ')
+  stamp41.scale.set(i?.009+.009*Math.abs(Math.sin(k)):.055,.15/(1+4*i),1)
+  stamp41.updateMatrix();trail41.setMatrixAt(k,stamp41.matrix)
+ }
+ trail41.count=Math.min(96,trail41.count+3);trail41.instanceMatrix.needsUpdate=true
+}
 function buildStudent(profile,index){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos
  let identity24=index%4*4,impact24=0,hall26=null
@@ -5342,6 +5379,9 @@ function buildStudent(profile,index){
     flesh27*=hallTone26.rgb*(.84+.23*mottled27)*hallFace27.w;
          flesh27*=(1.-.30*cheek27*change)*(1.-.44*socketWall30)*(1.-.15*cheekCrease30);
      float sides38=smoothstep(.24,.46,abs(faceX27-.5));
+     float furrow41=abs(abs(faceX27-.5)-.132-.28*(faceY27-.52));
+     float crease41=(1.-smoothstep(.004,.019,furrow41))*smoothstep(.48,.57,faceY27)*(1.-smoothstep(.66,.76,faceY27));
+     flesh27*=1.-crease41*(.13+.18*twitch24.x);
      float fold38=exp(-pow((abs(faceX27-.5)-(.205+.11*(faceY27-.56)))*24.,2.)-pow((faceY27-.65)*5.,2.));
      float asym38=clamp(.5+(faceX27-.5)*shape38.w,0.,1.);
      flesh27*=1.-(.14*sides38*shape38.x+.16*fold38*shape38.z)*(.7+.3*mottled27);
@@ -5711,7 +5751,7 @@ function buildStudent(profile,index){
  root.traverse(m=>{if(m.geometry===ball23)rounds40.push(m)})
  let distant40=false
  profile.detail40=()=>{
-  const far=root.position.distanceToSquared(cam.position)>(distant40?8:12)
+  const far=root.position.distanceToSquared(cam.position)>(breach?(distant40?2.5:4):distant40?8:12)
   if(far===distant40)return
   distant40=far
   for(const m of rounds40)m.geometry=far?farBall40:ball23
@@ -5869,7 +5909,89 @@ function buildStudent(profile,index){
  }
  const original39=jacket.geometry
  if(!profile.helper)profile.prepare39=id=>form39(id,original39,skins24[hallStyles26[id].face>>2].geo)
+ let active41=null,crawl41=false,drag41=0,palm41=0
+ const nodes41=[]
+ hips.traverse(m=>nodes41.push(m))
+ function bind41(id){
+  if(!rigs41[id]){
+   const slots=[],cut=gait41[id]
+   function create(m){
+    if(id===10&&limbs.some(l=>l.hip===m))return
+    if(id===9&&m===neck)return
+    if(m===tall32&&id!==8||m===headless32&&id!==9||m===skirt28&&id!==8)return
+    if(id>=8&&id<10&&standard32.includes(m))return
+    let g=m.geometry
+    if(m===ordinaryHair32||limbs.some(l=>l.sleeve32.includes(m))||m===jacket&&id===10){
+     g=g.clone()
+     const p=g.attributes.position
+     for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+      if(m===ordinaryHair32){
+       const k=T.MathUtils.smoothstep(.09-y,.01,.16)
+       p.setXYZ(i,x+k*cut[2]*.084,y-k*cut[1]*(.08+.065*Math.sin(x*39+id)),z-k*.019*cut[0])
+      }else if(m!==jacket){
+       const w=1+cut[2]*.36+.024*Math.sin(y*91+id)
+       p.setXYZ(i,x*w,y,z*w)
+      }else p.setXYZ(i,x,y+.042*Math.max(0,1-y*8)*Math.abs(Math.sin(x*27)),z)
+     }
+     g.computeVertexNormals();g.computeBoundingSphere()
+     if(m===ordinaryHair32){
+      g.boundingSphere.radius+=.45
+      const lod=new T.BufferGeometry()
+      for(const key of Object.keys(g.attributes))lod.setAttribute(key,g.attributes[key])
+      const indices=g.index.array,short=Array.from(indices.subarray(0,3840))
+      for(let j=0;j<76;j++){
+       const start=3840+540*j
+       for(let k=0;k<270;k++)short.push(indices[start+k])
+      }
+      if(indices.length>=3840+76*540){lod.setIndex(short);lod.boundingSphere=g.boundingSphere;g.userData.low41=lod}
+     }
+    }
+    const n=m.isMesh?new T.Mesh(g,m.material):new T.Group()
+    n.name=m.name;n.layers.mask=m.layers.mask
+    if(m===face&&g.attributes.position.count===97*81&&!g.userData.low41){
+     // Keep the same UV landmarks and jaw morphs on a 48 x 40 grid.
+     const lod=new T.BufferGeometry(),idx=[]
+     for(const key of Object.keys(g.attributes))lod.setAttribute(key,g.attributes[key])
+     lod.morphAttributes=g.morphAttributes
+     for(let row=0;row<80;row+=2)for(let col=0;col<96;col+=2){
+      const a=row*97+col
+      if(row)idx.push(a+2,a,a+196)
+      if(row<78)idx.push(a,a+194,a+196)
+     }
+     lod.setIndex(idx);lod.computeBoundingSphere();g.userData.low41=lod
+    }
+    if(m===ordinaryHair32||m===face)n.full41=g
+    slots.push([nodes41.indexOf(m),n,m===ordinaryHair32||m===jacket||m===face||limbs.some(l=>l.sleeve32.includes(m))])
+    for(const c of m.children){const child=create(c);if(child)n.add(child)}
+    return n
+   }
+   const rig=create(hips);rig.name=id===10?'바닥을 기는 학생':hallStyles26[id].name
+   rigs41[id]={rig,slots}
+  }
+  active41=rigs41[id];root.add(active41.rig)
+  root.userData.model41=id
+  for(const [k,n,fixed] of active41.slots)if(n.isMesh){
+   n.material=nodes41[k].material
+   if(!fixed)n.geometry=nodes41[k].geometry
+  }
+ }
+ profile.sync41=()=>{
+  if(!active41)return
+  for(const [k,n,fixed] of active41.slots){
+   const m=nodes41[k]
+   n.position.copy(m.position);n.quaternion.copy(m.quaternion);n.scale.copy(m.scale)
+   n.visible=m.visible
+   if(n.full41)n.geometry=((distant40||state==='ceiling30')&&n.full41.userData.low41)||n.full41
+   if(n.isMesh&&!fixed&&n.geometry!==m.geometry)n.geometry=m.geometry
+   if(n.morphTargetInfluences&&m.morphTargetInfluences)for(let i=0;i<n.morphTargetInfluences.length;i++)n.morphTargetInfluences[i]=m.morphTargetInfluences[i]
+  }
+ }
  function clearHall26(){
+  if(active41){root.remove(active41.rig);active41=null}
+  root.userData.model41=-1;crawl41=false;drag41=palm41=0
+  for(const l of limbs)l.hip.visible=true
+  hips.rotation.x=0
   jacket.geometry=original39
   hall26=null;root.userData.hall26=-1;root.userData.hallName26=''
   hallVoice26.envelope=null;hallVoice26.called=false
@@ -5917,7 +6039,11 @@ function buildStudent(profile,index){
   list.push(new T.Mesh(prepareTall40(skins24[hallStyles26[8].face>>2].geo),face.material))
   return list
  }
+ profile.build41=id=>{applyHall26(id);clearHall26();choose24(index*4)}
  function applyHall26(id){
+  const variant41=id
+  crawl41=id===10
+  if(crawl41)id=7
   const h=hall26=hallStyles26[id]
   root.userData.hall26=id;root.userData.hallName26=h.name
   choose24(h.face);styleFace(h.portrait)
@@ -5945,6 +6071,8 @@ function buildStudent(profile,index){
   uniform24(h.coat,h.tie);pants.color.setHex(h.pants);hair.color.setHex(h.hair);hair.roughness=h.kind==='tall'?.78:.51
   skin.color.setHex(id===3?0x56504b:id===6?0x403c41:0x494344)
   handSkin16.color.setRGB(1.01,1.23,1.35)
+  bind41(variant41)
+  if(crawl41){root.userData.hallName26='바닥을 기는 학생';uniform24(0x39332f,0x481819)}
   shoe.color.setHex(id===6?0x34322b:0x222127)
   for(const l of limbs)l.posed=false
   hallVoice26.envelope=null;hallVoice26.called=false
@@ -6141,7 +6269,10 @@ function buildStudent(profile,index){
  profile.pass16=(lane,dir,start,side)=>{
   const line=lane+side*.72
   if(root.visible||!free(line,start))return false
-  resetGhost();applyHall26(nextHall26())
+  resetGhost()
+  const low41=!crawlUsed41&&level===crawlFloor41
+  if(low41)crawlUsed41=true
+  applyHall26(low41?10:nextHall26())
   root.visible=true;root.position.set(line,0,start)
   angle=root.rotation.y=dir<0?0:pi
   phase=0;seen=0;goalX=line;goalZ=dir<0?4.73:-25.9
@@ -6307,7 +6438,7 @@ function buildStudent(profile,index){
   for(const p of path19)legs.push({x:p.x,z:p.z,h:stairHeight(p.x,p.z)})
   legs.push({x,z,h:floorY()+direction*1.7})
   return {legs,p:root.position.clone(),base:floorY(),angle,phase,velocity,age,twist,bank21,commit23,
-   identity24,hall:root.userData.hall26,hallCalled:hallVoice26.called,coat:cloth.color.getHex(),tint:tie.color.getHex(),scale:root.scale.y,portrait:portrait.value}
+   identity24,hall:crawl41?10:root.userData.hall26,hallCalled:hallVoice26.called,coat:cloth.color.getHex(),tint:tie.color.getHex(),scale:root.scale.y,portrait:portrait.value}
  }
  profile.receive21=q=>{
   resetGhost()
@@ -6573,6 +6704,13 @@ function buildStudent(profile,index){
    hallVoice26.called=true
    scream23(root,hallVoice26)
   }
+  if(crawl41&&crossing16&&!refuge&&dist<10&&clear(x,z)){
+   const looking=((pos.x-x)*forward.value.x+(pos.z-z)*forward.value.z)/Math.max(.1,dist)
+   if(dist<2.8||elapsed-crossing16.born>(looking<.27?.68:2.25)){
+    crossing16=null;veil20.value=1;goalX=x;goalZ=z;seen=0
+    cue17('inhale',pos.x,pos.z);switchTo('rush')
+   }
+  }
   if(crossing16){
    const p=crossing16
    // Continuous rear/side awareness. Footsteps and a flashlight can alert a
@@ -6585,7 +6723,7 @@ function buildStudent(profile,index){
    const walking=moved>dt*.42,lit=beam6>.42&&beam.value>.36
    const rearRange=crouch&&!noise?(lit?5.1:2.75):noise?9.2:walking?7.2:4.65
    const frontRange=crouch&&beam.value<.27?4.2:noise?12.6:lit?11.5:9.25
-   if(state!=='heelturn'&&elapsed-p.born>.20){
+   if(!crawl41&&state!=='heelturn'&&elapsed-p.born>.20){
     const aware=sight&&(dist<2.35||dist<rearRange||lit&&dist<9.2||headOn>.12&&dist<frontRange)
     const strength=dist<2.1?4.5:noise?3.35:lit?2.6:headOn>.12?2.05:walking?1.85:1.12
     p.detect=aware?Math.min(1.5,p.detect+dt*strength):Math.max(0,p.detect-dt*1.6)
@@ -6602,7 +6740,7 @@ function buildStudent(profile,index){
     p.lost=dist>10.5&&!observed36(dist)?p.lost+dt:0
     if(p.lost>2.15&&state==='withdraw20'){profile.dismiss();return}
     const lead=(pos.z-z)*p.dir
-    if(state==='patrol'&&p.feint&&age>.42&&lead>2.3&&sight&&dist>3.2)switchTo('ignore')
+    if(!crawl41&&state==='patrol'&&p.feint&&age>.42&&lead>2.3&&sight&&dist>3.2)switchTo('ignore')
     if(state==='ignore'&&age>1.25+Math.min(1.5,p.stop*.3))switchTo('dash')
     if(state==='heelturn'){
      const watching=(pos.x-x)*forward.value.x+(pos.z-z)*forward.value.z>.3*dist
@@ -6855,6 +6993,8 @@ function buildStudent(profile,index){
     }
    }
   }
+  if(crawl41&&crossing16)speed=Math.min(speed,.79)
+  if(crawl41&&state==='rush'&&!track)speed=ghostPace25*(.19+.81*T.MathUtils.smoothstep(age,.12,.39))
   if(hiding34)speed=faceShelter34?0:Math.min(ghostPace25,Math.hypot(tx-pos.x,tz-pos.z)>3.2?ghostPace25:1.43)
   if(watch21)speed=flankTravel37?Math.min(ghostPace25,watch21.pace37??2.25):face21?(event22?2.82:1.39):Math.min(ghostPace25,.85+dist*.67)
   if(staring37){speed=0;tx=pos.x;tz=pos.z}
@@ -6956,7 +7096,7 @@ function buildStudent(profile,index){
   const stride26=hall26?hall26.stride+(hall26.run-hall26.stride)*run:1
   const stepLength23=(.545+.82*run+.32*Math.max(0,velocity-5)*.61)*stride26*(1-.20*sprint35)
   phase+=pi*distance/stepLength23
-  if(Math.floor(before/pi)!==Math.floor(phase/pi)&&dist<23)
+  if(!crawl41&&Math.floor(before/pi)!==Math.floor(phase/pi)&&dist<23)
    hauntCue(run>.3?'run':'walk',pos.x,pos.z,Math.floor(phase/pi)%2?1:-1)
   const contact=state==='caught'?Math.sin(Math.min(1,age/.68)*pi):0
   const tension=state==='change'?sin(age*pi/span23):0
@@ -7159,6 +7299,13 @@ function buildStudent(profile,index){
    const h=hall26,d27=hallDetail27[root.userData.hall26],walk=1-run,move=T.MathUtils.clamp(drive,0,1)
    const asym=sin(phase+h.side*.43),jerk=sin(2*phase-.73)*sin(phase*.5+.9)
    const [slope39,,,,lead39,recovery39]=cuts39[root.userData.hall26]
+   const gait=gait41[root.userData.model41]
+   const footfall41=sin(phase-gait[0]*.32)*race18
+   body.rotation.x+=race18*(gait[1]-.135)*.68
+   body.rotation.z+=gait[2]*footfall41*.54
+   hips.rotation.y-=footfall41*gait[3]*.39
+   neck.rotation.y+=gait[2]*race18*cos(phase-.44)
+   neck.rotation.x+=gait[3]*race18*sin(2*phase-.37)*.31
    const loading39=sin(phase-lead39)*race18
    body.rotation.y+=loading39*(.082+recovery39*.25)
    hips.rotation.y-=loading39*.065
@@ -7445,6 +7592,27 @@ function buildStudent(profile,index){
   if(hiding34)actorLight.value+=.105*(1-T.MathUtils.smoothstep(dist,2.6,8.0))+.045*peek34
   if(event22?.through35)actorLight.value+=.24*event22.through35
   if(state==='caught')actorLight.value+=.09+.22*impact24
+  if(crawl41){
+   const backup=state==='caught'?T.MathUtils.smoothstep(age,0,.26):0
+   const speed41=Math.min(1,distance/Math.max(.001,dt)/ghostPace25)
+   drag41+=distance;palm41+=distance*6.1
+   if(drag41>.19){drag41%=.19;stain41(pos,angle)}
+   if(Math.floor(palm41/pi)!==Math.floor((palm41-distance*6.1)/pi)&&dist<14){
+    const pan=clip16(((pos.x-x)*cos(yaw)-(pos.z-z)*sin(yaw))*.18,-.8,.8)
+    hit(172+21*sin(palm41),.16,.087,0,pan,true);hit(1190,.079,.067,.014,pan)
+   }
+   hips.position.set(.038*sin(palm41),.145+.032*sin(2*palm41)+.11*backup,0)
+   hips.rotation.set(0,.145*sin(palm41),0)
+   body.rotation.set(1.31-.14*speed41-.51*backup,.09*cos(palm41),.12*sin(palm41))
+   neck.rotation.set(-1.09+.19*backup,.19*sin(palm41-.45),-.22)
+   for(const l of limbs){
+    const a=palm41+(l.s<0?pi:0),reach=cos(a),lift=Math.max(0,sin(a))
+    l.hip.visible=false
+    l.arm.rotation.set(-1.55-.63*reach-.27*lift,-.22*l.s,.49*l.s)
+    l.elbow.rotation.x=-.92+.55*reach
+    l.hand.rotation.x=.74+.26*lift
+   }
+  }
   if(crossing16)actorLight.value+=.074+.051*Math.max(0,1-dist/4)+(ignoring?.095*morph:0)
  }
  profile.dismiss=()=>{root.visible=false;resetGhost();progress()}
@@ -7691,7 +7859,7 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
  const hall=side>=2,plates=[],shards=[],origin=hall?hatchRows18[side-2]:9.25
  const porcelain=new T.MeshStandardMaterial({map:surfaces[1],color:0x64665c,roughness:.85})
  // The four restroom panels keep their own hinges and trajectories but share a draw.
- const sheet37=hall?null:new T.InstancedMesh(cube,porcelain,4*7+9)
+ const sheet37=new T.InstancedMesh(cube,porcelain,hall?68:37)
  if(sheet37){
   sheet37.instanceMatrix.setUsage(T.DynamicDrawUsage)
   sheet37.layers.enable(3);sheet37.visible=false
@@ -7723,7 +7891,7 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
   plates.push({panel,sx,sz,i,local37,first37})
   if(sheet37)first37+=count
  }
- const dust=new T.InstancedMesh(chipGeo34,chipMat34,cpu6?34:coarse6?48:76)
+ const dust=new T.InstancedMesh(chipGeo34,chipMat34,cpu6?16:coarse6?26:60)
  dust.visible=false;scene.add(dust)
  for(let i=0;i<dust.count;i++){
   const size=i<11?.085+rand34()*.15:.012+.061*rand34()
@@ -7743,6 +7911,7 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
 const platePose37=new T.Matrix4()
 function breakPose(site,t){
  if(t===site.last)return
+ if(t>0&&t<1.6&&site.last>0&&t>=site.last&&t-site.last<(cpu6||coarse6?.032:.016))return
  site.last=t
  const {u,origin,plates,dust,shards,cracks}=site
  cracks.visible=t<0
@@ -8394,6 +8563,7 @@ for(const f of [...floors,...helpers]){
  const rig=f.root,update=rig.updateMatrixWorld
  rig.updateMatrixWorld=function(force){
   if(!this.visible||f.helper&&!force&&!f.dirtyPose23)return
+  f.sync41?.()
   update.call(this,force)
   f.dirtyPose23=false
  }
@@ -8474,6 +8644,7 @@ function world25(){
   if(!m.visible||!m.parent.visible)continue
   if(!m.boundingBox)m.computeBoundingBox()
   const box=m.boundingBox
+  if(wash37&&!breach&&!current().damage&&box.min.y>3.38&&box.min.z>7.1){m.visible=false;hidden25.push(m);continue}
   if((enclosed37&&box.max.z<6.99)||outsideWash38(box,cam.position)||!clip25.intersectsBox(box)||screened41(box,cam.position)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
    m.visible=false;hidden25.push(m)
   }
@@ -8491,6 +8662,17 @@ function world25(){
   hidden25.length=0
   gl.autoClear=clear;scene.background=bg;cam.layers.mask=mask;scene.overrideMaterial=null
  }
+}
+function render41(dt){
+ const f=threat18(),source=f.pose18.hips,visible=source.visible
+ if(f.root.userData.model41>=0)source.visible=false
+ trail41.visible=trailFloor41===level
+ try{
+  cast10(dt)
+  if(!refuge&&!(breach&&breach.t>-.95&&breach.t<1.45))reflectRoom()
+  else if(refuge||cam.position.z<7.18){mirrorLive38[0].value=mirrorLive38[1].value=0;washSide38=-1}
+  world25()
+ }finally{source.visible=visible}
 }
 const warmWorld38=world25
 let last=performance.now()
@@ -8538,7 +8720,8 @@ function frame(now){
   h.detail40()
   const pose=h.pose18.hips
   const covered39=h.person.stall18&&z<9.9&&stalls23.some(o=>Math.abs(h.x-o.x)<.25&&o.open===0&&!o.goal)
-  const activeRoom=tapped||!covered39&&d2<342&&!otherBay
+  const sealed41=z>7.3&&z<13&&x>0&&x<16&&(h.z<3||h.z>7&&(h.x<8)!==(x<8))
+  const activeRoom=tapped||!sealed41&&!covered39&&d2<342&&!otherBay
   const fresh=!pose.visible||h.lastPerson!==h.person
   pose.visible=h.pose18.shade.visible=activeRoom
   if(!activeRoom)continue
@@ -8570,7 +8753,7 @@ function frame(now){
  if(refuge&&refuge.searching34&&$('count').textContent!=='숨을 죽이세요.')$('count').textContent='숨을 죽이세요.'
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
- updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();cast10(dt);if(!refuge)reflectRoom();else{mirrorLive38[0].value=mirrorLive38[1].value=0;washSide38=-1}world25();submit23()
+ updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();render41(dt);submit23()
 }
 }
 load()
