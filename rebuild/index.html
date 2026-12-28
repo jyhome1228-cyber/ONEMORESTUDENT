@@ -372,7 +372,22 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 <div class=filegrid><section class=brief><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
 <section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
 <div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
-<button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
+<style>
+#fieldKeys50{position:fixed;right:var(--edge);top:calc(max(20px,env(safe-area-inset-top)) + 48px);pointer-events:none;display:grid;gap:5px;padding:9px 10px 10px 22px;background:linear-gradient(90deg,transparent,#050a0dbf 24%);color:#d1dbd8;text-shadow:0 1px 4px #000;font:500 12px/1.35 system-ui;letter-spacing:-.025em}
+#fieldKeys50 span{display:flex;align-items:center;justify-content:flex-end;gap:9px;white-space:nowrap}
+#fieldKeys50 kbd{font:600 11px/17px monospace;min-width:22px;text-align:center;border:1px solid #cad8d34d;background:#10181bbb;padding:0 4px}
+#fieldKeys50 span:first-child,#fieldKeys50 span:first-child kbd,#pivot50{color:#ffc1a8;border-color:#db886b99}
+#fieldKeys50.sprinting50 span:first-child kbd,.touch #pivot50.on{background:#efae93;color:#170d09;text-shadow:none}
+#fieldKeys50 em{display:none;font-style:normal}
+.touch #fieldKeys50 span,body.reviewing :is(#fieldKeys50,#pivot50),body.caught15 :is(#fieldKeys50,#pivot50),body:has(#urgent:not([hidden])) #fieldKeys50{display:none}
+.touch #fieldKeys50 em{display:block}
+.touch #fieldKeys50{font-size:11px;padding:5px 7px 5px 15px}
+.touch #pivot50{bottom:calc(9% + 70px);right:calc(5% + 70px);font-weight:700;background:#221211ad}
+@media(max-height:500px){.touch #pivot50{right:auto;left:calc(7% + 118px);bottom:calc(9% + 60px)}.touch #fieldKeys50{display:none}}
+@media(max-width:700px),(max-height:540px){#fieldKeys50 span:nth-child(n+6){display:none}#fieldKeys50{font-size:11px;gap:3px}}
+</style>
+<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌아 달리기<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 · 이동 중 질주</em></div>
+<button id=pivot50>뒤돌기</button><button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
 <div id=count>학생 1명 찾기</div><style>
 #urgent{position:fixed;top:20%;left:0;right:0;text-align:center;color:white;font:900 clamp(32px,min(10vw,10vh),68px)/1.25 Gungsuh,"궁서","AppleMyungjo",serif;text-shadow:0 2px 6px black,0 0 12px black;background:linear-gradient(90deg,transparent,#07090bce 30% 70%,transparent);padding:.22em 0;pointer-events:none;z-index:20}
 #urgent.danger{color:#ff6559;text-shadow:0 2px 5px black,0 0 16px #a50000}
@@ -384,7 +399,7 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:black;pointer-events:auto}
 @media(max-height:480px){#urgent{top:16%}}
 </style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
 function load(n=0){
@@ -3139,6 +3154,7 @@ const crouched31=()=>active(duck)
 function toggle(el){
  if(refuge&&(el===duck||el===run))return
  mark(el,!active(el))
+ if(el===duck||el===run){dashState50(false);reverse50=reverseStick50=false}
  if(el===run)mark(duck,false)
  if(el===duck)mark(run,false)
 }
@@ -3147,6 +3163,24 @@ for(const el of [run,duck,torch]){
  el.onclick=e=>{if(!e.pointerType&&!e.detail)toggle(el)}
 }
 mark(torch,true)
+const pivot50=$('pivot50'),fieldKeys50=$('fieldKeys50')
+let dash50=false,reverse50=false,reverseStick50=false,skipRear50=false,until50=0
+function dashState50(on){
+ if(dash50===on)return
+ dash50=on
+ pivot50.classList.toggle('on',on);fieldKeys50.classList.toggle('sprinting50',on)
+}
+function pivotRun50(){
+ if(paused||won||refuge||threat18().root.userData.phase==='caught')return
+ // Commit the turn once, even when peeking over the shoulder.
+ yaw+=Math.PI;glance=offset=edge=0;skipRear50=!!keys.KeyQ;mark(rear,false)
+ mark(duck,false)
+ reverse50=!!keys.KeyS
+ reverseStick50=az>.2
+ until50=elapsed+.65
+ dashState50(true)
+}
+pivot50.onpointerdown=e=>{e.preventDefault();pivotRun50()}
 rear.onpointerdown=e=>{rear.setPointerCapture(e.pointerId);mark(rear,true)}
 rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
 // Doors, desks and evidence use the same world coordinates as the collision map.
@@ -4174,6 +4208,10 @@ onkeydown=e=>{
   return
  }
  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(!e.repeat)showSheet();return}
+ if(e.code==='Space'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  e.preventDefault();if(!e.repeat)pivotRun50()
+  return
+ }
  if(e.code==='KeyC'){
   e.preventDefault()
   if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!refuge)toggle(duck)
@@ -4185,7 +4223,11 @@ onkeydown=e=>{
  if(e.code==='KeyQ'||e.code.startsWith('Arrow'))e.preventDefault()
  keys[e.code]=true
 }
-onkeyup=e=>keys[e.code]=false
+onkeyup=e=>{
+ keys[e.code]=false
+ if(e.code==='KeyQ')skipRear50=false
+ if(e.code==='KeyS')reverse50=false
+}
 pad.onpointerdown=e=>{
  if(stick!=null)return
  stick=e.pointerId;pad.setPointerCapture(stick);pad.onpointermove(e)
@@ -4195,10 +4237,10 @@ pad.onpointermove=e=>{
  const r=pad.getBoundingClientRect(),a=e.clientX-r.left-56,b=e.clientY-r.top-56,k=Math.max(42,Math.hypot(a,b))
  ax=Math.abs(a)<3?0:a/k;az=Math.abs(b)<3?0:b/k;pad.firstChild.style.transform='translate('+42*ax+'px,'+42*az+'px)'
 }
-pad.onlostpointercapture=pad.onpointercancel=()=>{stick=null;ax=az=0;pad.firstChild.style.transform=''}
+pad.onlostpointercapture=pad.onpointercancel=()=>{reverseStick50=false;stick=null;ax=az=0;pad.firstChild.style.transform=''}
 let px,py
 function turn(dx,dy){
- if(keys.KeyQ||active(rear))offset=T.MathUtils.clamp(offset-dx,-1.45,1.45)
+ if((keys.KeyQ&&!skipRear50)||active(rear))offset=T.MathUtils.clamp(offset-dx,-1.45,1.45)
  else yaw-=dx
  pitch=T.MathUtils.clamp(pitch-dy,-1.35,1.35)
 }
@@ -4249,6 +4291,7 @@ document.onmousemove=e=>{
  }
 }
 function reset(keepStance31=false){
+ dashState50(false);reverse50=reverseStick50=skipRear50=false;glance=offset=0
  for(const k in keys)keys[k]=false
  pad.onlostpointercapture();look=null;edge=0;mouseFallback=false
  for(const el of [rear,run])mark(el,false)
@@ -8871,8 +8914,8 @@ function showSheet(){
   $('title5').innerHTML='<img src="../assets/brand/logo-title.svg" width="440" height="183" alt="마지막 출석 · ONE MORE STUDENT">'
   $('goal').textContent='귀신을 피해 학생을 찾아 1층으로 탈출하세요.'
   $('guideText').textContent=''
-  $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>가까이 다가가 터치 · 우측 상단 일시정지':[
-   ['WASD','이동'],['마우스','둘러보기'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
+  $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>이동 중 뒤돌기 · 180° 회전 후 질주':[
+   ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
   $('resume').textContent='게임 시작하기';sheet5.showModal();return
  }
@@ -8880,8 +8923,8 @@ function showSheet(){
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':'숨어 있는 학생 한 명을 찾으세요.'
  $('guideText').textContent=unlocked?guide():'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
- $('keys').innerHTML=touch?'<span class="touchGuide31">왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러보세요.<br>앉기 버튼을 한 번 더 누르면 일어납니다.</span>':[
-  ['WASD','이동'],['마우스','시점 전환'],['Shift','달리기'],['C','앉기 / 일어서기'],
+ $('keys').innerHTML=touch?'<span class="touchGuide31">왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러보세요.<br>뒤보기는 누르는 동안만, 뒤돌기는 이동 중 반대로 돌아 질주합니다.</span>':[
+  ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기'],['C','앉기 / 일어서기'],
   ['Q','뒤보기'],['F','손전등'],['E','문 · 학생 · 사물'],['L','잠금'],['G','조명'],['P','지도']
  ].map(([k,label])=>'<span><kbd>'+k+'</kbd>'+label+'</span>').join('')
  sheet5.querySelector('.footbar').append($('resume'))
@@ -9531,9 +9574,15 @@ function frame(now){
  if(won||paused||document.hidden||gpu6.isContextLost())return
  wake10();adapt10(now-last)
  const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
- const back=keys.KeyQ||active(rear)
+ const back=(keys.KeyQ&&!skipRear50)||active(rear)
+ if(az<=.1)reverseStick50=false
+ if(dash50){
+  if(refuge){dashState50(false);reverse50=reverseStick50=false}
+  else if(az<-.1||reverseStick50||keys.KeyW||reverse50)until50=0
+  else if(elapsed>until50)dashState50(false)
+ }
  const crouch=crouched31()
- const running=!crouch&&(keys.ShiftLeft||keys.ShiftRight||active(run))
+ const running=!crouch&&(keys.ShiftLeft||keys.ShiftRight||active(run)||dash50)
  const ease=(v,target,k)=>v+(target-v)*(1-Math.exp(-dt*k))
  turn(dt*2*(held('ArrowRight')-held('ArrowLeft')-edge),0)
  if(!back)offset=ease(offset,0,20)
@@ -9541,7 +9590,7 @@ function frame(now){
  low=ease(low,crouch?1:0,crouch?10.5:9.0)
  beam.value=ease(beam.value,active(torch)?1:0,22)
  pitch=T.MathUtils.clamp(pitch+dt*(held('ArrowUp')-held('ArrowDown')),-1.35,1.35)
- const a=ax+held('KeyD')-held('KeyA'),b=az+held('KeyS')-held('KeyW')
+ const a=ax+held('KeyD')-held('KeyA'),b=(reverseStick50?-az:az)+(reverse50?-1:1)*held('KeyS')-held('KeyW')
  const v=refuge||(tap17&&tap17.age<.29)||threat18().root.userData.phase==='caught'?0:dt*(crouch?1.32:running?pace19:2.65)/Math.max(1,Math.hypot(a,b))
  const dx=v*(a*Math.cos(yaw)+b*Math.sin(yaw)),dz=v*(b*Math.cos(yaw)-a*Math.sin(yaw))
  const ox=x,oz=z
