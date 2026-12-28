@@ -1,6 +1,6 @@
 <!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>마지막 출석 · ONE MORE STUDENT · 본관</title>
 <link rel="preload" as="image" href="../assets/brand/logo-title.svg"><link rel="preload" as="image" href="../assets/backgrounds/hall.webp">
-<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js">
+<link rel="preload" as="script" href="./vendor/three-160.min.js">
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#080e12;color:#edf5ee;font:14px system-ui;overflow:hidden}canvas,#veil{position:fixed;inset:0}#veil{background:radial-gradient(ellipse,transparent 38%,#01050885);pointer-events:none}header,aside,#hint,#dot,#pad,button{position:fixed}header,aside{top:26px;text-shadow:0 1px 6px black;letter-spacing:1px}header{left:6%}aside{right:6%;font:16px monospace}small{display:block;font:10px monospace;letter-spacing:3px;color:#bdd0c7;margin-bottom:6px}#dot{left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:white;box-shadow:0 0 3px black}#hint{bottom:6%;left:50%;transform:translateX(-50%);text-align:center;background:#07100ddd;padding:10px 16px;width:max-content;max-width:92%;line-height:1.7;transition:opacity 1s;font-size:13px}#pad,button{display:none;border-radius:50%;border:1px solid #ffffff63;background:#15242766;color:white;bottom:9%}#pad{width:112px;height:112px;left:7%}i{position:absolute;left:34px;top:34px;width:42px;height:42px;background:#ffffff55;border-radius:50%}button{right:8%;width:72px;height:72px}button.on{background:#e7f1e4;color:black}.touch #pad,.touch button{display:block}.touch #hint{bottom:calc(9% + 120px)}
 
@@ -286,8 +286,8 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
 function load(n=0){
  const s=document.createElement('script')
- s.src=['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js','https://unpkg.com/three@0.160.0/build/three.min.js'][n]
- s.onerror=()=>n?boot33.querySelector('span').textContent='연결을 확인하고 새로고침해 주세요':load(1)
+ s.src=['./vendor/three-160.min.js','https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js','https://unpkg.com/three@0.160.0/build/three.min.js'][n]
+ s.onerror=()=>n>=2?boot33.querySelector('span').textContent='연결을 확인하고 새로고침해 주세요':load(n+1)
  s.onload=()=>school(THREE).catch(e=>{boot33.hidden=false;boot33.querySelector('span').textContent='WebGL을 켜고 새로고침해 주세요';console.error(e)})
  document.head.append(s)
 }
@@ -820,7 +820,9 @@ hg.addColorStop(0,'rgba(209,234,221,.23)');hg.addColorStop(.26,'rgba(186,223,220
 hc.fillStyle=hg;hc.fillRect(0,0,128,128)
 const haze=new T.SpriteMaterial({map:new T.CanvasTexture(halo),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 const pipe12=new T.CylinderGeometry(.5,.5,1,12)
+const fixtures37=[],rain6={value:0}
 function lamp(x,z){
+ const first37=blocks.length
  {
   const bloom=new T.Sprite(haze);bloom.scale.set(2.45,1.23,1);bloom.position.set(x+shift,3.14,z);scene.add(bloom);blooms.push([bloom,circuit(x+shift,z)])
  }
@@ -841,12 +843,19 @@ function lamp(x,z){
    box(x+dx,3.185,z+end*.761,.08,.123,.055,0xcac6ae)
   }
  }
+ if(x===0&&z<1&&z> -24&&Math.abs(z-.25)%9===0){
+  const anchor=new T.Vector3(x+shift,3.4,z),sprite=blooms.at(-1)[0],group=new T.Group()
+  const parts=blocks.splice(first37)
+  for(const side of [-1,1])parts.push([anchor.x,3.296,z+side*.62,.018,.212,.018,0x64695e])
+  group.position.copy(anchor);scene.add(group)
+  fixtures37.push({anchor,sprite,group,parts})
+ }
 }
 // Dusty glass catches narrow reflections from the fluorescent tubes.
-const paneMat=new T.ShaderMaterial({uniforms:{echo7:{value:new T.Vector4(0,0,0,0)},echoFace7:{value:new T.Vector4()},face7:{value:null},zonePower:{value:levels}},
+const paneMat=new T.ShaderMaterial({uniforms:{rain6,echo7:{value:new T.Vector4(0,0,0,0)},echoFace7:{value:new T.Vector4()},face7:{value:null},zonePower:{value:levels}},
  transparent:true,depthWrite:false,side:T.DoubleSide,
  vertexShader:`varying vec3 pos;void main(){pos=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
- fragmentShader:powerGLSL+`varying vec3 pos;uniform vec4 echo7,echoFace7;uniform sampler2D face7;
+ fragmentShader:powerGLSL+`varying vec3 pos;uniform float rain6;uniform vec4 echo7,echoFace7;uniform sampler2D face7;
  void main(){
  vec3 v=pos-cameraPosition;
  float mist=sin(pos.z*61.+sin(pos.y*1.3))*sin(pos.z*173.);
@@ -867,6 +876,19 @@ const paneMat=new T.ShaderMaterial({uniforms:{echo7:{value:new T.Vector4(0,0,0,0
  gl_FragColor=vec4(vec3(.21,.31,.37)+lamp*.55,.09+streak*.16+.12*exp(-6.*abs(h-.91))+.34*lamp);
  gl_FragColor.a+=.17*fog35*(.8+.2*mist)-.046*trace35+.22*bead35;
  gl_FragColor.rgb+=vec3(.21,.24,.25)*bead35;
+ // A descending head leaves a thin trail which fades before a new drop forms.
+ vec2 lane37=vec2(pos.z*8.3+sign(pos.x)*4.51,pos.y);
+ float id37=fract(sin(floor(lane37.x)*53.91)*743.163);
+ float time37=rain6*(.13+.19*id37)+id37*31.;
+ float age37=fract(time37);
+ float head37=3.14-age37*2.5+.056*sin(time37*32.+id37*7.);
+ float dy37=pos.y-head37;
+ float dx37=fract(lane37.x)-.19-.61*id37-.035*sin(pos.y*17.+id37*47.);
+ float tail37=(1.-smoothstep(.009,.051,abs(dx37)))*smoothstep(-.012,.02,dy37)*(1.-smoothstep(.05,.62,dy37));
+ float bead37=1.-smoothstep(.45,1.,length(vec2(dx37*12.,dy37*44.)));
+ float fade37=smoothstep(.055,.14,age37)*(1.-smoothstep(.82,.96,age37));
+ gl_FragColor.a+=fade37*(.42*bead37+.17*tail37);
+ gl_FragColor.rgb+=fade37*(.22*bead37+.06*tail37);
  if(echo7.w>0.&&pos.x<0.){
   // Intersect the eye ray with a virtual figure behind this pane.
   vec2 q=pos.zy+v.zy*echo7.z/max(.06,-v.x)-echo7.xy;
@@ -890,6 +912,8 @@ function windows(x,z){
  const glass=new T.Mesh(paneGeo,paneMat)
  glass.position.set(x+shift,1.94,z);glass.rotation.y=Math.PI/2;scene.add(glass)
  const inward=x<0?1:-1
+ formed(x+inward*.32,2.989,z,.028,.028,2.98,0x64675b,barGeo)
+ for(const e of [-1,1])box(x+inward*.217,3.,z+e*1.35,.235,.046,.039,0x45483f)
  for(let dz of [-1.3,1.3])box(x+inward*.11,1.94,z+dz,.038,2.04,.026,0x87918d)
  // Overlapping sliding sashes, rubber glazing beads and crescent catch.
  for(const side of [-1,1]){
@@ -1374,7 +1398,7 @@ for(let z of [-25,4]){
  }
 }
 // Both mirrors in one room share a cropped off-axis view.
-const reflection=new T.WebGLRenderTarget(384,160)
+const reflection=new T.WebGLRenderTarget(cpu6||coarse6?288:384,cpu6||coarse6?120:160)
 const mirrorCam=new T.PerspectiveCamera()
 mirrorCam.rotation.y=Math.PI/2
 const mirrorSurfaces=[],mirrorBoxes36=[]
@@ -1427,7 +1451,19 @@ function addMirror(x,z){
  scene.add(glass);mirrorSurfaces.push(glass);mirrorBoxes36.push(new T.Box3().setFromObject(glass))
 }
 const mirrorClip36=new T.Frustum(),mirrorVP36=new T.Matrix4()
-let lastMirror22=-1,lastPlane36=0
+const lastMirrorEye37=new T.Vector3(99,99,99),lastAim37=new T.Vector3()
+let mirroredPower37=-1,lastMirror22=-1,lastPlane36=0,mirrorFloor37=-1
+// Only reject a whole bound behind the divider or outside the doorway's sight lines.
+function washHidden37(box,eye,side){
+ const lo=box.min,hi=box.max
+ if(lo.z>7.1&&(lo.x>side+8.08||hi.x<side-.08))return true
+ if(hi.z>=6.96||eye.z<=7.1)return false
+ const a=(eye.z-7)/(eye.z-lo.z),b=(eye.z-7)/(eye.z-hi.z)
+ const left=lo.x-eye.x,right=hi.x-eye.x,door=side===0?2:14
+ return eye.x+Math.max(right*a,right*b)<door-1.06||eye.x+Math.min(left*a,left*b)>door+1.06
+}
+const mirrorHidden37=[],mirrorBounds37=new T.Frustum(),mirrorBox37=new T.Box3()
+function hideMirror37(m){mirrorHidden37.push(m);m.visible=false}
 function reflectRoom(){
  const eye=cam.position,plane=eye.x<8?7.81:15.81,d=plane-eye.x
  if(eye.z<6.6||eye.z>13||d<.08||d>7.85||forward.value.x<-.4)return
@@ -1436,14 +1472,33 @@ function reflectRoom(){
  mirrorClip36.setFromProjectionMatrix(mirrorVP36.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  const first=plane<8?0:2
  if(!mirrorClip36.intersectsBox(mirrorBoxes36[first])&&!mirrorClip36.intersectsBox(mirrorBoxes36[first+1]))return
- lastMirror22=elapsed;lastPlane36=plane
+ const side=first?8:0,power37=levels[first?12:11]+beam.value
+ // Never cache a moving pursuer, an opening stall, a flicker or debris in flight.
+ if(plane===lastPlane36&&mirrorFloor37===level&&elapsed-lastMirror22<.46&&
+    eye.distanceToSquared(lastMirrorEye37)<.00003&&forward.value.dot(lastAim37)>.99997&&
+    Math.abs(power37-mirroredPower37)<.008&&!breach&&!threat18().root.visible&&!tap17&&
+    !stalls23.some(o=>Math.abs(o.open-o.goal)>.001))return
+ lastMirrorEye37.copy(eye);lastAim37.copy(forward.value);mirroredPower37=power37
+ lastMirror22=elapsed;lastPlane36=plane;mirrorFloor37=level
  mirrorCam.position.set(plane+d,eye.y,eye.z)
  mirrorCam.projectionMatrix.makePerspective(eye.z-11.76,eye.z-9.19,2.2-eye.y,1.28-eye.y,d+.012,d+7.89)
  mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert()
- for(const m of mirrorSurfaces)m.visible=false
+ mirrorCam.updateMatrixWorld()
+ mirrorBounds37.setFromProjectionMatrix(mirrorVP36.multiplyMatrices(mirrorCam.projectionMatrix,mirrorCam.matrixWorldInverse))
+ for(const m of mirrorSurfaces)hideMirror37(m)
+ if(dust37.visible)hideMirror37(dust37)
+ for(const m of static25){
+  if(!m.visible||!m.parent.visible)continue
+  if(!m.boundingBox)m.computeBoundingBox()
+  if(!mirrorBounds37.intersectsBox(m.boundingBox)||washHidden37(m.boundingBox,mirrorCam.position,side))hideMirror37(m)
+ }
+ for(const h of helpers)if(h.root.visible){
+  mirrorBox37.min.set(h.x-.86,.01,h.z-.86);mirrorBox37.max.set(h.x+.86,2.35,h.z+.86)
+  if(!mirrorBounds37.intersectsBox(mirrorBox37)||washHidden37(mirrorBox37,mirrorCam.position,side))hideMirror37(h.root)
+ }
  const prior=gl.getRenderTarget()
  try{gl.setRenderTarget(reflection);gl.render(scene,mirrorCam)}
- finally{gl.setRenderTarget(prior);for(const m of mirrorSurfaces)m.visible=true}
+ finally{gl.setRenderTarget(prior);for(const m of mirrorHidden37)m.visible=true;mirrorHidden37.length=0}
 }
 
 // Restrooms with three walk-in stalls each
@@ -1894,23 +1949,190 @@ function cast10(dt){
  }
  gl.setRenderTarget(rt);scene.overrideMaterial=old
 }
-const rain6={value:0}
-const dropGroup6=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({color:0xa0bdc7,transparent:true,opacity:.62,depthWrite:false}),3)
+const fixtureMat37=new T.ShaderMaterial({uniforms:{beam,forward,zonePower:{value:levels},clock37:rain6},
+ vertexShader:`varying vec3 loc,paint;void main(){
+  vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);
+  loc=w.xyz;paint=instanceColor;gl_Position=projectionMatrix*viewMatrix*w;
+ }`,fragmentShader:powerGLSL+`uniform float beam,clock37;uniform vec3 forward;varying vec3 loc,paint;
+ void main(){
+  vec3 v=loc-cameraPosition;
+  float spot=beam*smoothstep(.88,.995,dot(normalize(v),forward))/(1.+.16*dot(v,v));
+  float tube=step(.84,paint.r);
+  float glow=powerAt(loc)*(1.+tube*(1.25+.19*sin(11.*clock37+loc.z)));
+  gl_FragColor=vec4(paint*(.036+glow+.49*spot),1.);
+  #include <colorspace_fragment>
+ }`})
+for(const fixture of fixtures37){
+ const {parts,group,anchor}=fixture
+ for(const round of [false,true]){
+  const components=parts.filter(b=>(detailTypes.get(b)===barGeo)===round)
+  const mesh=new T.InstancedMesh(round?barGeo:cube,fixtureMat37,components.length)
+  components.forEach(([a,h,b,w,l,d,color],i)=>{
+   mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,l,d).setPosition(a-anchor.x,h-anchor.y-(h>3.39||h===3.296?0:.168),b-anchor.z))
+   mesh.setColorAt(i,new T.Color(color))
+  })
+  mesh.layers.enable(3);group.add(mesh)
+ }
+ delete fixture.parts
+}
+// The draft reaches the trailing hem before the paper on the corridor floor.
+// All motion is sampled in world time and survives floor switches and pauses.
+const draftGL37=`
+uniform float clock37,amount37;
+float draft37(float t,float z){
+ float a=t-.115*z;
+ return .19*sin(1.84*a)+.12*sin(3.21*a+.7)+.82*pow(.5+.5*sin(.94*a-3.64),3.);
+}`
+const shared37={clock37:rain6,amount37:{value:1},zonePower:{value:levels},beam,forward}
+const banks37=[]
+function fabric37(isPaper,wing){
+ const geometry=isPaper?new T.PlaneGeometry(1,1,5,4):new T.PlaneGeometry(1,1,24,7)
+ const material=new T.ShaderMaterial({
+  side:T.DoubleSide,uniforms:shared37,defines:isPaper?{SHEET37:1}:{},
+  vertexShader:draftGL37+`
+   varying vec3 world37;
+   varying vec2 st37;
+   varying float fold37;
+   void main(){
+    vec3 base=instanceMatrix[3].xyz;
+    float tick=clock37;
+    float id=instanceMatrix[0].x;
+    float gust=draft37(tick,base.z)*amount37;
+    st37=uv;
+    #ifdef SHEET37
+     float lift=smoothstep(.19,.91,gust);
+     float yaw=id*2.7+gust*.71;
+     vec2 q=position.xy*vec2(.216,.297);
+     float curl=.5+.5*sin(uv.y*4.2+tick*5.+id);
+     float ridge=abs(uv.x-.54);
+     float arc=lift*(.185+.13*curl)+.009*ridge;
+     vec2 drift=vec2(.16*gust,.56*gust+.046*sin(tick*3.+id)*lift);
+     world37=base+vec3(mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw))*q+drift,0.).xzy;
+     world37.y+=arc+.18*lift*uv.y*uv.y+.008*uv.y*uv.y;
+     fold37=.77+.2*curl+.12*step(.54,uv.x);
+    #else
+     float hem=1.-uv.y;
+     float dir=base.x<0.?1.:-1.;
+     float wave=draft37(tick-hem*.43,base.z)*amount37;
+     float f=uv.x*24.1+id+hem*(wave*1.38+.18*sin(tick*2.+id)*amount37);
+     float pleat=sin(f)+.23*sin(f*2.+.6);
+     float width=.49+.105*sin(id*3.);
+     float billow=hem*hem*(.07+.32*wave+.033*sin(tick*3.+uv.x*4.+id)*amount37);
+     world37=base+vec3(dir*(pleat*.046+billow),-hem*(2.018+.052*sin(id))+.14*billow*billow+.012*hem*pleat,
+       position.x*width*(1.+.21*hem)+.115*wave*hem);
+     fold37=.59+.26*pleat+.11*cos(f*2.2);
+    #endif
+    gl_Position=projectionMatrix*viewMatrix*vec4(world37,1.);
+   }`,
+  fragmentShader:powerGLSL+`
+   varying vec3 world37;varying vec2 st37;varying float fold37;
+   uniform vec3 forward;uniform float beam;
+   void main(){
+    vec3 ray=world37-cameraPosition;
+    float cone=smoothstep(.87,.99,dot(normalize(ray),forward))*beam;
+    float light=.096+.98*powerAt(world37)+.81*cone/(1.+.22*dot(ray,ray));
+    #ifdef SHEET37
+     float line=step(.8,fract(st37.y*17.))*step(.1,st37.x)*step(st37.x,.87)*step(.14,st37.y)*step(st37.y,.76);
+     float title=step(.81,st37.y)*step(st37.y,.88)*step(.14,st37.x)*step(st37.x,.63);
+     vec3 ink=vec3(.55,.49,.36)*(1.-.45*line-.63*title);
+    #else
+     vec2 edge=min(st37,1.-st37);
+     float seam=step(edge.x,.028)+step(edge.y,.023);
+     float thread=sin(st37.x*403.)*sin(st37.y*636.);
+     float dirt=1.-smoothstep(.015,.19+.026*sin(st37.x*32.),st37.y);
+     vec3 ink=mix(vec3(.173,.253,.229),vec3(.097,.099,.066),dirt)*(.96-.18*seam+.049*thread);
+    #endif
+    gl_FragColor=vec4(ink*light*fold37,1.);
+    #include <colorspace_fragment>
+   }`
+ })
+ const bank=new T.InstancedMesh(geometry,material,isPaper?6:18)
+ let n=0
+ for(let j=0;j<9;j++){
+  const at=1.5-3*j
+  if(isPaper){
+   if(j%3===2)continue
+   const u=wing+(j%2?.72:-.79)
+   bank.setMatrixAt(n++,new T.Matrix4().makeScale(1+j*.87,1,1).setPosition(u,.009,at-.34))
+  }else for(const edge of [-1,1]){
+   const seed=1.7+j*.52+edge*.31
+   bank.setMatrixAt(n++,new T.Matrix4().makeScale(seed,1,1).setPosition(wing?25.49:-1.49,2.98,at+edge*1.083))
+  }
+ }
+ bank.name=isPaper?'Loose worksheets':'Gathered curtains'
+ bank.frustumCulled=false;scene.add(bank);banks37.push({bank,wing,isPaper})
+}
+for(const wing of [0,16]){fabric37(false,wing);fabric37(true,wing)}
+// A repeating world-space volume avoids particles following camera rotation.
+const grains37=new T.BufferGeometry(),seeds37=[]
+for(let i=0;i<(cpu6||coarse6?640:960);i++){
+ for(let a=0;a<3;a++){const n=Math.sin(i*41.71+a*13.27)*47291;seeds37.push(n-Math.floor(n))}
+}
+grains37.setAttribute('position',new T.Float32BufferAttribute(seeds37,3))
+const dust37=new T.Points(grains37,new T.ShaderMaterial({
+ uniforms:shared37,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:`uniform float clock37,beam,amount37;uniform vec3 forward;varying float opacity37;
+ void main(){
+  float t=clock37*amount37;
+  vec3 offset=vec3(.083*sin(t*.82+position.z*29.),-.041*t+.05*cos(t+position.x*39.),.059*t+.077*sin(t*.63+position.y*47.));
+  vec3 delta=mod(position*4.4+offset-cameraPosition+2.2,4.4)-2.2;
+  float d=length(delta),cone=smoothstep(.894,.989,dot(delta/max(d,.001),forward));
+  opacity37=beam*cone*smoothstep(.16,.58,d)*(1.-smoothstep(1.42,2.2,d))*(.17+.42*position.z);
+  gl_Position=projectionMatrix*viewMatrix*vec4(delta+cameraPosition,1.);
+  gl_PointSize=clamp((2.45+position.x*2.68)/max(.45,d),1.,4.);
+ }`,
+ fragmentShader:`varying float opacity37;void main(){
+  float a=1.-smoothstep(.025,.48,length(gl_PointCoord-.5));
+  gl_FragColor=vec4(.84,.82,.68,a*opacity37);
+ }`
+}))
+dust37.frustumCulled=false;dust37.renderOrder=3;scene.add(dust37)
+function weather37(){
+ shared37.amount37.value=calm?.15:1
+ dust37.visible=beam.value>.035&&!refuge
+ for(const {bank,wing,isPaper} of banks37){
+  const inWing=wing?x>13.8:x<10.08
+  bank.visible=inWing&&z> -27.8&&z<6.4&&(!isPaper||Math.abs(x-wing)<4.4)
+ }
+ for(const {group,anchor,sprite} of fixtures37){
+  if(Math.abs(x-anchor.x)>10||Math.abs(z-anchor.z)>12)continue
+  const a=elapsed-.115*anchor.z
+  const gust=(.5+.5*Math.sin(.94*a-3.64))**3
+  const roll=(.047+.08*gust)*Math.sin(3.56*a+.48*Math.sin(a*.65))*shared37.amount37.value
+  group.rotation.z=roll
+  sprite.position.x=anchor.x+.26*Math.sin(roll)
+ }
+}
+const dropGroup6=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({color:0xa0bdc7,transparent:true,opacity:.62,depthWrite:false}),15)
 dropGroup6.frustumCulled=false;dropGroup6.visible=false
 scene.add(dropGroup6)
 const dropMatrix6=new T.Matrix4()
 function leaks6(){
- rain6.value=elapsed
- let visible33=false
+ rain6.value=elapsed;weather37()
+ let count=0
  for(let i=0;i<3;i++){
-  const t=(elapsed+i*.71+level*.39)%2.71-2.71+.83
-  const u=i*8+.53,v=-2.4-1.2*((level+i*2)%4),h=3.38-4.906*t*t
-  const visible=t>=0&&h>.01&&Math.hypot(x-u,z-v)<10&&(beam.value>.06||levels[circuit(u,v)]>.05)
-  visible33||=visible
-  dropMatrix6.makeScale(.009,.012+.038*Math.max(0,t),.009).setPosition(u,visible?h:-20,v)
-  dropGroup6.setMatrixAt(i,dropMatrix6)
+  const u=(i===1?12:i*8)+.53,v=-2.4-1.2*((level+i*2)%4)
+  if((x-u)**2+(z-v)**2>100||(beam.value<=.06&&levels[circuit(u,v)]<=.05))continue
+  const age=(elapsed+i*.71+level*.39)%2.71
+  const t=age-2.71+Math.sqrt(3.38/4.906)
+  if(t>=-.31){
+   const size=.013*T.MathUtils.smoothstep(t,-.31,-.02)
+   const h=3.38-4.906*Math.max(t,0)**2
+   dropMatrix6.makeScale(size,size*(1.26+2.2*Math.max(0,t)),size).setPosition(u,Math.max(size,h),v)
+   dropGroup6.setMatrixAt(count++,dropMatrix6)
+  }else if(age<.19&&!calm){
+   // Secondary droplets share the same impact time as the two expanding rings.
+   for(let k=0;k<5;k++){
+    const h=age*(.63+k*.066-4.906*age)
+    if(h<=0)continue
+    const theta=k*2.4+i+level,r=age*(.43+.09*k)
+    dropMatrix6.makeScale(.005,.008,.005).setPosition(u+r*Math.cos(theta),h,v+r*Math.sin(theta))
+    dropGroup6.setMatrixAt(count++,dropMatrix6)
+   }
+  }
  }
- dropGroup6.visible=visible33;dropGroup6.instanceMatrix.needsUpdate=visible33
+ dropGroup6.count=count;dropGroup6.visible=count>0
+ if(count)dropGroup6.instanceMatrix.needsUpdate=true
 }
 const shadowCode=`
 uniform sampler2D mossMap,topDepth,torchDepth;
@@ -2114,8 +2336,8 @@ mat.onBeforeCompile=s=>{
    float rust6=1.-smoothstep(.008,.045,abs(stain6-.73));
    outgoingLight*=mix(vec3(1.),vec3(.51,.405,.29),damp6)*(1.-.19*rust6);
   }else if(abs(p.y)<.006||abs(p.y-3.4)<.009){
-   float lane6=floor((p.x+4.)/8.);
-   vec2 delta6=p.xz-vec2(8.*lane6+.53,-2.4-1.2*mod(floor6+lane6*2.,4.));
+   float lane6=p.x<7.?0.:p.x<14.2?1.:2.;
+   vec2 delta6=p.xz-vec2((lane6==1.?12.:8.*lane6)+.53,-2.4-1.2*mod(floor6+lane6*2.,4.));
    vec2 mottled6=texture2D(mossMap,p.xz*.44+floor6*.137).rg;
    float grit6=texture2D(stone,p.xz*1.48).r;
    vec2 warp6=delta6+vec2(.12*sin(delta6.y*7.3),.14*sin(delta6.x*9.1));
@@ -2128,15 +2350,17 @@ mat.onBeforeCompile=s=>{
    }else{
     float age6=mod(rain6+lane6*.71+floor6*.39,2.71);
     float dist6=length(delta6);
-    float front6=dist6-age6*.52;
-    wave6=sin(front6*97.)*exp(-abs(front6)*19.)*(1.-smoothstep(.03,.85,age6))*pool6;
+    float front6=dist6-.63*age6;
+    float ring37=exp(-abs(front6)*37.)+.48*exp(-abs(front6+.079)*45.);
+    wave6=cos(front6*82.)*ring37*(1.-smoothstep(.06,.95,age6))*pool6;
     damp6=max(pool6,smoothstep(.56,.76,mottled6.g+.23*grit6)*.52);
     outgoingLight*=1.-.39*damp6;
     vec2 reflection6=p.xz-eye.xz*3.19/max(.12,eye.y)+vec2(.045,.19)*(grit6-.5+wave6);
     vec2 strip6=abs(vec2(reflection6.x-8.*lane6,mod(reflection6.y+2.,4.5)-2.25));
     float tube6=exp(-dot(strip6*strip6,vec2(37.,1.9)));
     float fresnel6=pow(1.-clamp(eye.y,0.,1.),3.);
-    shine6=vec3(.48,.62,.71)*damp6*(.15+fresnel6)*(.048+power*tube6*.63+.026*wave6);
+    shine6=vec3(.28,.39,.47)*max(0.,wave6)*(.16+.26*beam);
+    shine6+=vec3(.48,.62,.71)*damp6*(.15+fresnel6)*(.048+power*tube6*.63+.026*wave6);
    }
   }
  }
@@ -2438,7 +2662,10 @@ function updateClassroomVisibility(){
 }
 const static25=[],groups=new Map(),variants3D=[]
 for(const b of blocks){
- const key=detail6(b)+(desks14.has(b)?"desk":"")+b[7]+":"+profileOf(b).id+":"+(desks14.has(b)?Number(b[0]>16):Math.floor((b[0]+2)/8))+','+Math.floor((3-(desks14.get(b)??b[2]))/9)
+ // Split at the actual restroom divider. Keep fittings from the other room
+ // and the south corridor out of the same instanced draw.
+ const washBatch37=b[2]>7.09&&b[2]<13&&b[0]>0&&b[0]<16
+ const key=detail6(b)+(desks14.has(b)?"desk":"")+b[7]+":"+profileOf(b).id+":"+(washBatch37?'wash'+Math.floor(b[0]/8):(desks14.has(b)?Number(b[0]>16):Math.floor((b[0]+2)/8))+','+Math.floor((3-(desks14.get(b)??b[2]))/9))
  if(!groups.has(key))groups.set(key,[])
  groups.get(key).push(b)
 }
@@ -7449,13 +7676,19 @@ const personBox35=new T.Box3()
 function world25(){
  cam.updateMatrixWorld()
  clip25.setFromProjectionMatrix(vp25.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ const wash37=cam.position.z>7.1&&cam.position.x>0&&cam.position.x<16
+ const side37=cam.position.x<8?0:8
  // Only skip the color pass for stationary students entirely behind a solid wall.
  // Restore visibility before input, mirrors, and the next simulation update.
  for(const h of helpers){
-  if(!h.root.visible||h.person.stall18||tap17?.person===h.person)continue
+  if(!h.root.visible||tap17?.person===h.person)continue
+  if(h.person.stall18){
+   if(wash37&&(h.x<side37||h.x>side37+8)){h.root.visible=false;hidden25.push(h.root)}
+   continue
+  }
   personBox35.min.set(h.x-.86,.02,h.z-.86)
   personBox35.max.set(h.x+.86,2.35,h.z+.86)
-  if(outsideFlight36(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
+  if((wash37&&washHidden37(personBox35,cam.position,side37))||outsideFlight36(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
    h.root.visible=false;hidden25.push(h.root)
   }
  }
@@ -7463,7 +7696,7 @@ function world25(){
   if(!m.visible||!m.parent.visible)continue
   if(!m.boundingBox)m.computeBoundingBox()
   const box=m.boundingBox
-  if(!clip25.intersectsBox(box)||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
+  if(!clip25.intersectsBox(box)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
    m.visible=false;hidden25.push(m)
   }
  }
