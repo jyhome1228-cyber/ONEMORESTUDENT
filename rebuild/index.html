@@ -2060,7 +2060,7 @@ const profileOf=b=>{
 
 const moss=loadTexture33(window.moss10)
 moss.wrapS=moss.wrapT=T.RepeatWrapping
-const res10=cpu6?320:coarse6?448:768
+const res10=cpu6?256:coarse6?448:768
 const depth10=new T.MeshDepthMaterial({side:T.DoubleSide,colorWrite:false})
 const shadowClip41=new T.Frustum(),shadowHide41=[],bounds41=new T.Box3()
 function behind41(box,eye,clip){
@@ -2138,13 +2138,12 @@ function shadowRig38(f){
  }
  silhouette38.instanceMatrix.needsUpdate=true;silhouette38.visible=true
 }
-function cast10(dt){
+function prepareShadow46(){
  const eye=cam.position
  const side=eye.x<8?0:8,f=threat18()
  const wash=eye.z>=5.2&&eye.z<=13&&eye.x>=0&&eye.x<16
- const action=f.root.visible&&['rush','drop','ceiling30','change'].includes(f.root.userData.phase)
- if(!wash&&!action)return shadows38(dt)
- try{
+ const state46=f.root.userData.phase,action=f.root.visible&&(state46==='rush'||state46==='drop'||state46==='ceiling30'||state46==='change')
+ if(!wash&&!action)return
   if(wash)for(const h of helpers)if(h.root.visible&&h.z>7.1&&((eye.z>7.1&&(h.x<side||h.x>side+8))||
     (eye.z<9.9&&h.person.stall18&&stalls23.some(o=>Math.abs(h.x-o.x)<.25&&o.open===0)))){
    hidden38.push(h.root);h.root.visible=false
@@ -2158,8 +2157,9 @@ function cast10(dt){
     shadowRig38(h);hidden38.push(h.root);h.root.visible=false
    }
   }
-  shadows38(dt)
- }finally{
+}
+function cast10(dt){
+ try{shadows38(dt)}finally{
   silhouette38.visible=false
   for(const m of hidden38)m.visible=true
   hidden38.length=0
@@ -2185,18 +2185,20 @@ function shadows38(dt){
  const entry42=eye.x>0&&eye.x<16&&eye.z>5.2&&eye.z<10.2
  const slow42=cpu6||coarse6||scale10<.9
  const chasing44=threat18().root.visible&&threat18().root.userData.phase==='rush'
- const interval42=breach&&breach.t> -1.32&&breach.t<1.45&&beamDir22.dot(forward.value)>.994&&eye.distanceToSquared(beamOrigin22)<.14?(slow42?.145:.075):
+ const interval42=breach&&breach.t> -1.45&&breach.t<1.45&&beamDir22.dot(forward.value)>.994&&eye.distanceToSquared(beamOrigin22)<.14?(slow42?.145:.075):
   slow42&&chasing44&&beamDir22.dot(forward.value)>.998&&eye.distanceToSquared(beamOrigin22)<.13?.104:
   entry42&&slow42&&beamDir22.dot(forward.value)>.994&&eye.distanceToSquared(beamOrigin22)<.14?.098:
   cpu6||coarse6?.051:.029
  const busy40=slow42&&(entry42||breach||chasing44)
  const roof40=coverage.value>.001&&currentLamp&&(currentLamp!==lit22||lampTime22>(busy40?.098:.066)||level22!==level)
+ const beam46=beam.value>.001&&(!busy40||!roof40||level22!==level||shadowTime22>.12||beamDir22.dot(forward.value)<.99)&&(level22!==level||shadowTime22>interval42&&(eye.distanceToSquared(beamOrigin22)>.0036||beamDir22.dot(forward.value)<.9996||shadowTime22>.095))
+ if(roof40||beam46)prepareShadow46()
  if(roof40){
   lit22=currentLamp;lampTime22=0
   roof.camera.position.copy(currentLamp);roof.camera.position.y=3.075
   roof.camera.up.set(0,0,-1);roof.camera.lookAt(currentLamp.x,0,currentLamp.z);roof.draw()
  }
- if(beam.value>.001&&(!busy40||!roof40||level22!==level||shadowTime22>.12||beamDir22.dot(forward.value)<.99)&&(level22!==level||shadowTime22>interval42&&(eye.distanceToSquared(beamOrigin22)>.0036||beamDir22.dot(forward.value)<.9996||shadowTime22>.095))){
+ if(beam46){
   shadowTime22=0;level22=level;beamOrigin22.copy(eye);beamDir22.copy(forward.value)
   handheld.camera.position.set(.255,-.215,.025).applyQuaternion(cam.quaternion).add(eye)
   handheld.camera.lookAt(aim10.copy(eye).addScaledVector(forward.value,4));handheld.draw()
@@ -3381,6 +3383,11 @@ function blocked(a,b){
 let ac,buf
 // One decoded loop per tab. The title gesture unlocks audio on mobile.
 let score45=null,loading45=false,level45=-1
+// Start the download while the title is visible. Decode only after a gesture.
+function trackBytes46(){
+ return fetch('./midnight45.txt?v=2').then(r=>r.ok?r.text():null).catch(()=>null)
+}
+let track46=trackBytes46()
 function mix45(volume){
  if(!score45||level45===volume)return
  level45=volume
@@ -3390,16 +3397,27 @@ async function start45(){
  if(!ac||score45||loading45)return
  loading45=true
  try{
-  const r=await fetch('./midnight45.txt?v=2')
-  if(!r.ok)throw Error('music '+r.status)
-  const raw=atob(await r.text()),bytes=new Uint8Array(raw.length)
+  const encoded=await track46||await trackBytes46()
+  track46=null
+  if(!encoded)throw Error('music unavailable')
+  const raw=atob(encoded),bytes=new Uint8Array(raw.length)
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
   const buffer=await ac.decodeAudioData(bytes.buffer)
+  // MP3 decoding leaves a small endpoint offset. Taper the difference
+  // over 3 ms per side without muting the sustained note at the join.
+  for(let channel=0;channel<buffer.numberOfChannels;channel++){
+   const pcm=buffer.getChannelData(channel),end=pcm.length-1,span=Math.min(end>>1,Math.ceil(buffer.sampleRate*.003))
+   const diff=(pcm[end]-pcm[0])*.5
+   for(let i=0;i<span;i++){
+    const fix=diff*(.5+.5*Math.cos(Math.PI*i/span))
+    pcm[i]+=fix;pcm[end-i]-=fix
+   }
+  }
   const src=ac.createBufferSource()
   src.buffer=buffer;src.loop=true
   score45=ac.createGain();score45.gain.value=0
   src.connect(score45).connect(ac.destination);src.start()
-  mix45(won?0:started?.115:.29)
+  mix45(won?0:!started?.29:breach||refuge||threat18().root.visible?.042:.115)
  }catch(e){console.warn('School score unavailable',e)}
  finally{loading45=false}
 }
@@ -4124,6 +4142,10 @@ async function prepare23(){
     for(const rig of rigs41)rig.rig.traverse(m=>{
      if(m.isMesh&&!unique40.has(m.geometry)){unique40.add(m.geometry);models40.push(new T.Mesh(m.geometry,m.material))}
     })
+    for(const m of models40.slice())if(m.geometry.userData.ring46){
+     const low=garment46(m.geometry)
+     if(low)models40.push(new T.Mesh(low,m.material))
+    }
     for(const m of models40.slice())if(m.geometry.hand45)models40.push(new T.Mesh(m.geometry.hand45,m.material))
     for(const m of models40.slice())if(m.geometry.userData.low41)models40.push(new T.Mesh(m.geometry.userData.low41,m.material))
     for(let i=0;i<models40.length;i+=12){
@@ -4798,6 +4820,30 @@ const forms39=[]
 // Flyaways are optional, so each clump has a different index span.
 // Read each strip's actual width and retain every main lock from root to tip.
 const reduced45=new WeakMap()
+// Reuse all source attributes and morph buffers. Only the angular sampling
+// changes outside arm's reach. Keep every vertical crease and cuff boundary.
+const ringIndices46=new Map()
+function garment46(g){
+ const n=g.userData.ring46
+ if(!n||n%2||n<24||g.attributes.position.count<n*4)return null
+ if(reduced45.has(g))return reduced45.get(g)
+ const count=g.attributes.position.count,key=n+'-'+count
+ if(!ringIndices46.has(key)){
+  const idx=[]
+  for(let row=n;row<count;row+=n)for(let j=0;j<n;j+=2){
+   const k=row+j,r=row+(j+2)%n
+   idx.push(k-n,r-n,k,r-n,r,k)
+  }
+  ringIndices46.set(key,new T.Uint16BufferAttribute(idx,1))
+ }
+ const lod=new T.BufferGeometry()
+ lod.setIndex(ringIndices46.get(key))
+ for(const key of Object.keys(g.attributes))lod.setAttribute(key,g.attributes[key])
+ lod.morphAttributes=g.morphAttributes;lod.morphTargetsRelative=g.morphTargetsRelative
+ if(!g.boundingSphere)g.computeBoundingSphere()
+ lod.boundingSphere=g.boundingSphere;reduced45.set(g,lod)
+ return lod
+}
 function hairLod45(g){
  if(reduced45.has(g))return reduced45.get(g)
  const src=g.index.array,idx=Array.from(src.subarray(0,3840))
@@ -5066,6 +5112,7 @@ function buildStudent(profile,index){
   })
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals()
+  geo.userData.ring46=n
   return part(parent,geo,mat)
  }
  function patch(parent,mat,points){
@@ -6228,6 +6275,7 @@ function buildStudent(profile,index){
      lod.setIndex(idx);lod.computeBoundingSphere();g.userData.low41=lod
     }
     if(m===ordinaryHair32||m===face)n.full41=g
+    if(g?.userData.ring46){n.original46=g;n.lod46=garment46(g)}
     slots.push([nodes41.indexOf(m),n,m===ordinaryHair32||m===jacket||m===face||limbs.some(l=>l.sleeve32.includes(m))])
     for(const c of m.children){const child=create(c);if(child)n.add(child)}
     return n
@@ -6244,12 +6292,17 @@ function buildStudent(profile,index){
  }
  profile.sync41=()=>{
   if(!active41)return
-  for(const [k,n,fixed] of active41.slots){
+  const links46=active41.slots
+  for(let i=0;i<links46.length;i++){
+   const row=links46[i],k=row[0],n=row[1],fixed=row[2]
    const m=nodes41[k]
    n.position.copy(m.position);n.quaternion.copy(m.quaternion);n.scale.copy(m.scale)
    n.visible=m.visible
    if(n.full41)n.geometry=((distant40||state==='ceiling30')&&n.full41.userData.low41)||n.full41
-   if(n.isMesh&&!fixed)n.geometry=distant40&&m.geometry.hand45||m.geometry
+   if(n.lod46){
+    const full=fixed?n.original46:m.geometry
+    n.geometry=distant40?(reduced45.get(full)||full):full
+   }else if(n.isMesh&&!fixed)n.geometry=distant40&&m.geometry.hand45||m.geometry
    if(n.morphTargetInfluences&&m.morphTargetInfluences)for(let i=0;i<n.morphTargetInfluences.length;i++)n.morphTargetInfluences[i]=m.morphTargetInfluences[i]
   }
  }
@@ -7023,6 +7076,11 @@ function buildStudent(profile,index){
    const landing=.76*size
    const center=pre?dropStart+.47*(1-reach):dropStart+(landing-dropStart)*Math.pow(Math.min(1,age/.89),1.82)
    pos.y=pre?center+size*.87:age<.89?Math.max(0,center-cos(invert)*size*.87):0
+   if(!pre&&!q.landed46&&pos.y<=.001){
+    q.landed46=true
+    const pan=clip16(((pos.x-x)*cos(yaw)-(pos.z-z)*sin(yaw))*.29,-.8,.8)
+    shake=.036;hit(128,.23,.39,0,pan,true);hit(390,.2,.26,0,pan)
+   }
    shade.visible=!pre&&pos.y<.07
    // The hanging shoulders brace; the legs tuck before turning over and absorbing landing.
    hips.position.set(.018*sin(clock*10),.93-.21*gather*(1-rise)-.17*absorb,0)
@@ -8484,9 +8542,9 @@ function washTick(dt,previousZ){
   }
   if(breach&&old<0&&b.t>=0){
    f.damage=(f.damage||0)|(1<<b.site.side)
-   const pan=Math.max(-.8,Math.min(.8,(b.site.u-x)*.3))
+   const pan=Math.max(-.8,Math.min(.8,((b.site.u-x)*Math.cos(yaw)-(b.site.origin-z)*Math.sin(yaw))*.3))
    hit(103,.35,.66,0,pan,true);hit(375,.32,.43,0,pan);hit(1980,.23,.47,.028,pan);hit(2890,.13,.26,.075,pan)
-   for(let k=0;k<(cpu6||coarse6?3:6);k++)hit(540+k*312,.075,.19,.74+.065*k,pan)
+   b.chips46=0
    $('veil').classList.add('impact');shake=.064
    f.drop(b.site.u,b.site.origin)
    notify('도망치세요!')
@@ -8496,7 +8554,13 @@ function washTick(dt,previousZ){
    // Guide the player's eye up after the crack, without taking away look control.
    tilt=(hall?.32:.45)*T.MathUtils.smoothstep(b.t,-hold,-1.03)*(1-T.MathUtils.smoothstep(b.t,-.13,.58))
   }
-  if(breach&&old<.85&&b.t>=.85){shake=.036;hit(128,.23,.39,0,0,true);hit(390,.2,.26)}
+  if(breach&&b.chips46>=0){
+   const k=b.chips46
+   if(k<(cpu6||coarse6?3:6)&&b.t>=.74+.065*k){
+    b.chips46++
+    hit(540+k*312,.075,.19,0,Math.max(-.8,Math.min(.8,((b.site.u-x)*Math.cos(yaw)-(b.site.origin-z)*Math.sin(yaw))*.3)))
+   }
+  }
   if(breach&&b.t>1.48)breach=null
  }
  for(const site of breakSites){
@@ -9119,10 +9183,12 @@ function world25(){
  doorCull41(cam.position,clip25,hidden25)
  const mask=cam.layers.mask,clear=gl.autoClear,bg=scene.background
  try{
-  cam.layers.set(9);scene.overrideMaterial=shell25
-  gl.render(scene,cam)
-  cam.layers.mask=mask;scene.overrideMaterial=null
-  gl.autoClear=false;scene.background=null
+  if(!cpu6||breach||threat18().root.userData.phase!=='rush'){
+   cam.layers.set(9);scene.overrideMaterial=shell25
+   gl.render(scene,cam)
+   cam.layers.mask=mask;scene.overrideMaterial=null
+   gl.autoClear=false;scene.background=null
+  }
   gl.render(scene,cam)
  }finally{
   for(const m of ranges44)m.count=cells44.get(m).boxes.length
@@ -9138,7 +9204,7 @@ function render41(dt){
  trail41.visible=trailFloor41===level
  try{
   cast10(dt)
-  if(!refuge&&!(breach&&breach.t> -1.32&&breach.t<1.45))reflectRoom()
+  if(!refuge&&!(breach&&breach.t> -1.45&&breach.t<1.45))reflectRoom()
   else if(refuge||cam.position.z<7.18){mirrorLive38[0].value=mirrorLive38[1].value=0;washSide38=-1}
   world25()
  }finally{source.visible=visible}
