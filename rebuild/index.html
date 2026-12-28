@@ -388,7 +388,7 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 .tips52{margin:6px 0 0;padding:8px 0 0;border-top:1px solid #a2b1a94d;list-style:none;color:#d1d7d1;font:500 12px/1.7 system-ui;letter-spacing:-.025em;text-align:right;text-shadow:0 1px 4px #000;white-space:nowrap;grid-column:1/-1}
 .tips52 li:after{content:"";display:inline-block;width:4px;height:4px;margin:0 2px 3px 9px;background:#cf8772}
 #fieldKeys50 .tips52{position:absolute;top:100%;right:0;margin:0;padding:7px 10px 9px 25px;background:linear-gradient(90deg,transparent,#050a0dba 19%)}
-.pursuit16 #fieldKeys50 .tips52,.touch:has(#note:not(:empty)) #fieldKeys50 .tips52{display:none}
+.escape #fieldKeys50 .tips52,.pursuit16 #fieldKeys50 .tips52,.touch:has(#note:not(:empty)) #fieldKeys50 .tips52{display:none}
 @media(max-width:700px),(max-height:610px){.tips52{font-size:11px;line-height:1.55}#fieldKeys50 .tips52{padding-right:7px}}
 @media(max-height:610px) and (max-width:890px),(max-height:420px),(max-width:700px) and (max-height:680px){#sheet.opening17 .tips52{display:none}}
 @media(max-height:500px) and (orientation:landscape) and (min-width:600px){.touch #fieldKeys50{display:grid}}
@@ -1617,7 +1617,7 @@ function outsideWash38(box,eye){
  const a=(7-eye.z)/(box.min.z-eye.z),b=(7-eye.z)/(box.max.z-eye.z)
  const l=box.min.x-eye.x,r=box.max.x-eye.x
  const lo=eye.x+Math.min(l*a,l*b),hi=eye.x+Math.max(r*a,r*b)
- return ![2,14].some(u=>hi>=u-1.28&&lo<=u+1.28)
+ return (hi<.72||lo>3.28)&&(hi<12.72||lo>15.28)
 }
 const openings37=[2,14].map(cx=>new T.Box3(new T.Vector3(cx-1.29,-.05,6.89),new T.Vector3(cx+1.29,2.96,7.11)))
 const mirrorHidden37=[],mirrorBounds37=new T.Frustum(),mirrorBox37=new T.Box3()
@@ -2169,6 +2169,13 @@ function shadowView(angle,far){
     bounds41.min.set(h.x-.9,.025,h.z-.9);bounds41.max.set(h.x+.9,2.4,h.z+.9)
     if(behind41(bounds41,src,shadowClip41)){shadowHide41.push(h.root);h.root.visible=false}
    }
+   // Never submit proxy limbs beyond the active light's frustum.
+   silhouette38.count=0;silhouette38.visible=false
+   for(const h of proxies53){
+    const p=h.root.position
+    bounds41.min.set(p.x-1.65,p.y-1.65,p.z-1.65);bounds41.max.set(p.x+1.65,p.y+3.65,p.z+1.65)
+    if(shadowClip41.intersectsBox(bounds41))shadowRig38(h)
+   }
    doorDepth46(src,angle)
    pack46(true,camera===roof.camera)
    gl.setRenderTarget(buffer);gl.render(scene,camera)
@@ -2225,6 +2232,7 @@ function shadowRig38(f){
  }
  silhouette38.instanceMatrix.needsUpdate=true;silhouette38.visible=true
 }
+const proxies53=[]
 function prepareShadow46(){
  const eye=cam.position
  const side=eye.x<8?0:8,f=threat18()
@@ -2237,11 +2245,11 @@ function prepareShadow46(){
   }
   if(action){
    silhouette38.count=0
-   shadowRig38(f);hidden38.push(f.root);f.root.visible=false
+   proxies53.push(f);hidden38.push(f.root);f.root.visible=false
    // Share one shadow draw for distant survivors. Keep near faces and all visible meshes intact.
    for(const h of helpers){
     if(!h.root.visible||!h.pose18.hips.visible||h.root.position.distanceToSquared(eye)<25)continue
-    shadowRig38(h);hidden38.push(h.root);h.root.visible=false
+    proxies53.push(h);hidden38.push(h.root);h.root.visible=false
    }
   }
 }
@@ -2249,7 +2257,7 @@ function cast10(dt){
  try{shadows38(dt)}finally{
   silhouette38.visible=false
   for(const m of hidden38)m.visible=true
-  hidden38.length=0
+  proxies53.length=hidden38.length=0
  }
 }
 function shadows38(dt){
@@ -3181,9 +3189,9 @@ function dashState50(on){
 function pivotRun50(){
  if(paused||won||refuge||threat18().root.userData.phase==='caught')return
  // Commit the turn once, even when peeking over the shoulder.
- yaw+=Math.PI;glance=offset=edge=0;skipRear50=!!keys.KeyQ;mark(rear,false)
+ yaw+=Math.PI;shadowTime22=1;glance=offset=edge=0;skipRear50=!!keys.KeyQ;mark(rear,false)
  mark(duck,false)
- reverse50=!!keys.KeyS
+ reverse50=!!keys.KeyS&&!keys.KeyW
  reverseStick50=az>.2
  until50=elapsed+.65
  dashState50(true)
@@ -4162,6 +4170,18 @@ function use(lock=false,student=null){
  note.textContent="";mark(torch,false);mark(run,false);hit(o.locker?610:320,.13,.26)
 }
 for(const b of [action,latch,student11])b.onpointerdown=e=>{e.preventDefault();use(b===latch,b===student11)}
+// A single lead per run, measured on the same clock as the search timer.
+const leadFloor53=floors.findIndex(f=>f.hidden.some(p=>p.real))+1
+let heard53=false
+function studentLead53(){
+ if(heard53||!leadFloor53||elapsed<90||unlocked||paused||won||refuge||tap17||breach||!$('urgent').hidden)return
+ const actor=threat18().root
+ if(actor.visible&&(actor.userData.phase!=='patrol'||actor.position.distanceToSquared(cam.position)<81))return
+ heard53=true
+ notify(leadFloor53+'층에서 학생의 인기척이 들렸다.')
+ noticeUntil=performance.now()+5400
+ return true
+}
 function updateUse(dt){
  for(const o of doors){
   if(o.open===o.goal)continue
@@ -4203,6 +4223,7 @@ function updateUse(dt){
  if(performance.now()>noticeUntil){
   const tip=level===1&&x>19&&z>5.5&&!unlocked?'아직 안에 학생이 남아 있다':!o&&z< -24&&z> -28&&(!unlocked||level>1)?stairHint():''
 
+  if(!tip&&!person&&studentLead53())return
   if(note.textContent!==tip){note.dataset.alert='false';note.textContent=tip}
  }
 }
@@ -4235,6 +4256,7 @@ onkeyup=e=>{
  keys[e.code]=false
  if(e.code==='KeyQ')skipRear50=false
  if(e.code==='KeyS')reverse50=false
+ if((e.code==='KeyS'||e.code==='KeyW')&&!keys.KeyW&&!keys.KeyS&&stick==null)dashState50(false)
 }
 pad.onpointerdown=e=>{
  if(stick!=null)return
@@ -4245,7 +4267,7 @@ pad.onpointermove=e=>{
  const r=pad.getBoundingClientRect(),a=e.clientX-r.left-56,b=e.clientY-r.top-56,k=Math.max(42,Math.hypot(a,b))
  ax=Math.abs(a)<3?0:a/k;az=Math.abs(b)<3?0:b/k;pad.firstChild.style.transform='translate('+42*ax+'px,'+42*az+'px)'
 }
-pad.onlostpointercapture=pad.onpointercancel=()=>{reverseStick50=false;stick=null;ax=az=0;pad.firstChild.style.transform=''}
+pad.onlostpointercapture=pad.onpointercancel=()=>{reverseStick50=false;if(!keys.KeyW&&!keys.KeyS)dashState50(false);stick=null;ax=az=0;pad.firstChild.style.transform=''}
 let px,py
 function turn(dx,dy){
  if((keys.KeyQ&&!skipRear50)||active(rear))offset=T.MathUtils.clamp(offset-dx,-1.45,1.45)
@@ -8587,6 +8609,7 @@ function guide(){
  return '문을 지나 운동장으로 나가세요'
 }
 function escapeObjective(){
+ if(heard53&&note.textContent.includes('학생의 인기척')){note.textContent='';noticeUntil=0}
  unlocked=true;document.body.classList.add('escape')
  echoes8.cancel();flightChase18.reset(.31)
  indicator.color.setHex(0x88edb7)
@@ -8975,6 +8998,7 @@ function showSheet(){
  ].map(([k,label])=>'<span><kbd>'+k+'</kbd>'+label+'</span>').join('')
  sheet5.querySelector('.footbar').append($('resume'))
  $('resume').innerHTML=(started?'계속 수색':'수색 시작')+(!touch&&started?'<kbd>Esc / P</kbd>':'')
+ if(heard53&&!unlocked)$('guideText').textContent=leadFloor53+'층에서 학생의 인기척이 들렸다. '+$('guideText').textContent
  drawPlan();sheet5.showModal()
 }
 sheet5.oncancel=e=>e.preventDefault()
@@ -9428,6 +9452,54 @@ function compact44(m,eye,clip=clip25){
 // shaded boxes in the current pass. Preserve layer 9 for the depth prepass.
 // Write into separate fixed buffers for lamp, flashlight and display so that
 // consecutive views never overwrite an in-flight instance buffer.
+// Keep original order and reuse the uploaded buffers until the visible set changes.
+// One bounded range per pile or curtain. Bounds include wind deflection and flutter.
+const runs53=[]
+function ranges53(mesh,stride,curtain){
+ const ranges=[],world=new T.Matrix4(),box=new T.Box3()
+ for(let i=0;i<mesh.count;i+=stride){
+  const b=new T.Box3()
+  for(let j=i;j<i+stride;j++){
+   mesh.getMatrixAt(j,world)
+   if(curtain){
+    const p=world.elements
+    box.min.set(p[12]-.83,.76,p[14]-.58);box.max.set(p[12]+.83,3.18,p[14]+.58)
+   }else{
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
+    box.copy(mesh.geometry.boundingBox).applyMatrix4(world)
+   }
+   b.union(box)
+  }
+  ranges.push(b.expandByScalar(.015))
+ }
+ mesh.frustumCulled=false
+ const attrs=[mesh.instanceMatrix]
+ if(mesh.instanceColor)attrs.push(mesh.instanceColor)
+ for(const a of attrs)a.setUsage(T.DynamicDrawUsage)
+ runs53.push({mesh,stride,ranges,attrs,original:attrs.map(a=>a.array.slice()),mask:-1})
+}
+ranges53(chips34,39,false)
+for(const b of banks37)if(!b.isPaper)ranges53(b.bank,1,true)
+function filter53(){
+ for(const r of runs53){
+  const {mesh,stride,ranges,attrs,original}=r
+  if(!mesh.visible)continue
+  let mask=0
+  for(let i=0;i<ranges.length;i++)if(clip25.intersectsBox(ranges[i]))mask|=1<<i
+  if(mask===r.mask)continue
+  r.mask=mask
+  let n=0
+  for(let i=0;i<ranges.length;i++)if(mask&(1<<i)){
+   for(let j=0;j<attrs.length;j++){
+    const dst=attrs[j].array,src=original[j],size=stride*attrs[j].itemSize
+    for(let k=0;k<size;k++)dst[n*size+k]=src[i*size+k]
+   }
+   n++
+  }
+  mesh.count=n*stride
+  if(n)for(const a of attrs)a.needsUpdate=true
+ }
+}
 const bins46=[],sources46=[],draws46=[],hidden46=[]
 for(const material of [mat,propMaterial,fixtureMat37])for(const shell of [false,true]){
  const members=static25.filter(m=>m.material===material&&m.layers.isEnabled(9)===shell)
@@ -9441,7 +9513,7 @@ for(const material of [mat,propMaterial,fixtureMat37])for(const shell of [false,
   d.frustumCulled=false;d.matrixAutoUpdate=false;d.visible=false;d.count=0
   if(j)d.layers.set(3)
   else if(shell)d.layers.enable(9)
-  scene.add(d);bin.views.push(d)
+  d.userData.parts53=[];scene.add(d);bin.views.push(d)
  }
  bins46.push(bin)
 }
@@ -9455,15 +9527,24 @@ function pack46(shadow,litPass46=false){
    sources46.push(m);n+=m.count
   }
   if(sources46.length>1){
+   // Compare exact source, visibility prefix and revision separately per light/view.
+   const parts=d.userData.parts53
+   let at=0,dirty=false
+   for(const m of sources46){
+    if(parts[at]!==m||parts[at+1]!==m.count||parts[at+2]!==m.instanceMatrix.version||parts[at+3]!==m.instanceColor.version)dirty=true
+    parts[at++]=m;parts[at++]=m.count;parts[at++]=m.instanceMatrix.version;parts[at++]=m.instanceColor.version
+   }
+   parts.length=at
    let i=0
    for(const m of sources46){
+    if(!dirty){m.visible=false;hidden46.push(m);continue}
     const a=m.instanceMatrix.array,b=m.instanceColor.array
     for(let j=0;j<16*m.count;j++)d.instanceMatrix.array[i*16+j]=a[j]
     for(let j=0;j<3*m.count;j++)d.instanceColor.array[i*3+j]=b[j]
     i+=m.count;m.visible=false;hidden46.push(m)
    }
    d.count=n;d.visible=true;draws46.push(d)
-   for(const a of [d.instanceMatrix,d.instanceColor]){
+   if(dirty)for(const a of [d.instanceMatrix,d.instanceColor]){
     if(a.addUpdateRange){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize)}
     a.needsUpdate=true
    }
@@ -9584,8 +9665,11 @@ function world25(){
  doorCull41(cam.position,clip25,hidden25)
  const mask=cam.layers.mask,clear=gl.autoClear,bg=scene.background
  try{
+  filter53()
   pack46(false)
-  if(!cpu6||breach||threat18().root.userData.phase!=='rush'){
+  // In enclosed washrooms the opaque shell is already clipped at the entrance.
+  // A second geometry pass on software WebGL only redraws the same visible tiles.
+  if(!cpu6||(!enclosed37&&!wash37&&threat18().root.userData.phase!=='rush')){
    cam.layers.set(9);scene.overrideMaterial=shell25
    gl.render(scene,cam)
    cam.layers.mask=mask;scene.overrideMaterial=null
@@ -9622,8 +9706,9 @@ function frame(now){
  const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
  const back=(keys.KeyQ&&!skipRear50)||active(rear)
  if(az<=.1)reverseStick50=false
+ if(keys.KeyW)reverse50=false
  if(dash50){
-  if(refuge){dashState50(false);reverse50=reverseStick50=false}
+  if(refuge||crouched31()){dashState50(false);reverse50=reverseStick50=false}
   else if(az<-.1||reverseStick50||keys.KeyW||reverse50)until50=0
   else if(elapsed>until50)dashState50(false)
  }
