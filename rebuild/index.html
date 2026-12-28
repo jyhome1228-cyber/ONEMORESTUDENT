@@ -267,6 +267,12 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 #sheet.mission32:not(.opening17) #resume:focus-visible{outline:1px solid #a0938255;outline-offset:3px}
 @media(max-height:530px){#sheet.mission32:not(.opening17) #title5{margin-bottom:12px}#sheet.mission32:not(.opening17) .brief>#resume{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){#boot33 span,#sheet.mission32 #resume:disabled::before,#sheet.mission32 #resume:disabled::after{animation:none}}
+/* Field hints stay away from the reticle and mobile controls. */
+#note:not(:empty){bottom:22%;padding:8px 20px;max-width:min(78vw,460px);font-size:13px;font-weight:500;letter-spacing:.01em;line-height:1.65;color:#cbd1c8;border:0;border-bottom:1px solid #76877e45;background:linear-gradient(90deg,#07100c00,#050a09df 14% 86%,#07100c00);box-shadow:none;text-shadow:0 2px 7px #000;filter:none}
+#note[data-alert="true"]:not(:empty){color:#efb0a1;border-bottom-color:#a86150b0;font-weight:650}
+#note.signal{animation:none}
+.touch #note:not(:empty){top:21%;bottom:auto;max-width:83vw;padding:7px 12px;font-size:12px}
+@media(max-height:530px) and (orientation:landscape){.touch #note:not(:empty){top:auto;bottom:21%;max-width:49vw;padding:5px 12px}}
 </style>
 <div id="boot33" role="status"><img src="../assets/brand/logo-title.svg" alt="마지막 출석"><span>학교에 들어가는 중…</span></div>
 <dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span id=chapter></span></div>
@@ -2337,8 +2343,9 @@ rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
 const doors=[],spots=[],action=$('action'),latch=$('latch'),note=$('note')
 let refuge=null,noticeUntil=0,stride=0,foot=1
 function notify(msg){
- note.dataset.alert=/귀신|도망|쫓|위험|숨으|쾅/.test(msg)
- note.classList.remove('signal');void note.offsetWidth;note.classList.add('signal');note.textContent=msg;noticeUntil=performance.now()+2100
+ note.dataset.alert=/귀신|도망|쫓|위험|숨으|쾅|유리|깨진/.test(msg)
+ if(note.textContent!==msg){note.textContent=msg;for(const a of note.getAnimations?.()||[])a.cancel();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)note.animate?.([{opacity:.28},{opacity:1}],{duration:180,easing:'ease-out'})}
+ noticeUntil=performance.now()+(note.dataset.alert==='true'?2400:2100)
 }
 // Sample the same circuit for moving hardware as for walls and floors.
 function interiorMaterial(material){
@@ -2427,6 +2434,56 @@ function timberDoor(g,dir){
 }
 const shoePlate=new T.MeshStandardMaterial({color:0x1c201f,roughness:.48})
 for(const material of [joinery,inset,brass,smoked,shoePlate])interiorMaterial(material)
+const glassEdge35=new T.MeshBasicMaterial({color:0x86a6a2,transparent:true,opacity:.58,side:T.DoubleSide,depthWrite:false})
+const glassGeo35=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([
+ 0,-.46,-.355,0,-.46,-.087,0,-.31,-.275,
+ 0,-.46,.355,0,-.24,.355,0,-.33,.19,
+ 0,.46,-.35,0,.20,-.35,0,.38,-.15,
+ 0,.46,.35,0,.46,.046,0,.25,.255,
+ 0,-.46,-.087,0,-.46,.10,0,-.39,-.03,
+ 0,.46,-.15,0,.46,.04,0,.39,-.09,
+ 0,-.24,.355,0,.055,.355,0,-.06,.26,
+ 0,-.31,-.355,0,-.11,-.355,0,-.25,-.28
+],3))
+const splinterGeo35=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,-.5,-.34,0,.5,-.15,0,-.18,.55],3))
+const splinters35=new T.InstancedMesh(splinterGeo35,glassEdge35,cpu6?13:coarse6?17:24)
+splinters35.visible=false;splinters35.frustumCulled=false;scene.add(splinters35)
+const shardPose35=new T.Object3D()
+let shatter35=null
+const shardSeeds35=Array.from({length:splinters35.count},(_,i)=>[Math.sin(i*16.31)*.34,Math.cos(i*6.4)*.4,.24+.85*(.5+.5*Math.sin(i*4.1)),.033+.055*(.5+.5*Math.cos(i*8.3))])
+function doorGlass35(o,value=o.broken35||0){
+ o.broken35=value
+ if(!o.glass35)return
+ for(let i=0;i<o.glass35.length;i++){
+  o.glass35[i].pane.visible=value!==i+1
+  o.glass35[i].edge.visible=value===i+1
+ }
+}
+function shatterDoor35(o,pane){
+ if(o.stall||o.broken35||!o.locked||o.open>.01)return
+ doorGlass35(o,pane+1)
+ shatter35={x:o.g.position.x,z:o.g.position.z+o.glass35[pane].pane.position.z,t:0,last:-1}
+ splinters35.visible=true;glassTick35(0)
+ const pan=T.MathUtils.clamp(((o.x-x)*Math.cos(yaw)-(o.z-z)*Math.sin(yaw))*.42,-.9,.9)
+ const vol=Math.min(1,3.2/Math.max(1,Math.hypot(o.x-x,o.z-z)))
+ hit(188,.22*vol,.20,0,pan,true);hit(3130,.27*vol,.13,.018,pan);hit(1690,.18*vol,.32,.045,pan);hit(4220,.075*vol,.18,.081,pan)
+ cue17('peek',o.x,o.z);notify('유리가 깨졌다. 문에서 물러나세요.')
+}
+function glassTick35(dt){
+ if(!shatter35)return
+ const q=shatter35;q.t+=dt
+ if(q.t>1.05){splinters35.visible=false;shatter35=null;return}
+ if(q.t-q.last<.033)return
+ q.last=q.t
+ for(let i=0;i<shardSeeds35.length;i++){
+  const [u,v,k,size]=shardSeeds35[i],t=q.t
+  shardPose35.position.set(q.x+.04+t*k,Math.max(.035,1.71+v+.20*t-4.9*t*t),q.z+u*(1+t*.8))
+  shardPose35.rotation.set(i+t*7,i*.77+t*8,t*6+i*.21)
+  shardPose35.scale.setScalar(size*Math.max(0,1-T.MathUtils.smoothstep(t,.65,1.05)))
+  shardPose35.updateMatrix();splinters35.setMatrixAt(i,shardPose35.matrix)
+ }
+ splinters35.instanceMatrix.needsUpdate=true
+}
 const stallSkin=milled(.752,1.933,.043,.008,3)
 const hinge15=new T.CylinderGeometry(.5,.5,1,10)
 function door(x,z,stall=false,dir=-1){
@@ -2456,6 +2513,12 @@ function door(x,z,stall=false,dir=-1){
  }else{
   g.position.set(x+(dir<0?-.14:.14),0,z)
   timberDoor(g,dir)
+  o.glass35=g.children.filter(m=>m.material===smoked).map(pane=>{
+   const edge=new T.Mesh(glassGeo35,glassEdge35)
+   edge.position.copy(pane.position);edge.visible=false;g.add(edge)
+   return {pane,edge}
+  })
+  o.broken35=0
   o.grips22=[]
   for(const m of g.children){
    if(m.geometry?.isTubeGeometry||m.geometry?.type==='TubeGeometry'){m.userData.grip22=true;o.grips22.push(m)}
@@ -3048,7 +3111,7 @@ function updateUse(dt){
  if(performance.now()>noticeUntil){
   const tip=level===1&&x>19&&z>5.5&&!unlocked?'아직 안에 학생이 남아 있다':!o&&z< -24&&z> -28&&(!unlocked||level>1)?stairHint():''
 
-  if(note.textContent!==tip)note.textContent=tip
+  if(note.textContent!==tip){note.dataset.alert='false';note.textContent=tip}
  }
 }
 
@@ -3193,6 +3256,19 @@ async function prepare23(){
   }
   if(!ready23){
    if(document.hidden||gpu6.isContextLost())return
+   // Prime the real fragment buffers offscreen; no large allocations or
+   // geometry upload on the frame that a ceiling or window breaks.
+   const warm35=new T.Scene(),tiny35=new T.WebGLRenderTarget(2,2),prior35=gl.getRenderTarget()
+   warm35.matrixWorldAutoUpdate=false;warm35.fog=scene.fog
+   warm35.children=[...breakSites.map(s=>s.dust),splinters35,...doors.flatMap(o=>o.glass35?.map(p=>p.edge)||[])]
+   const flags35=warm35.children.map(m=>[m,m.visible,m.frustumCulled])
+   try{
+    for(const [m] of flags35){m.visible=true;m.frustumCulled=false}
+    gl.setRenderTarget(tiny35);gl.render(warm35,cam)
+   }finally{
+    gl.setRenderTarget(prior35);for(const [m,v,f] of flags35){m.visible=v;m.frustumCulled=f}
+    tiny35.dispose()
+   }
    // Warm the exact two-pass world and flashlight render.
    scene.updateMatrixWorld();cast10(.08);world25()
    if(gpu6.fenceSync){
@@ -3403,19 +3479,33 @@ function visit22(o){
  if(Math.random()<.43)end=add(Math.random()<.55?'knock':'handle',end+.55+Math.random()*.9)
  return {o,events,t:0,walk:0,side:Math.random()<.5?-1:1,hold:end+1.15+Math.random()*1.55}
 }
+function planGlass35(w,id,hall){
+ const o=w.o
+ if(w.glassConsidered35||o.stall||!o.glass35?.length||!o.locked||w.t<.15)return
+ w.glassConsidered35=true
+ if(hall?.kind==='headless'||hall?.kind==='tall'||Math.random()>(id%4===1||id%4===3?.76:.35))return
+ const pane=o.broken35?o.broken35-1:Math.random()<.5?0:1
+ const start=Math.max(w.t+.45,w.hold-.40)
+ w.events.push({k:'breakglass35',start,duration:3.15,strikes:[.52,.86],i:0,pane})
+ w.hold=start+3.75
+}
 function act22(w,t){
  const o=w.o
  still22(o)
  for(const e of w.events){
   const a=t-e.start
   if(a<0||a>=e.duration)continue
-  const glass=e.k==='glass',pull=e.k==='handle'
+  const smash35=e.k==='breakglass35',glass=e.k==='glass'||smash35,pull=e.k==='handle'
   const blend=T.MathUtils.smoothstep(a,0,glass?.5:.37)*(1-T.MathUtils.smoothstep(a,e.duration-.23,e.duration))
   const pan=T.MathUtils.clamp(((o.x-x)*Math.cos(yaw)-(o.z-z)*Math.sin(yaw))*.42,-.9,.9)
   const vol=Math.min(1,2.35/Math.max(.1,Math.hypot(o.x-x,o.z-z)))
   while(e.i<e.strikes.length&&a>=e.strikes[e.i]){
    e.i++
-   if(glass){hit(510,.063*vol,.56,0,pan);hit(1150,.026*vol,.42,.11,pan)}
+   if(smash35){
+    if(e.i===1){hit(260,.17*vol,.23,0,pan);hit(1810,.14*vol,.11,.018,pan)}
+    else if(!o.broken35)shatterDoor35(o,e.pane)
+    else cue17('breath',o.x,o.z)
+   }else if(glass){hit(510,.063*vol,.56,0,pan);hit(1150,.026*vol,.42,.11,pan)}
    else if(pull){hit(1850,.108*vol,.079,0,pan);hit(398,.16*vol,.11,.015,pan);hit(3120,.041*vol,.084,.02,pan,true)}
    else{hit(139,.33*vol,.23,0,pan,true);hit(585,.26*vol,.14,0,pan);hit(208,.119*vol,.31,.03,pan)}
   }
@@ -3426,7 +3516,8 @@ function act22(w,t){
   if(o.stall)o.leaf.rotation.y=-kick*(pull?.029:.012)
   if(pull)for(const m of o.grips22||[])m.position.set(kick*.006,-.013*pulse,.012*kick)
   const slide24=e.force24&&w.pulled24?T.MathUtils.smoothstep(o.open,0,.74):0
-  return {glass,pull,blend,pulse,slide24,force24:e.force24,side:pull?-o.dir:w.side,z:pull?o.dir*(-.59+.38*slide24):w.side*(glass?.37:.28)}
+  const through35=smash35&&o.broken35===e.pane+1?T.MathUtils.smoothstep(a,.94,1.40)*(1-T.MathUtils.smoothstep(a,2.46,3.08)):0
+  return {glass,pull,blend,pulse,slide24,force24:e.force24,side:pull?-o.dir:w.side,z:smash35?o.glass35[e.pane].pane.position.z:pull?o.dir*(-.59+.38*slide24):w.side*(glass?.37:.28),smash35,through35}
  }
  return null
 }
@@ -5195,7 +5286,7 @@ function buildStudent(profile,index){
  const hunt19=()=>state==='rush'||state==='turn'||state==='change'
  let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,retreat29=null
  const path19=[],back19=[]
- let shelter34=null,leave34=false,exposed34=0
+ let shelter34=null,leave34=false,exposed34=0,surge35=null
  function searchStops34(o){
   const points=[],cx=o.x,cz=o.z
   function add(u,v){
@@ -5288,7 +5379,10 @@ function buildStudent(profile,index){
   if(next==='hidden'||next==='patrol'){leave34=false;exposed34=0}
   if(next!=='locker24')closeBay24()
   search22=null
-  if(next==='rush'){commit23=elapsed+10;blocked29=0}
+  if(next==='rush'){
+   commit23=elapsed+10;blocked29=0
+   surge35=(hall26?.kind==='headless'||identity24%4===2||Math.random()<.32)?{at:.7+Math.random()*.9,hold:.56+Math.random()*.39,called:false}:null
+  }else surge35=null
   if(next==='hidden'||next==='patrol'){guard23=null;commit23=0}
   if(next!=='listen21'&&watch21){still22(watch21.o);watch21=null}
   if(next!=='change')launch22=null
@@ -5545,10 +5639,10 @@ function buildStudent(profile,index){
     targetX21=cx+(o.stall?pace34:.135*Math.sin(t*2.8))
     targetZ21=cz+(o.stall?.08*Math.sin(t*2.3):pace34)
     face21=t>0
-    event22=act22(w,t)
+    planGlass35(w,identity24,hall26);event22=act22(w,t)
     if(w.force24)pullDoor24(w,t,pos)
     if(event22){
-     const e=event22,approach=o.stall?o.x:o.g.position.x-(e.glass?.395:.61)
+     const e=event22,approach=o.stall?o.x:o.g.position.x-(e.smash35?.49:e.glass?.395:.61)
      targetX21+=(approach-targetX21)*e.blend
      targetZ21+=((o.stall?o.z-.64:cz+e.z)-targetZ21)*e.blend
     }
@@ -5683,7 +5777,20 @@ function buildStudent(profile,index){
     }
    }
   }
-  if(state==='rush')speed=ghostPace25
+  let sprint35=0
+  if(state==='rush'){
+   speed=ghostPace25
+   const q=surge35
+   if(q&&!track&&!bridge21.length&&dist>1.45&&age>=q.at){
+    const t=age-q.at
+    if(t<q.hold+.23){
+     speed*=1-.52*T.MathUtils.smoothstep(t,0,.16)*(1-T.MathUtils.smoothstep(t,q.hold,q.hold+.23))
+    }else if(t<q.hold+1.36){
+     sprint35=1-T.MathUtils.smoothstep(t,q.hold+.79,q.hold+1.36)
+     if(!q.called){q.called=true;cue17('inhale',pos.x,pos.z);hauntCue('break',pos.x,pos.z)}
+    }
+   }
+  }
   if(hiding34)speed=faceShelter34?0:Math.min(ghostPace25,Math.hypot(tx-pos.x,tz-pos.z)>3.2?ghostPace25:1.43)
   if(watch21)speed=face21?(event22?2.82:1.39):Math.min(ghostPace25,.85+dist*.67)
   if(state==='retreat19'){
@@ -5786,7 +5893,7 @@ function buildStudent(profile,index){
   const run=T.MathUtils.clamp((velocity-.9)/4.1,0,1)
   const before=phase
   const stride26=hall26?hall26.stride+(hall26.run-hall26.stride)*run:1
-  const stepLength23=(.545+.82*run+.32*Math.max(0,velocity-5)*.61)*stride26
+  const stepLength23=(.545+.82*run+.32*Math.max(0,velocity-5)*.61)*stride26*(1-.20*sprint35)
   phase+=pi*distance/stepLength23
   if((!echoes8.visit||state==='retreat19')&&Math.floor(before/pi)!==Math.floor(phase/pi)&&dist<23)
    hauntCue(run>.3?'run':'walk',pos.x,pos.z,Math.floor(phase/pi)%2?1:-1)
@@ -5866,6 +5973,14 @@ function buildStudent(profile,index){
    neck.rotation.z+=e.side*(e.glass?.41:.12)*k
    neck.rotation.x-=(e.glass?.26:.06)*k
    neck.rotation.y+=k*T.MathUtils.clamp(wrap(aim-angle),-.46,.46)
+   if(e.through35){
+    // The head advances through the actual broken pane. The collision root
+    // and both feet remain outside the locked door.
+    const u=e.through35
+    hips.position.y-=.055*u;body.rotation.x+=(.78-body.rotation.x)*u
+    neck.rotation.x+=(-.36-neck.rotation.x)*u;neck.rotation.z*=1-.75*u
+    neck.position.z+=.11*u;head.position.z+=.035*u
+   }
   }
   const load19=state==='change'?T.MathUtils.smoothstep(age,.25,.54):state==='rush'?1-T.MathUtils.smoothstep(age,0,.26):0
   hips.position.y-=.057*load19;hips.position.x+=.036*load19
@@ -6243,6 +6358,7 @@ function buildStudent(profile,index){
   actorLight.value=(event22?.glass?.28*event22.blend:0)+(ignoring||pivoting?.56+.44*snap17:stroll?.52+.16*wind16:.018+.982*morph)*((.84+.21*cos(pos.z*1.39)+.59*morph)*(.085+.68*(levels[circuit(pos.x,pos.z)]??0))+.23*morph+beam.value*.38*Math.max(0,Math.cos(aim-yaw))**26)
   if(hall26)actorLight.value+=.075*beam6*(1-T.MathUtils.smoothstep(dist,2.3,9.5))
   if(hiding34)actorLight.value+=.105*(1-T.MathUtils.smoothstep(dist,2.6,8.0))+.045*peek34
+  if(event22?.through35)actorLight.value+=.24*event22.through35
   if(state==='caught')actorLight.value+=.09+.22*impact24
   if(crossing16)actorLight.value+=.074+.051*Math.max(0,1-dist/4)+(ignoring?.095*morph:0)
  }
@@ -6333,7 +6449,7 @@ for(const [i,f] of floors.entries()){
 
  f.doors=doors.map((o,j)=>{
   const open=o.stall||(i===3&&o.id===3)?0:i===1?o.open:Number((j+i)%3!==0)
-  return {open,goal:open,locked:i===3&&o.id===3}
+  return {open,goal:open,locked:i===3&&o.id===3,broken35:0}
  })
 }
 function progress(){
@@ -6344,18 +6460,19 @@ function progress(){
 function syncStorey(direction){
  if(level+direction<1||level+direction>4)return
  const prev=current(),handoff21=unlocked?null:prev.relay21(direction)
- prev.doors=doors.map(({open,goal,locked})=>({open,goal,locked}))
+ prev.doors=doors.map(({open,goal,locked,broken35})=>({open,goal,locked,broken35:broken35||0}))
  if(flightChase18.actor?.root.userData.phase==='listen21')flightChase18.reset(.65)
  if(prev!==flightChase18.actor&&prev.root.visible)prev.dismiss()
  level+=direction
  const next=current()
  doors.forEach((o,i)=>{
-  Object.assign(o,next.doors[i]);pose(o)
+  Object.assign(o,next.doors[i]);pose(o);doorGlass35(o)
   o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)
  })
 
  boards.forEach(paint=>paint());selectRoom()
  if(next!==flightChase18.actor)next.root.visible=false
+ shatter35=null;splinters35.visible=false
  if(handoff21)next.receive21(handoff21)
  stairsWorld.position.y=-floorY()
  storey.value=level;levels.fill(0);flickerZone=-1;progress();hit(235,.13,.34);notify(unlocked?guide():level+'층 · 교실과 화장실 칸을 살펴보세요')
@@ -6514,7 +6631,7 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
   panel.traverse(m=>{if(m.isMesh)m.layers.enable(3)})
   plates.push({panel,sx,sz,i})
  }
- const dust=new T.InstancedMesh(chipGeo34,chipMat34,76)
+ const dust=new T.InstancedMesh(chipGeo34,chipMat34,cpu6?34:coarse6?48:76)
  dust.visible=false;scene.add(dust)
  for(let i=0;i<dust.count;i++){
   const size=i<11?.085+rand34()*.15:.012+.061*rand34()
@@ -6555,7 +6672,9 @@ function breakPose(site,t){
   if(t<0)panel.rotation.z+=Math.sin(t*52+i)*.024*(.28+.72*parted)
  }
  dust.visible=t>0
- if(dust.visible){
+ if(!dust.visible)site.dustAt35=-1
+ if(dust.visible&&(t===1.6||t<(site.dustAt35??-1)||t-(site.dustAt35??-1)>=(cpu6||coarse6?.045:.024))){
+  site.dustAt35=t
   shards.forEach(([r,v,size,delay],i)=>{
    const age=Math.max(0,t-delay),a=Math.min(.812,age),after=age-a
    const skip=Math.max(0,1-after/.38),h=.005+size*.26
@@ -6624,7 +6743,7 @@ function washTick(dt,previousZ){
    f.damage=(f.damage||0)|(1<<b.site.side)
    const pan=Math.max(-.8,Math.min(.8,(b.site.u-x)*.3))
    hit(103,.35,.66,0,pan,true);hit(375,.32,.43,0,pan);hit(1980,.23,.47,.028,pan);hit(2890,.13,.26,.075,pan)
-   for(let k=0;k<6;k++)hit(540+k*312,.075,.19,.74+.046*k,pan)
+   for(let k=0;k<(cpu6||coarse6?3:6);k++)hit(540+k*312,.075,.19,.74+.065*k,pan)
    $('veil').classList.add('impact');shake=.064
    f.drop(b.site.u,b.site.origin)
    notify('도망치세요!')
@@ -7227,7 +7346,7 @@ function frame(now){
  threat18().capture16()
  cam.getWorldDirection(forward.value)
  cue17.track();trackVoices18()
- swing34(dt);updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick()
+ swing34(dt);glassTick35(dt);updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick()
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
  if(refuge&&refuge.searching34&&$('count').textContent!=='숨을 죽이세요.')$('count').textContent='숨을 죽이세요.'
