@@ -960,9 +960,10 @@ const yard=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{outside:{value:outs
  gl_FragColor=vec4(col*vec3(.37,.49,.62)+vec3(.004,.007,.009)*exp(-24.*abs(v-.49)),1.);
  #include <colorspace_fragment>
  }`})
+const outdoors37=[]
 for(const a of [-2.36,26.36]){
  const outsidePanel=new T.Mesh(new T.PlaneGeometry(55,18),yard)
- outsidePanel.position.set(a,1.65,-10.5);outsidePanel.rotation.y=Math.PI/2;scene.add(outsidePanel)
+ outsidePanel.position.set(a,1.65,-10.5);outsidePanel.rotation.y=Math.PI/2;scene.add(outsidePanel);outdoors37.push(outsidePanel)
 }
 // One overhead service hatch per pair of floors. The covered opening remains
 // in the architecture on the other floors. The underlying room slab is solid.
@@ -1462,6 +1463,7 @@ function washHidden37(box,eye,side){
  const left=lo.x-eye.x,right=hi.x-eye.x,door=side===0?2:14
  return eye.x+Math.max(right*a,right*b)<door-1.06||eye.x+Math.min(left*a,left*b)>door+1.06
 }
+const openings37=[2,14].map(cx=>new T.Box3(new T.Vector3(cx-1.09,-.05,6.89),new T.Vector3(cx+1.09,2.64,7.11)))
 const mirrorHidden37=[],mirrorBounds37=new T.Frustum(),mirrorBox37=new T.Box3()
 function hideMirror37(m){mirrorHidden37.push(m);m.visible=false}
 function reflectRoom(){
@@ -1487,10 +1489,12 @@ function reflectRoom(){
  mirrorBounds37.setFromProjectionMatrix(mirrorVP36.multiplyMatrices(mirrorCam.projectionMatrix,mirrorCam.matrixWorldInverse))
  for(const m of mirrorSurfaces)hideMirror37(m)
  if(dust37.visible)hideMirror37(dust37)
+ const enclosed=eye.z>7.14&&!mirrorBounds37.intersectsBox(openings37[side/8])
+ if(enclosed)for(const m of outdoors37)if(m.visible)hideMirror37(m)
  for(const m of static25){
   if(!m.visible||!m.parent.visible)continue
   if(!m.boundingBox)m.computeBoundingBox()
-  if(!mirrorBounds37.intersectsBox(m.boundingBox)||washHidden37(m.boundingBox,mirrorCam.position,side))hideMirror37(m)
+  if((enclosed&&m.boundingBox.max.z<6.99)||!mirrorBounds37.intersectsBox(m.boundingBox)||washHidden37(m.boundingBox,mirrorCam.position,side))hideMirror37(m)
  }
  for(const h of helpers)if(h.root.visible){
   mirrorBox37.min.set(h.x-.86,.01,h.z-.86);mirrorBox37.max.set(h.x+.86,2.35,h.z+.86)
@@ -2966,6 +2970,7 @@ for(let j=0;j<2;j++)for(let i=0;i<3;i++)door(cubicleX18(j,i),10.55,true)
 let lockerInUse24=null
 for(let u of [4.1,11.9]){
  const g=new T.Group();g.position.set(u,0,6.68);scene.add(g)
+ outdoors37.push(g)
  const steel=0x354a46
  for(let a of [-1,1]){
   panel(g,a*.425,1,0,.045,2,.83,steel)
@@ -6988,7 +6993,7 @@ function syncStorey(direction){
 }
 // South exit. The two leaves only unlock after the last required rescue.
 const forecourt=new T.Group(),leaves=[]
-scene.add(forecourt)
+scene.add(forecourt);outdoors37.push(forecourt)
 const iron=new T.MeshStandardMaterial({color:0x273431,roughness:.54,metalness:.28})
 const concrete=new T.MeshBasicMaterial({map:surfaces[1],color:0x36434b})
 const street=new T.MeshBasicMaterial({map:outside,color:0x879db5,side:T.DoubleSide})
@@ -7113,16 +7118,28 @@ scene.add(chips34)
 const breakSites=[2.4,13.6,0,16].map((u,side)=>{
  const hall=side>=2,plates=[],shards=[],origin=hall?hatchRows18[side-2]:9.25
  const porcelain=new T.MeshStandardMaterial({map:surfaces[1],color:0x64665c,roughness:.85})
+ // The four restroom panels keep their own hinges and trajectories but share a draw.
+ const sheet37=hall?null:new T.InstancedMesh(cube,porcelain,4*7+9)
+ if(sheet37){
+  sheet37.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  sheet37.layers.enable(3);sheet37.visible=false
+  sheet37.boundingSphere=new T.Sphere(new T.Vector3(u,1.68,origin),3.4)
+  scene.add(sheet37)
+ }
+ let first37=0
 
  for(let i=0;i<4;i++){
   const panel=new T.Group(),sx=i%2?1:-1,sz=i<2?-1:1
-  scene.add(panel);panel.visible=false
+  if(hall)scene.add(panel)
+  panel.visible=false
   const vents=hall?10:i===0?9:0
-  const batch=new T.InstancedMesh(cube,porcelain,7+vents),fixture=new T.Object3D()
+  const local37=[],batch=sheet37||new T.InstancedMesh(cube,porcelain,7+vents),fixture=new T.Object3D()
   let count=0
   function fitting(x,y,z,w,h,d,ink){
    fixture.position.set(x,y,z);fixture.scale.set(w,h,d);fixture.updateMatrix()
-   batch.setMatrixAt(count,fixture.matrix);batch.setColorAt(count++,new T.Color(ink))
+   if(sheet37)local37.push(fixture.matrix.clone())
+   else batch.setMatrixAt(count,fixture.matrix)
+   batch.setColorAt(first37+count++,new T.Color(ink))
   }
   fitting(0,0,0,hall?.794:.785,hall?.063:.054,hall?.786:.739,0xe6e3d6)
   fitting(.35*sx,-.033,0,.018,.014,hall?.74:.68,0x4b443d)
@@ -7130,8 +7147,9 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
   for(const side of [-1,1])for(const edge of [-1,1])
    fitting(.31*side,-.035,.28*edge,.024,.014,.024,0x907359)
   for(let j=0;j<vents;j++)fitting(-.22+.049*j,-.034,0,.029,.012,.36,0x312e2a)
-  batch.layers.enable(3);panel.add(batch)
-  plates.push({panel,sx,sz,i})
+  if(hall){batch.layers.enable(3);panel.add(batch)}
+  plates.push({panel,sx,sz,i,local37,first37})
+  if(sheet37)first37+=count
  }
  const dust=new T.InstancedMesh(chipGeo34,chipMat34,cpu6?34:coarse6?48:76)
  dust.visible=false;scene.add(dust)
@@ -7148,15 +7166,16 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
  }
  const cracks=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(fracture,3)),new T.LineBasicMaterial({color:0x151411,transparent:true,opacity:.87}))
  cracks.visible=false;scene.add(cracks)
- return {u,side,origin,plates,dust,shards,cracks,last:-1,hall,onFloor:hall?hatchFloors18[side-2]:0}
+ return {u,side,origin,plates,dust,shards,cracks,sheet37,last:-1,hall,onFloor:hall?hatchFloors18[side-2]:0}
 })
+const platePose37=new T.Matrix4()
 function breakPose(site,t){
  if(t===site.last)return
  site.last=t
  const {u,origin,plates,dust,shards,cracks}=site
  cracks.visible=t<0
  const parted=t<0?T.MathUtils.smoothstep(t,-1.64,-.59):t>0?1:0
- for(const {panel,sx,sz,i} of plates){
+ for(const {panel,sx,sz,i,local37,first37} of plates){
   panel.visible=true
   const a=Math.max(0,t-i*.036),fall=Math.min(.81,a),rest=T.MathUtils.smoothstep(a,.58,.81)
   const drift35=Math.sin((site.side+1)*13+i*2.3)
@@ -7172,7 +7191,12 @@ function breakPose(site,t){
   panel.position.z+=sz*(.18*Math.cos(5*site.side+i*1.67)*fall+.09*slide35)*(site.hall||sz<0?1:.24)
   panel.rotation.y+=drift35*(.67*fall+.08*slide35)
   if(t<0)panel.rotation.z+=Math.sin(t*52+i)*.024*(.28+.72*parted)
+  if(site.sheet37){
+   panel.updateMatrix()
+   for(let k=0;k<local37.length;k++)site.sheet37.setMatrixAt(first37+k,platePose37.multiplyMatrices(panel.matrix,local37[k]))
+  }
  }
+ if(site.sheet37){site.sheet37.instanceMatrix.needsUpdate=true;site.sheet37.visible=true}
  dust.visible=t>0
  if(!dust.visible)site.dustAt35=-1
  if(dust.visible&&(t===1.6||t<(site.dustAt35??-1)||t-(site.dustAt35??-1)>=(cpu6||coarse6?.045:.024))){
@@ -7762,6 +7786,10 @@ function world25(){
  clip25.setFromProjectionMatrix(vp25.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  const wash37=cam.position.z>7.1&&cam.position.x>0&&cam.position.x<16
  const side37=cam.position.x<8?0:8
+ const enclosed37=wash37&&cam.position.z>7.14&&!clip25.intersectsBox(openings37[side37/8])
+ if(enclosed37){
+  for(const m of outdoors37)if(m.visible){m.visible=false;hidden25.push(m)}
+ }
  // Only skip the color pass for stationary students entirely behind a solid wall.
  // Restore visibility before input, mirrors, and the next simulation update.
  for(const h of helpers){
@@ -7780,7 +7808,7 @@ function world25(){
   if(!m.visible||!m.parent.visible)continue
   if(!m.boundingBox)m.computeBoundingBox()
   const box=m.boundingBox
-  if(!clip25.intersectsBox(box)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
+  if((enclosed37&&box.max.z<6.99)||!clip25.intersectsBox(box)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
    m.visible=false;hidden25.push(m)
   }
  }
