@@ -4123,6 +4123,43 @@ async function prepare23(){
     lastMirror22=-100;mirrorFloor37=-1;lastPlane36=0
     updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld()
    }
+   // Exercise real material bindings on the canvas. Offscreen targets use a
+   // different output transfer function. Never present the priming draw.
+   if(!started){
+    const f=current(),saved=f.root.position.clone(),last=lastHall26
+    const scissor=gl.getScissor(new T.Vector4()),enabled=gl.getScissorTest()
+    const site=breakSites[0],savedBreach=breach,torch44=beam.value
+    const mask=cam.layers.mask
+    try{
+     gl.setScissor(innerWidth/2-18,innerHeight/2-18,36,36);gl.setScissorTest(true)
+     cam.position.set(5,1.59,9.5);cam.rotation.set(.23,Math.PI/2,0,'YXZ')
+     cam.getWorldDirection(forward.value);beam.value=1
+     updateClassroomVisibility();distance6()
+     breach={floor:level,site,t:-1.2,lead:2.1,revealed:true}
+     breakPose(site,-1.2)
+     hallBag26.push(1)
+     f.ceiling30(site.u,site.origin)
+     f.tick(.05,0,false,false);f.detail40()
+     scene.updateMatrixWorld(true)
+     render41(.08)
+     breach.t=.08;breakPose(site,.08);f.drop(site.u,site.origin)
+     f.tick(.045,0,false,false)
+     f.detail40()
+     scene.updateMatrixWorld(true)
+     render41(.08)
+     // Let the shards and the full face actually cross the sampled pixels.
+     breach.t=.52;breakPose(site,.52)
+     for(let n=0;n<9;n++)f.tick(.052,0,false,false)
+     f.detail40();scene.updateMatrixWorld(true);render41(.08)
+    }finally{
+     lastHall26=last;f.dismiss();f.root.position.copy(saved)
+     breach=savedBreach;breakPose(site,0);beam.value=torch44
+     cam.position.copy(camPos38);cam.rotation.copy(camRot38);forward.value.copy(aim38)
+     updateClassroomVisibility();distance6()
+     gl.setScissor(scissor);gl.setScissorTest(enabled);cam.layers.mask=mask
+     level22=0;shadowTime22=1;scene.updateMatrixWorld(true)
+    }
+   }
    // Warm the exact two-pass world and flashlight render.
    scene.updateMatrixWorld();cast10(.08);world25()
    if(gpu6.fenceSync){
@@ -4266,7 +4303,10 @@ const gripPoint24=new T.Vector3(),gripEuler24=new T.Euler(),gripRotation24=new T
 function reachGrip24(l,o,weight){
  const p=gripPoint24.set(o.g.position.x-.092,1.015,o.g.position.z-.792*o.dir)
  l.shoulder.worldToLocal(p).sub(l.arm.position)
- const upper=-l.elbow.position.y,lower=-l.hand.position.y+.08*l.hand.scale.y
+ solveArm44(l,p,weight,.08)
+}
+function solveArm44(l,p,weight,pad){
+ const upper=-l.elbow.position.y,lower=-l.hand.position.y+pad*l.hand.scale.y
  const sy=l.arm.scale.y,sz=l.arm.scale.z
  // The transformed forearm is narrower and longer. The cosine rule
  // becomes a quadratic in the elbow cosine under nonuniform scaling.
@@ -4842,17 +4882,31 @@ const trail41=new T.InstancedMesh(new T.CircleGeometry(1,10),new T.MeshBasicMate
 trail41.count=0;trail41.frustumCulled=false;trail41.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(trail41)
 const stamp41=new T.Object3D()
 let print41=0,trailFloor41=0
-function stain41(p,a){
+function stain41(p,a,side=0){
  if(p.z< -27.95||p.y>.04)return
  if(trailFloor41!==level){trailFloor41=level;print41=trail41.count=0}
- for(let i=0;i<3;i++){
-  const k=print41++%96,u=i?Math.sin(print41*37)*.148:0
-  stamp41.position.set(p.x+u*Math.cos(a),.009+i*.0005,p.z-u*Math.sin(a))
-  stamp41.rotation.set(-Math.PI/2,0,-a+.15*Math.sin(k),'YXZ')
-  stamp41.scale.set(i?.009+.009*Math.abs(Math.sin(k)):.055,.15/(1+4*i),1)
+ const sa=Math.sin(a),ca=Math.cos(a),seed=print41
+ for(let i=0;i<(side?5:3);i++){
+  const k=print41++%96,r=Math.sin(k*73.37),w=Math.cos(k*31.7)
+  const u=side?(i?(i-2.5)*.019:0):.022*Math.sin(seed*.31)+(i?r*.133:0)
+  const v=side?(i?.087+.011*w:.022):-.07+.046*w
+  stamp41.position.set(p.x+u*ca+v*sa,.008+i*.0004,p.z-u*sa+v*ca)
+  stamp41.rotation.set(-Math.PI/2,0,a+.07*r,'YXZ')
+  stamp41.scale.set(side?(i?.006:.038):(i?.008+.005*r:.047+.019*r),side?(i?.032+.01*r:.051):(i?.038+.024*w:.141+.04*w),1)
   stamp41.updateMatrix();trail41.setMatrixAt(k,stamp41.matrix)
  }
- trail41.count=Math.min(96,trail41.count+3);trail41.instanceMatrix.needsUpdate=true
+ trail41.count=Math.min(96,print41);trail41.instanceMatrix.needsUpdate=true
+}
+const floorPalm44=new T.Quaternion(),localPalm44=new T.Quaternion(),palmEuler44=new T.Euler()
+function wet44(p,dist,side,fast){
+ if(dist>13||!ac||paused||ac.state!=='running')return
+ const pan=Math.max(-.91,Math.min(.91,((p.x-x)*Math.cos(yaw)-(p.z-z)*Math.sin(yaw))/Math.max(.9,dist)))
+ const vol=(.56+.32*fast)/(1+.21*dist),pitch=.92+Math.random()*.15+.045*side
+ hit(144*pitch,.21*vol,.108,0,pan,true)
+ hit(740*pitch,.23*vol,.096,.006,pan)
+ hit(2230*pitch,.11*vol,.048,.019,pan)
+ hit(356*pitch,.17*vol,.31-.17*fast,.044,pan)
+ hit(1510*pitch,.073*vol,.095,.126-.057*fast,pan)
 }
 function buildStudent(profile,index){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos
@@ -6061,7 +6115,7 @@ function buildStudent(profile,index){
  }
  function clearHall26(){
   if(active41){root.remove(active41.rig);active41=null}
-  root.userData.model41=-1;crawl41=false;drag41=palm41=0
+  root.userData.model41=-1;crawl41=false;drag41=palm41=0;for(const l of limbs)l.planted44=false
   for(const l of limbs)l.hip.visible=true
   hips.rotation.x=0
   jacket.geometry=original39
@@ -7762,22 +7816,35 @@ function buildStudent(profile,index){
   if(crawl41){
    const backup=state==='caught'?T.MathUtils.smoothstep(age,0,.26):0
    const speed41=Math.min(1,distance/Math.max(.001,dt)/ghostPace25)
-   drag41+=distance;palm41+=distance*6.1
-   if(drag41>.19){drag41%=.19;stain41(pos,angle)}
-   if(Math.floor(palm41/pi)!==Math.floor((palm41-distance*6.1)/pi)&&dist<14){
-    const pan=clip16(((pos.x-x)*cos(yaw)-(pos.z-z)*sin(yaw))*.18,-.8,.8)
-    hit(172+21*sin(palm41),.16,.087,0,pan,true);hit(1190,.079,.067,.014,pan)
-   }
-   hips.position.set(.038*sin(palm41),.145+.032*sin(2*palm41)+.11*backup,0)
-   hips.rotation.set(0,.145*sin(palm41),0)
-   body.rotation.set(1.31-.14*speed41-.51*backup,.09*cos(palm41),.12*sin(palm41))
-   neck.rotation.set(-1.09+.19*backup,.19*sin(palm41-.45),-.22)
+   const prev=palm41
+   drag41+=distance;palm41+=distance*6.55
+   if(drag41>.16){drag41%=.16;stain41(pos,angle)}
+   const pull=sin(2*palm41-.68)
+   hips.position.set(.042*sin(palm41-.27),.144+.028*pull+.11*backup+.004*sin(clock*4),0)
+   hips.rotation.set(0,.12*sin(palm41),0)
+   body.rotation.set(1.33-.115*speed41-.51*backup-.042*pull,.075*cos(palm41),.13*sin(palm41))
+   neck.rotation.set(-1.1+.19*backup+.053*sin(2*palm41-.98),.16*sin(palm41-.45),-.21)
    for(const l of limbs){
-    const a=palm41+(l.s<0?pi:0),reach=cos(a),lift=Math.max(0,sin(a))
     l.hip.visible=false
-    l.arm.rotation.set(-1.55-.63*reach-.27*lift,-.22*l.s,.49*l.s)
-    l.elbow.rotation.x=-.92+.55*reach
-    l.hand.rotation.x=.74+.26*lift
+    const side=l.s,shift=side<0?pi:0,t=((palm41+shift)%(2*pi))/pi
+    const lift=Math.max(0,-sin(t*pi)),plant=t<1
+    const land=Math.floor((prev+shift)/(2*pi))!==Math.floor((palm41+shift)/(2*pi))
+    const anchor=l.anchor44||(l.anchor44=new T.Vector3())
+    const u=side*(.29+.095*lift),v=.87-.48*(plant?t:1-T.MathUtils.smoothstep(t,1,2))
+    const p=gripPoint24.set(pos.x+u*cos(angle)+v*sin(angle),pos.y+.056+.153*lift+.27*backup,pos.z-u*sin(angle)+v*cos(angle))
+    if(plant){
+     if(!l.planted44||p.distanceToSquared(anchor)>.046)anchor.copy(p)
+     p.copy(anchor)
+     if(land&&!backup){stain41(p,angle,side);wet44(p,dist,side,speed41)}
+    }
+    l.planted44=plant
+    l.shoulder.rotation.set(.072*pull,side*.18*cos(t*pi),side*.09*lift)
+    l.shoulder.worldToLocal(p).sub(l.arm.position)
+    l.elbow.rotation.set(0,0,0)
+    solveArm44(l,p,1,0)
+    l.elbow.getWorldQuaternion(localPalm44)
+    floorPalm44.setFromEuler(palmEuler44.set(-1.43+.54*lift,angle+side*.13,side*.09*lift,'YXZ'))
+    l.hand.quaternion.copy(localPalm44.invert()).multiply(floorPalm44)
    }
   }
   if(crossing16)actorLight.value+=.074+.051*Math.max(0,1-dist/4)+(ignoring?.095*morph:0)
