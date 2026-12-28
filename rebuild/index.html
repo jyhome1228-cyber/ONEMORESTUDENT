@@ -415,7 +415,7 @@ function adapt10(ms){
  if(++samples10<(cost10>samples10*32?18:75))return
  const avg=cost10/samples10
  samples10=cost10=0
- if(now-changed33<1800)return
+ if(now-changed33<1800||avg<18&&(breach||threat18().root.visible))return
  const next=avg>30?Math.max(minimum,scale10-.12):avg<18?Math.min(maximum,scale10+.06):scale10
  if(Math.abs(next-scale10)>.01){scale10=next;changed33=now;resize()}
 }
@@ -2185,8 +2185,8 @@ function shadows38(dt){
  const entry42=eye.x>0&&eye.x<16&&eye.z>5.2&&eye.z<10.2
  const slow42=cpu6||coarse6||scale10<.9
  const chasing44=threat18().root.visible&&threat18().root.userData.phase==='rush'
- const interval42=breach&&breach.t>-.95&&breach.t<1.45?(slow42?.145:.075):
-  slow42&&chasing44&&beamDir22.dot(forward.value)>.998&&eye.distanceToSquared(beamOrigin22)<.095?.095:
+ const interval42=breach&&breach.t> -1.32&&breach.t<1.45&&beamDir22.dot(forward.value)>.994&&eye.distanceToSquared(beamOrigin22)<.14?(slow42?.145:.075):
+  slow42&&chasing44&&beamDir22.dot(forward.value)>.998&&eye.distanceToSquared(beamOrigin22)<.13?.104:
   entry42&&slow42&&beamDir22.dot(forward.value)>.994&&eye.distanceToSquared(beamOrigin22)<.14?.098:
   cpu6||coarse6?.051:.029
  const busy40=slow42&&(entry42||breach||chasing44)
@@ -3379,6 +3379,30 @@ function blocked(a,b){
 }
 // Shoe contact, panel travel and latch transients.
 let ac,buf
+// One decoded loop per tab. The title gesture unlocks audio on mobile.
+let score45=null,loading45=false,level45=-1
+function mix45(volume){
+ if(!score45||level45===volume)return
+ level45=volume
+ score45.gain.setTargetAtTime(volume,ac.currentTime,volume<.12?.12:.64)
+}
+async function start45(){
+ if(!ac||score45||loading45)return
+ loading45=true
+ try{
+  const r=await fetch('./midnight45.txt?v=2')
+  if(!r.ok)throw Error('music '+r.status)
+  const raw=atob(await r.text()),bytes=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+  const buffer=await ac.decodeAudioData(bytes.buffer)
+  const src=ac.createBufferSource()
+  src.buffer=buffer;src.loop=true
+  score45=ac.createGain();score45.gain.value=0
+  src.connect(score45).connect(ac.destination);src.start()
+  mix45(won?0:started?.115:.29)
+ }catch(e){console.warn('School score unavailable',e)}
+ finally{loading45=false}
+}
 function wake(){
  if(!window.AudioContext)return
  if(!ac){
@@ -4100,6 +4124,7 @@ async function prepare23(){
     for(const rig of rigs41)rig.rig.traverse(m=>{
      if(m.isMesh&&!unique40.has(m.geometry)){unique40.add(m.geometry);models40.push(new T.Mesh(m.geometry,m.material))}
     })
+    for(const m of models40.slice())if(m.geometry.hand45)models40.push(new T.Mesh(m.geometry.hand45,m.material))
     for(const m of models40.slice())if(m.geometry.userData.low41)models40.push(new T.Mesh(m.geometry.userData.low41,m.material))
     for(let i=0;i<models40.length;i+=12){
      if(document.hidden||gpu6.isContextLost())return
@@ -4181,6 +4206,12 @@ async function prepare23(){
      breach.t=.52;breakPose(site,.52)
      for(let n=0;n<9;n++)f.tick(.052,0,false,false)
      f.detail40();scene.updateMatrixWorld(true);render41(.08)
+     // The long hall has a second set of instanced materials and shadow batches.
+     breach=null;breakPose(site,0)
+     cam.position.set(0,1.59,-14);cam.rotation.set(0,Math.PI,0,'YXZ')
+     cam.getWorldDirection(forward.value);updateClassroomVisibility();distance6()
+     hallBag26.push(1);f.pursue18({x:0,z:-6,h:floorY()},Math.PI)
+     f.detail40();scene.updateMatrixWorld(true);render41(.12)
     }finally{
      lastHall26=last;f.dismiss();f.root.position.copy(saved)
      breach=savedBreach;breakPose(site,0);beam.value=torch44
@@ -4249,6 +4280,7 @@ function wake10(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(!built33)return
+ if(!started&&briefed32&&ac){if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})}
  if(document.hidden){onblur();park10()}else if(!paused){wake10();schedule23()}else if(!ready23){wake10();prepare23()}
 })
 window.addEventListener('blur',()=>{if(started&&paused)park10()})
@@ -4456,7 +4488,7 @@ const pace19=4.9
 const ghostPace25=pace19*.9
 function lose19(){
  if(won)return
- won=true;reset();tap17=null;hint.hidden=student11.hidden=action.hidden=latch.hidden=true
+ won=true;mix45(0);reset();tap17=null;hint.hidden=student11.hidden=action.hidden=latch.hidden=true
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.remove('caught15','pursuit16')
  document.body.classList.add('reviewing')
@@ -4763,6 +4795,40 @@ const cuts39=[
  [.027,-.025,.007,.007,-.45,.12],[-.032,.09,.011,.011,.23,.27],
  [.014,.08,.003,.006,.6,.34],[.043,.055,0,0,-.51,.29]]
 const forms39=[]
+// Flyaways are optional, so each clump has a different index span.
+// Read each strip's actual width and retain every main lock from root to tip.
+const reduced45=new WeakMap()
+function hairLod45(g){
+ if(reduced45.has(g))return reduced45.get(g)
+ const src=g.index.array,idx=Array.from(src.subarray(0,3840))
+ for(let i=3840;i<src.length;){
+  const n=src[i+1]-src[i],start=src[i]
+  if(n!==2&&n!==4)return g
+  if(n===4||i>=src.length-22*90){
+   for(let k=0;k<15;k+=3)for(let j=0;j<n-1;j++){
+    const a=start+k*n+j,b=a+3*n
+    idx.push(a,b,b+1,b+1,a+1,a)
+   }
+  }
+  i+=90*(n-1)
+ }
+ const lod=new T.BufferGeometry()
+ for(const key of Object.keys(g.attributes))lod.setAttribute(key,g.attributes[key])
+ lod.setIndex(idx);lod.boundingSphere=g.boundingSphere;reduced45.set(g,lod);return lod
+}
+function faceLod45(g){
+ if(reduced45.has(g))return reduced45.get(g)
+ if(g.attributes.position.count!==97*81)return g
+ const lod=new T.BufferGeometry(),idx=[]
+ for(const key of Object.keys(g.attributes))lod.setAttribute(key,g.attributes[key])
+ lod.morphAttributes=g.morphAttributes
+ for(let r=0;r<80;r+=4)for(let c=0;c<96;c+=3){
+  const a=r*97+c
+  if(r)idx.push(a+3,a,a+391)
+  if(r<76)idx.push(a,a+388,a+391)
+ }
+ lod.setIndex(idx);lod.computeBoundingSphere();reduced45.set(g,lod);return lod
+}
 function form39(id,base,portrait){
  if(forms39[id])return forms39[id]
  const [slope,taper,jaw,hollow]=cuts39[id]
@@ -5639,6 +5705,15 @@ function buildStudent(profile,index){
   const {idx,rgb,uv,n}=fingerShapes24[side]
   g.setIndex(idx);g.setAttribute('color',rgb)
   g.boundingSphere=new T.Sphere(new T.Vector3(0,-.08,0),.144)
+  if(!profile.helper){
+   const low=new T.BufferGeometry(),indices=[]
+   for(const key of Object.keys(g.attributes))low.setAttribute(key,g.attributes[key])
+   for(let i=0;i<5;i++)for(let k=2;k<rings;k+=2)for(let j=0;j<sides;j+=2){
+    const o=(i*rings+k)*sides,a=o+j,b=o+(j+2)%sides
+    indices.push(a-32,b,a,b,a-32,b-32)
+   }
+   low.setIndex(indices);low.boundingSphere=g.boundingSphere;g.hand45=low
+  }
   part(hand,g,handSkin16)
   const flexion=[0,0,0,0,0],position=attr.array,normal=normals.array
   let posed=false,handClock23=0
@@ -5667,7 +5742,14 @@ function buildStudent(profile,index){
     const recoil39=hall26&&!grab?cuts39[root.userData.hall26][5]*sin(phase-.36*i-.52*s)*strain:0
     const tension=.42*recoil39+curl*(.84+i*.063)+.037*sin(3.7*t+i+s)+.012*sin(17*t+s*4+i)
       +claw*(.086*twitch-hesitate*.5+catchFlex)+recoil*(.095-hesitate)
-    const target=T.MathUtils.clamp(tension,.014,1)
+    let force45=tension
+    if(!profile.helper&&crawl41&&state!=='caught'){
+     const cycle=palm41+(s<0?pi:0)-.102*order
+     const release=Math.max(0,-sin(cycle)),dig=Math.max(0,sin(cycle-.47))
+     force45=.036+.19*dig+.58*release**1.4+.028*twitch+.061*(thumb?1:0)
+     spread=.34+.54*Math.max(0,cos(cycle))
+    }
+    const target=T.MathUtils.clamp(force45,.014,1)
     const f=flexion[i]+=((target-flexion[i])*(posed&&dt?1-Math.exp(-dt*(grab?19:21)/(1+.127*order)):1))
     const fan=thumb?.78-f*.71:(1.42-i)*(.039+spread*.159+.034*claw)*(1-f*.84)
     const mcp=thumb?.38+f*.56:.028+f*.96-.088*recoil*(1-snap)
@@ -5910,11 +5992,17 @@ function buildStudent(profile,index){
 
  const rounds40=[]
  root.traverse(m=>{if(m.geometry===ball23)rounds40.push(m)})
+ const helperHair45=profile.helper?hairLod45(fibers16):null
+ const helperFace45=profile.helper?faceLod45(faceGeo):null
  let distant40=false
  profile.detail40=()=>{
-  const far=root.position.distanceToSquared(cam.position)>(breach?(distant40?2.5:4):distant40?8:12)
+  const far=root.position.distanceToSquared(cam.position)>(breach?(distant40?3.24:5.76):distant40?8:12)
   if(far===distant40)return
   distant40=far
+  if(profile.helper){
+   ordinaryHair32.geometry=far?helperHair45:fibers16
+   face.geometry=far?helperFace45:faceGeo
+  }
   for(const m of rounds40)m.geometry=far?farBall40:ball23
  }
  profile.arms=limbs
@@ -6082,6 +6170,30 @@ function buildStudent(profile,index){
     if(m===tall32&&id!==8||m===headless32&&id!==9||m===skirt28&&id!==8)return
     if(id>=8&&id<10&&standard32.includes(m))return
     let g=m.geometry
+    if(id===10&&m===face){
+     // Asymmetric mandible and a sunken plane below the cheekbone, on both mouth targets.
+     const src=g;g=new T.BufferGeometry()
+     g.setIndex(src.index)
+     for(const key of Object.keys(src.attributes))g.setAttribute(key,src.attributes[key])
+     function hollow45(a,open){
+      const b=a.clone()
+      for(let j=0;j<a.count;j++){
+       const x=a.getX(j),y=a.getY(j),z=a.getZ(j),front=T.MathUtils.smoothstep(z,.005,.068)
+       const jaw=front*T.MathUtils.smoothstep(-y,.032,.113)
+       const cheek=front*Math.exp(-(((Math.abs(x)-.05)/.019)**2+((y+.033)/.025)**2))
+       const ridge=front*Math.exp(-(((Math.abs(x)-.047)/.027)**2+((y+.002)/.011)**2))
+       b.setXYZ(j,x*(1-.109*cheek)+jaw*(open?.013:.006),y-jaw*(.006+.087*x+(open?.01:0)),z-.013*cheek+.006*ridge-.006*jaw)
+      }
+      return b
+     }
+     g.setAttribute('position',hollow45(src.attributes.position,false))
+     g.setAttribute('normal',src.attributes.normal.clone());g.computeVertexNormals()
+     g.morphAttributes.position=src.morphAttributes.position.map((a,i)=>hollow45(a,i===1))
+     if(src.morphAttributes.normal)g.morphAttributes.normal=g.morphAttributes.position.map(a=>{
+      const h=new T.BufferGeometry();h.setIndex(src.index);h.setAttribute('position',a);h.computeVertexNormals();return h.attributes.normal
+     })
+     g.computeBoundingSphere()
+    }
     if(m===ordinaryHair32||limbs.some(l=>l.sleeve32.includes(m))||m===jacket&&id===10){
      g=g.clone()
      const p=g.attributes.position
@@ -6098,14 +6210,7 @@ function buildStudent(profile,index){
      g.computeVertexNormals();g.computeBoundingSphere()
      if(m===ordinaryHair32){
       g.boundingSphere.radius+=.45
-      const lod=new T.BufferGeometry()
-      for(const key of Object.keys(g.attributes))lod.setAttribute(key,g.attributes[key])
-      const indices=g.index.array,short=Array.from(indices.subarray(0,3840))
-      for(let j=0;j<76;j++){
-       const start=3840+540*j
-       for(let k=0;k<270;k++)short.push(indices[start+k])
-      }
-      if(indices.length>=3840+76*540){lod.setIndex(short);lod.boundingSphere=g.boundingSphere;g.userData.low41=lod}
+      g.userData.low41=hairLod45(g)
      }
     }
     const n=m.isMesh?new T.Mesh(g,m.material):new T.Group()
@@ -6144,7 +6249,7 @@ function buildStudent(profile,index){
    n.position.copy(m.position);n.quaternion.copy(m.quaternion);n.scale.copy(m.scale)
    n.visible=m.visible
    if(n.full41)n.geometry=((distant40||state==='ceiling30')&&n.full41.userData.low41)||n.full41
-   if(n.isMesh&&!fixed&&n.geometry!==m.geometry)n.geometry=m.geometry
+   if(n.isMesh&&!fixed)n.geometry=distant40&&m.geometry.hand45||m.geometry
    if(n.morphTargetInfluences&&m.morphTargetInfluences)for(let i=0;i<n.morphTargetInfluences.length;i++)n.morphTargetInfluences[i]=m.morphTargetInfluences[i]
   }
  }
@@ -7874,6 +7979,13 @@ function buildStudent(profile,index){
   if(crawl41){
    const backup=state==='caught'?T.MathUtils.smoothstep(age,0,.26):0
    const speed41=Math.min(1,distance/Math.max(.001,dt)/ghostPace25)
+   const near45=1-T.MathUtils.smoothstep(dist,.7,4.4)
+   const jaw45=Math.max(response24,.17+.115*sin(clock*3.65)+.051*sin(clock*15.7)+.34*speed41+.19*near45)
+   const face45=Math.max(.84,morph)
+   face.morphTargetInfluences[0]=face45*(1-jaw45)
+   face.morphTargetInfluences[1]=face45*jaw45
+   change.value=face45;twitch24.value.set(jaw45,.14*sin(clock*8.8),0,0)
+   actorLight.value+=.047*near45
    const prev=palm41
    drag41+=distance;palm41+=distance*6.55
    if(drag41>.16){drag41%=.16;stain41(pos,angle)}
@@ -7881,7 +7993,7 @@ function buildStudent(profile,index){
    hips.position.set(.042*sin(palm41-.27),.144+.028*pull+.11*backup+.004*sin(clock*4),0)
    hips.rotation.set(0,.12*sin(palm41),0)
    body.rotation.set(1.33-.115*speed41-.51*backup-.042*pull,.075*cos(palm41),.13*sin(palm41))
-   neck.rotation.set(-1.1+.19*backup+.053*sin(2*palm41-.98),.16*sin(palm41-.45),-.21)
+   neck.rotation.set(-1.1+.19*backup+.053*sin(2*palm41-.98),.16*sin(palm41-.45)+.052*sin(clock*3.7),-.19+.069*pull-.096*near45)
    for(const l of limbs){
     l.hip.visible=false
     const side=l.s,shift=side<0?pi:0,t=((palm41+shift)%(2*pi))/pi
@@ -8086,7 +8198,7 @@ function escapeObjective(){
 }
 function finishRun(){
  if(won)return
- won=true;flightChase18.reset(0);reset();hint.hidden=true;student11.hidden=action.hidden=latch.hidden=true;note.textContent=''
+ won=true;mix45(0);flightChase18.reset(0);reset();hint.hidden=true;student11.hidden=action.hidden=latch.hidden=true;note.textContent=''
  $('count').textContent='운동장 도착 · 미션 클리어'
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.add('reviewing')
@@ -8468,11 +8580,11 @@ $('exposure').onclick=e=>{
  document.body.style.setProperty('--screen',v?'brightness(1.32)':'none')
 }
 $('resume').onclick=()=>{
- if(!started&&!briefed32){showMission32();return}
+ if(!started&&!briefed32){wake();start45();showMission32();return}
  if(!ready23){prepare23();return}
  if(!started)quiet22=Math.max(quiet22,elapsed+6)
  sheet5.close();sheet5.classList.remove('mission32');document.body.classList.remove('reviewing')
- started=true;paused=false;wake10();last=performance.now();wake();schedule23()
+ started=true;paused=false;wake10();last=performance.now();wake();start45();mix45(.115);schedule23()
  if(!touch){try{view.requestPointerLock()?.catch(fallback)}catch{fallback()}}
 }
 gl.domElement.addEventListener('webglcontextlost',e=>{
@@ -9026,7 +9138,7 @@ function render41(dt){
  trail41.visible=trailFloor41===level
  try{
   cast10(dt)
-  if(!refuge&&!(breach&&breach.t>-.95&&breach.t<1.45))reflectRoom()
+  if(!refuge&&!(breach&&breach.t> -1.32&&breach.t<1.45))reflectRoom()
   else if(refuge||cam.position.z<7.18){mirrorLive38[0].value=mirrorLive38[1].value=0;washSide38=-1}
   world25()
  }finally{source.visible=visible}
@@ -9083,7 +9195,7 @@ function frame(now){
   pose.visible=h.pose18.shade.visible=activeRoom
   if(!activeRoom)continue
   h.idleTime=(h.idleTime||0)+dt
-  const interval=tapped||d2<14?0:d2<72?.039:.126
+  const interval=tapped||d2<14?0:breach||pursuer.root.userData.phase==='rush'?(d2<72?.08:.22):d2<72?.039:.126
   if(fresh||h.idleTime>=interval){
    h.dirtyPose23=true
    h.idle(now*.001,Math.min(.16,h.idleTime));h.idleTime=0;h.lastPerson=h.person
@@ -9104,6 +9216,7 @@ function frame(now){
  threat18().capture16()
  cam.getWorldDirection(forward.value)
  cue17.track();trackVoices18()
+ mix45(won?0:breach||refuge||pursuer.root.visible&&pursuer.root.userData.phase!=='patrol'?.042:.115)
  swing34(dt);glassTick35(dt);updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick()
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
