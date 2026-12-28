@@ -2867,8 +2867,10 @@ function use(lock=false,student=null){
  if(!o)return
  if(refuge){
   if(lock)return
-  hide9.reset();echoes8.cancel();yaw=refuge.yaw;pitch=refuge.pitch
-  const restore30=refuge.torch30??true;refuge=null
+  const old34=refuge,actor34=threat18()
+  hide9.reset();echoes8.cancel();yaw=old34.yaw;pitch=old34.pitch
+  const restore30=old34.torch30??true;refuge=null
+  actor34.leaveShelter34?.()
   mark(torch,restore30);beam.value=restore30?1:0;level22=-1
   $('veil').classList.remove('inside');quiet22=elapsed+4.6
   hit(410,.1,.25);return
@@ -2903,12 +2905,14 @@ function use(lock=false,student=null){
  }
  if(lock)return
 
- const hunter=threat18().root
- const escaped=hunter.visible&&['rush','turn','change','listen21'].includes(hunter.userData.phase)
-    &&Math.hypot(hunter.position.x-x,hunter.position.z-z)<12
+ const actor34=threat18(),hunter=actor34.root
+ const hostile34=['rush','turn','change','listen21','shelter34','retreat19'].includes(hunter.userData.phase)
+ const escaped=hunter.visible&&!['hidden','caught','ceiling30','drop','peek','locker24'].includes(hunter.userData.phase)
+    &&Math.hypot(hunter.position.x-x,hunter.position.z-z)<(hostile34?19:10)
  refuge={...o,yaw,pitch,escaped,entered:elapsed,torch30:active(torch)}
  quiet22=elapsed+5
- if(o.locker)echoes8.enter();else echoes8.cancel()
+ echoes8.cancel()
+ if(escaped)actor34.searchShelter34?.(refuge)
  yaw=0;pitch=o.locker?-.016:-.18
  note.textContent="";mark(torch,false);mark(run,false);hit(o.locker?610:320,.13,.26)
 }
@@ -2921,7 +2925,8 @@ function updateUse(dt){
   if(blocked(x,z)){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
   if(o.open===o.goal){
    const actor=threat18(),at=actor.root.position
-   if(!o.stall&&!o.open&&circuit(x,z)===o.id-1&&circuit(at.x,at.z)!==o.id-1){
+   if(!o.open&&(!o.stall&&circuit(x,z)===o.id-1&&circuit(at.x,at.z)!==o.id-1||
+      o.stall&&z>10.76&&z<12.6&&Math.abs(x-o.x)<.78&&(at.z<10.46||Math.abs(at.x-o.x)>.8))){
     actor.wait21(o)
    }
    hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
@@ -3280,10 +3285,11 @@ function pullDoor24(w,t,pos){
 }
 function still22(o){
  o.g.rotation.y=0
- for(const m of o.grips22)m.position.set(0,0,0)
+ if(o.stall)o.leaf.rotation.y=0
+ for(const m of o.grips22||[])m.position.set(0,0,0)
 }
 function visit22(o){
- const kinds=['knock','handle','glass']
+ const kinds=o.stall?['knock','handle']:['knock','handle','glass']
  const pool=kinds.filter(k=>k!==lastVisit22)
  const kind=lastVisit22=pool[Math.floor(Math.random()*pool.length)]
  const events=[],add=(k,start)=>{
@@ -3292,9 +3298,11 @@ function visit22(o){
   events.push({k,start,duration,strikes,i:0})
   return start+duration
  }
- let end=add(kind,.42+Math.random()*1.17)
- if(Math.random()<.47)end=add(kind==='glass'?'handle':'glass',end+.18+Math.random()*.55)
- return {o,events,t:0,walk:0,side:Math.random()<.5?-1:1,hold:end+.52+Math.random()*.74}
+ let end=add(kind,.45+Math.random()*.85)
+ // A pause, a step along the door and a second inspection before leaving.
+ end=add(o.stall?(kind==='knock'?'handle':'knock'):kind==='glass'?'handle':'glass',end+.7+Math.random()*1.15)
+ if(Math.random()<.43)end=add(Math.random()<.55?'knock':'handle',end+.55+Math.random()*.9)
+ return {o,events,t:0,walk:0,side:Math.random()<.5?-1:1,hold:end+1.15+Math.random()*1.55}
 }
 function act22(w,t){
  const o=w.o
@@ -3316,7 +3324,8 @@ function act22(w,t){
   const pulse=glass?0:Math.exp(-since*19)
   const kick=pulse*Math.cos(69*since)
   o.g.rotation.y=kick*(pull?.009:.006)
-  if(pull)for(const m of o.grips22)m.position.set(kick*.006,-.013*pulse,.012*kick)
+  if(o.stall)o.leaf.rotation.y=-kick*(pull?.029:.012)
+  if(pull)for(const m of o.grips22||[])m.position.set(kick*.006,-.013*pulse,.012*kick)
   const slide24=e.force24&&w.pulled24?T.MathUtils.smoothstep(o.open,0,.74):0
   return {glass,pull,blend,pulse,slide24,force24:e.force24,side:pull?-o.dir:w.side,z:pull?o.dir*(-.59+.38*slide24):w.side*(glass?.37:.28)}
  }
@@ -3359,7 +3368,7 @@ const flightChase18=(()=>{
  function follow(dt,dist){
   if(!unlocked||won)return
   if(actor?.root.userData.phase==='caught')return
-  if(actor&&['listen21','retreat19'].includes(actor.root.userData.phase)){route=[];at=end=pace=0;return}
+  if(actor&&['listen21','retreat19','shelter34'].includes(actor.root.userData.phase)){actor.path18=null;route=[];at=end=pace=0;return}
   if(actor&&!actor.root.visible){reset(.85);return}
   if(actor&&!actor.path18&&route.length===0){
    if(z< -27.5&&actor.root.position.z< -26){
@@ -3369,7 +3378,11 @@ const flightChase18=(()=>{
    }
    return
   }
-  if(refuge){if(actor||route.length)reset(.62);return}
+  if(refuge){
+   if(actor){actor.path18=null;route=[];at=end=pace=0}
+   else if(route.length){route=[];at=end=pace=0;delay=.62}
+   return
+  }
   if(delay>0){delay-=dt;return}
   add()
   if(!actor){
@@ -5083,6 +5096,58 @@ function buildStudent(profile,index){
  const hunt19=()=>state==='rush'||state==='turn'||state==='change'
  let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,retreat29=null
  const path19=[],back19=[]
+ let shelter34=null,leave34=false,exposed34=0
+ function searchStops34(o){
+  const points=[],cx=o.x,cz=o.z
+  function add(u,v){
+   if(!free(u,v)||Math.hypot(u-cx,v-cz)<(o.locker?.85:.84)||points.some(p=>Math.hypot(p.x-u,p.z-v)<.27))return
+   if(!o.locker&&circuit(u,v)!==circuit(cx,cz))return
+   if(o.locker&&(v>6.01||v<4.05))return
+   points.push({x:u,z:v})
+  }
+  // Stay on the visible, walkable side of real furniture. The player looks
+  // through the existing slats or between the actual desk legs, never through a wall.
+  if(o.locker){
+   for(const dz of [-1.12,-1.53,-1.87])for(const dx of [0,-.54,.54,-.97,.97])add(cx+dx,cz+dz)
+  }else{
+   for(const r of [1.13,1.39,1.65,1.91])for(const a of [0,-.56,.56,-1.12,1.12,-1.57,1.57,2.35,-2.35,pi])add(cx+sin(a)*r,cz-cos(a)*r)
+  }
+  // Prioritize a point directly in front, followed by the two sides of the cover.
+  points.sort((a,b)=>Math.hypot(a.x-cx,a.z-(cz-1.27))-
+   Math.hypot(b.x-cx,b.z-(cz-1.27)))
+  const first=points[0]
+  if(!first){add(x,z);if(!points.length&&free(root.position.x,root.position.z))points.push({x:root.position.x,z:root.position.z});return points}
+  const route=[first]
+  const side=Math.random()<.5?-1:1
+  for(const sign of [side,-side,side]){
+   const candidates=points.filter(p=>!route.includes(p)&&Math.sign(p.x-cx)===sign)
+   candidates.sort((a,b)=>Math.abs(a.z-first.z)-Math.abs(b.z-first.z)+.25*(Math.abs(a.x-cx)-Math.abs(b.x-cx)))
+   const chosen=candidates.find(p=>Math.hypot(p.x-route.at(-1).x,p.z-route.at(-1).z)>.55)
+   if(chosen)route.push(chosen)
+  }
+  if(route.length<2){const q=points.find(p=>Math.hypot(p.x-first.x,p.z-first.z)>.65);if(q)route.push(q)}
+  return route
+ }
+ profile.searchShelter34=o=>{
+  if(!root.visible||!o||state==='caught'||shelter34?.spot===o)return
+  const stops=searchStops34(o)
+  if(!stops.length)return
+  profile.path18=null;bridge21.length=0;crossing16=null;guard23=null;launch22=null;fromSeat18=null
+  path19.length=back19.length=0;back19.push(root.position.clone());search22=null;replan19=0
+  switchTo('shelter34');leave34=false;veil20.value=1;shade.visible=true
+  shelter34={spot:o,stops,i:0,wait:0,arrived:false,reach:0,walk:0,checks:0,limit:10.4+Math.random()*5.5,side:Math.random()<.5?-1:1}
+  morph=Math.max(morph,.78);o.searching34=true
+  notify('발소리가 가까워진다')
+ }
+ profile.leaveShelter34=()=>{
+  if(state!=='shelter34'&&!(state==='retreat19'&&leave34))return
+  const d=Math.hypot(root.position.x-x,root.position.z-z)
+  if(d<=6.8&&clear(x,z)){
+   if(shelter34)shelter34.spot.searching34=false
+   leave34=false;goalX=x;goalZ=z;switchTo('rush');exposed34=elapsed+.72
+   progress();cue17('inhale',root.position.x,root.position.z);notify('도망치세요!')
+  }else if(state==='shelter34')profile.safe19()
+ }
  // Samples are stored at absolute building height, even over several landings.
  profile.relay21=direction=>{
   if(!hunt19()||!root.visible)return null
@@ -5110,7 +5175,9 @@ function buildStudent(profile,index){
   notify('문 너머에서 발소리가 들린다')
  }
  profile.safe19=()=>{
-  if(!(hunt19()||watch21)||!root.visible)return
+  if(!(hunt19()||watch21||shelter34)||!root.visible)return
+  leave34=!!(shelter34||watch21)
+  if(shelter34)shelter34.spot.searching34=false
   if(watch21)still22(watch21.o)
   watch21=null;bridge21.length=0
   root.scale.setScalar(hall26?.size??profile.scale)
@@ -5118,6 +5185,8 @@ function buildStudent(profile,index){
  }
  let search22=null,commit23=0,guard23=null
  function switchTo(next){
+  if(next!=='shelter34'&&shelter34){shelter34.spot.searching34=false;shelter34=null}
+  if(next==='hidden'||next==='patrol'){leave34=false;exposed34=0}
   if(next!=='locker24')closeBay24()
   search22=null
   if(next==='rush'){commit23=elapsed+10;blocked29=0}
@@ -5185,19 +5254,30 @@ function buildStudent(profile,index){
   age+=dt;clock+=dt
   if(state!=='peek'&&state!=='retreat19'&&!crossing16&&veil20.value<1)
    veil20.value=Math.min(1,veil20.value+dt*3.9)
-  // A real shelter breaks contact. Opening it again too soon exposes the player.
-  if(state==='retreat19'&&elapsed<commit23&&!refuge&&guard23?.open>.88&&dist<7&&clear(x,z)){
+  // Do not dismiss the pursuer when the avatar enters a hiding spot.
+  // It loses the exact player target, not its physical position or identity.
+  if(state==='retreat19'&&(leave34||elapsed<commit23)&&!refuge&&guard23?.open>.88&&dist<7&&clear(x,z)){
    guard23=null;root.scale.setScalar(hall26?.size??profile.scale);shade.visible=true
    veil20.value=1;goalX=x;goalZ=z;switchTo('rush')
   }
-  if((hunt19()||watch21)&&refuge){guard23=null;profile.safe19();return}
-  if((!track&&!bridge21.length&&hunt19())||state==='retreat19'){
+  if((hunt19()||watch21)&&refuge)profile.searchShelter34(refuge)
+  if((!track&&!bridge21.length&&(hunt19()||state==='shelter34'))||state==='retreat19'){
    pos.y=stairHeight(pos.x,pos.z)-floorY()
    if(state==='retreat19'){
     // Leave the doorway instead of idling/fading in the player's face.
-    const leaveAt=dist>9||!clear(x,z)?2.15:3.3
-    veil20.value=1-T.MathUtils.smoothstep(age,leaveAt,leaveAt+.74)
-    if(age>leaveAt+.76){profile.dismiss();return}
+    if(leave34){
+     // Leave on foot. Never fade beside the player's shelter while in sight.
+     const dx=pos.x-cam.position.x,dz=pos.z-cam.position.z
+     const away=Math.hypot(dx,dz),seen34=away>0&&(dx*forward.value.x+dz*forward.value.z)>-.15*away
+     if(age>3.2&&(away>7.4||!seen34&&away>3.2||away>4.6&&!clear(x,z))){
+      veil20.value=Math.max(0,veil20.value-dt*1.25)
+      if(veil20.value<=.001){profile.dismiss();return}
+     }else veil20.value=Math.min(1,veil20.value+dt*2.4)
+    }else{
+     const leaveAt=dist>9||!clear(x,z)?2.15:3.3
+     veil20.value=1-T.MathUtils.smoothstep(age,leaveAt,leaveAt+.74)
+     if(age>leaveAt+.76){profile.dismiss();return}
+    }
    }
   }
   const eyes16=gaze16.value,fix16=state==='caught'
@@ -5360,24 +5440,55 @@ function buildStudent(profile,index){
     still22(o);watch21=null;switchTo('rush');age=.22
    }else{
     w.walk+=dt
-    const cx=o.x-.83,cz=o.z
+    const cx=o.stall?o.x:o.x-.83,cz=o.stall?o.z-.82:o.z
     if(w.t||Math.hypot(pos.x-cx,pos.z-cz)<.43)w.t+=dt
-    const t=w.t
-    targetX21=cx+.135*Math.sin(t*2.8)
-    targetZ21=cz+w.side*(.96*T.MathUtils.smoothstep(t,.38,1.38)-1.54*T.MathUtils.smoothstep(t,1.62,3.07))
+    const t=w.t,pace34=w.side*(.66*T.MathUtils.smoothstep(t,.25,1.3)-1.26*T.MathUtils.smoothstep(t,1.7,3.3)+1.09*T.MathUtils.smoothstep(t,4.2,5.5))
+    targetX21=cx+(o.stall?pace34:.135*Math.sin(t*2.8))
+    targetZ21=cz+(o.stall?.08*Math.sin(t*2.3):pace34)
     face21=t>0
     event22=act22(w,t)
     if(w.force24)pullDoor24(w,t,pos)
     if(event22){
-     const e=event22,approach=o.g.position.x-(e.glass?.395:.61)
+     const e=event22,approach=o.stall?o.x:o.g.position.x-(e.glass?.395:.61)
      targetX21+=(approach-targetX21)*e.blend
-     targetZ21+=(cz+e.z-targetZ21)*e.blend
+     targetZ21+=((o.stall?o.z-.64:cz+e.z)-targetZ21)*e.blend
     }
-    if(t>w.hold||(!w.t&&w.walk>6.3)||w.walk>9.4){profile.safe19();return}
+    if(t>w.hold||(!w.t&&w.walk>10.3)||w.walk>Math.max(15,w.hold+9)){profile.safe19();return}
    }
   }
+  let hiding34=state==='shelter34'?shelter34:null,peek34=0,faceShelter34=false
+  if(hiding34){
+   const q=hiding34,o=q.spot
+   if(refuge!==o){profile.leaveShelter34();return}
+   q.walk+=dt
+   let p=q.stops[q.i%q.stops.length]
+   if(!free(p.x,p.z)){
+    q.i++;p=q.stops[q.i%q.stops.length];path19.length=0;search22=null
+   }
+   targetX21=p.x;targetZ21=p.z
+   const near=Math.hypot(pos.x-p.x,pos.z-p.z)<.28
+   if(near){
+    faceShelter34=true
+    if(!q.arrived){
+     q.arrived=true;q.checks++;q.wait=.95+Math.random()*1.05+(q.checks%2===0?.85:0)
+     q.reach=0;cue17('scuff',pos.x,pos.z)
+     if(q.checks===1||q.checks%2===0)cue17('breath',pos.x,pos.z)
+    }
+    q.reach+=dt
+    peek34=T.MathUtils.smoothstep(q.reach,.24,.8)*(1-T.MathUtils.smoothstep(q.reach,q.wait-.33,q.wait))
+    if(q.reach>.58&&!q.touched){
+     q.touched=true
+     if(o.locker){o.rattle34=elapsed;cue17('peek',o.x,o.z-.4)}
+     else{cue17('inhale',pos.x,pos.z);hit(136,.095,.14,0,0,true)}
+    }
+    if(q.reach>=q.wait){
+     q.i++;q.arrived=false;q.touched=false;q.reach=0;path19.length=0;search22=null;replan19=0
+    }
+   }
+   if(q.walk>q.limit&&q.checks>=3||q.walk>24){profile.safe19();return}
+  }
   const hunting=hunt19()
-  const routing21=hunting||!!watch21
+  const routing21=hunting||!!watch21||!!hiding34
   let obstructed29=false
   if(routing21&&!track){
    const last=path19[path19.length-1]
@@ -5427,7 +5538,7 @@ function buildStudent(profile,index){
    }
    if(routing21){
     if(pos.distanceTo(back19[back19.length-1])>.39){back19.push(pos.clone());if(back19.length>40)back19.shift()}
-    if(hunting&&state==='rush'&&!bridge21.length&&age>.15&&line&&dist<.84&&clear(x,z))switchTo('caught')
+    if(hunting&&state==='rush'&&!refuge&&!bridge21.length&&age>.15&&elapsed>=exposed34&&line&&dist<.84&&clear(x,z))switchTo('caught')
    }
   }
   if(state==='caught'){
@@ -5474,6 +5585,7 @@ function buildStudent(profile,index){
    }
   }
   if(state==='rush')speed=ghostPace25
+  if(hiding34)speed=faceShelter34?0:Math.min(ghostPace25,Math.hypot(tx-pos.x,tz-pos.z)>3.2?ghostPace25:1.43)
   if(watch21)speed=face21?(event22?2.82:1.39):Math.min(ghostPace25,.85+dist*.67)
   if(state==='retreat19'){
    while(back19.length&&pos.distanceTo(back19[back19.length-1])<.34)back19.pop()
@@ -5518,7 +5630,7 @@ function buildStudent(profile,index){
    tx=a.x;tz=a.z;relay21=a
   }
   const walkAngle21=Math.atan2(tx-pos.x,tz-pos.z)
-  const desired=face21?Math.atan2(watch21.o.x-pos.x,watch21.o.z+(event22?.z||0)*(event22?.blend||0)-pos.z):state==='caught'?aim:walkAngle21,err=wrap(desired-angle)
+  const desired=faceShelter34?Math.atan2(hiding34.spot.x-pos.x,hiding34.spot.z-pos.z):face21?Math.atan2(watch21.o.x-pos.x,watch21.o.z+(event22?.z||0)*(event22?.blend||0)-pos.z):state==='caught'?aim:walkAngle21,err=wrap(desired-angle)
   bank21=ease(bank21,state==='rush'?T.MathUtils.clamp(err,-.94,.94):0,9)
   if(pivoting)angle=crossing16.turnFrom+wrap(aim-crossing16.turnFrom)*snap17
   else if(state==='turn'&&age>(reveal23?.075:.13)){
@@ -5563,6 +5675,12 @@ function buildStudent(profile,index){
   // after investigating. Visible or moving pursuers never time out.
   if(state==='rush'&&!track&&!relay21&&!watch21){
    blocked29=obstructed29&&distance<dt*.19?blocked29+dt:Math.max(0,blocked29-dt*2.5)
+   if(blocked29>1.15&&!refuge){
+    const room34=circuit(x,z)
+    const o=doors.filter(d=>!d.open&&!d.goal&&(d.stall?z>10.76&&z<12.6&&Math.abs(x-d.x)<.78&&(pos.z<10.46||Math.abs(pos.x-d.x)>.8):room34===d.id-1&&circuit(pos.x,pos.z)!==room34))
+      .sort((a,b)=>Math.hypot(pos.x-a.x,pos.z-a.z)-Math.hypot(pos.x-b.x,pos.z-b.z))[0]
+    if(o){profile.wait21(o);return}
+   }
    if(blocked29>3.65){profile.safe19();return}
   }else blocked29=0
   if(crossing16)crossing16.stall=speed>0&&distance<.001?crossing16.stall+dt:0
@@ -5576,7 +5694,7 @@ function buildStudent(profile,index){
   const contact=state==='caught'?Math.sin(Math.min(1,age/.68)*pi):0
   const tension=state==='change'?sin(age*pi/span23):0
   const onset23=reveal23?.onset??.127
-  morph=ease(morph,pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,Math.max(0,onset23-.1),onset23+(reveal23?.133:.211)):dash||(departing&&crossing16.fast)||state==='rush'||state==='listen21'||state==='retreat19'||state==='caught'?1:0,19)
+  morph=ease(morph,pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,Math.max(0,onset23-.1),onset23+(reveal23?.133:.211)):dash||(departing&&crossing16.fast)||state==='rush'||state==='listen21'||state==='shelter34'||state==='retreat19'||state==='caught'?1:0,19)
   if(ignoring&&dist<2.64){
    // A short involuntary look as the two shoulders cross.
    const startle20=Math.exp(-(((dist-1.47)/.43)**2))
@@ -5633,6 +5751,16 @@ function buildStudent(profile,index){
   body.rotation.z+=.147*bank21
   neck.rotation.y+=.18*bank21+(face21?.18*sin(age*3.4):0)
   if(face21)neck.rotation.z+=.27*sin(age*2.1)
+  if(hiding34&&peek34>0){
+   const side=hiding34.side*(hiding34.checks%2?1:-1),below=!hiding34.spot.locker
+   // Weight shifts into a shallow squat; the head and upper body follow the real skeleton.
+   hips.position.y-=(below?.23:.06)*peek34
+   hips.position.x+=side*.034*peek34
+   body.rotation.x+=(below?.61:.24)*peek34
+   body.rotation.z+=side*.115*peek34
+   neck.rotation.x+=(below?.24:-.05)*peek34
+   neck.rotation.z+=side*.19*peek34
+  }
   if(event22){
    const e=event22,k=e.blend
    body.rotation.x+=(e.glass?.19:.082)*k
@@ -5679,7 +5807,7 @@ function buildStudent(profile,index){
   // Tied to travelled distance, this cannot move the collision root or trigger a footfall.
   const side22=hall26?.side??(index===0||index===3?-1:1)
   const running22=state==='rush'||dash
-  const stalking22=stroll||ignoring||face21||departing
+  const stalking22=stroll||ignoring||face21||departing||!!hiding34||state==='retreat19'
   const menace22=(running22?1:stalking22?.69:state==='turn'||state==='change'||pivoting?.9:0)*motion22
   const pace22=(phase/(pi*(5+index))+.137*index)%1
   const gather22=T.MathUtils.smoothstep(pace22,.28,.58)-T.MathUtils.smoothstep(pace22,.58,.662)
@@ -5708,7 +5836,7 @@ function buildStudent(profile,index){
   const liveGap23=Math.hypot(x-pos.x,z-pos.z)
   const close23=(state==='rush'||state==='change'||state==='caught')?
      (1-T.MathUtils.smoothstep(liveGap23,.81,1.97))*(state==='caught'?1-T.MathUtils.smoothstep(age,.03,.24):1):0
-  const moving23=running22||stroll||ignoring||departing
+  const moving23=running22||stroll||ignoring||departing||!!hiding34||!!watch21||state==='retreat19'
   const flat23=moving23&&!flight20&&climb20<.01
   const step23=stepLength23/root.scale.y
   const stance23=Math.min(.548-.239*run+(hall26?.stance??0)*(1-.62*run),.40/step23)
@@ -5838,7 +5966,7 @@ function buildStudent(profile,index){
    skirt28.rotation.z=.055*strideWave23
   }else if(hall26?.kind==='headless'){
    // Search by touch: shoulders lead, both arms feel in opposing phases.
-   body.rotation.x=Math.min(.44,body.rotation.x+.055+.055*run)
+   body.rotation.x=Math.min(hiding34?.84:.44,body.rotation.x+.055+.055*run)
    body.rotation.y+=.080*sin(clock*4.3)*drive
    body.rotation.z+=.048*sin(phase*.5+.7)*drive
    if(state==='caught'){body.rotation.x+=.17*approach24;hips.position.y-=.07*impact24}
@@ -5930,6 +6058,11 @@ function buildStudent(profile,index){
     continue
    }
    const favored22=s===side22
+   if(hiding34&&peek34>0){
+    const side=hiding34.side*(hiding34.checks%2?1:-1),k=peek34,reach=s===side?k:k*.28
+    articulate(l,dt,clock,-.18-.64*reach,.16+.20*reach,-.38-.52*reach,.21*s,.23+.39*reach,.25+.40*reach,.075*reach)
+    continue
+   }
    if(moving23){
     const back=s*cos(phase+.17-(favored22?.39:-.16)*arrest22)*drive
     const fore=s*cos(phase-.35)*drive
@@ -6010,6 +6143,7 @@ function buildStudent(profile,index){
   face.morphTargetInfluences[1]=morph*response24*sculpt27
   actorLight.value=(event22?.glass?.28*event22.blend:0)+(ignoring||pivoting?.56+.44*snap17:stroll?.52+.16*wind16:.018+.982*morph)*((.84+.21*cos(pos.z*1.39)+.59*morph)*(.085+.68*(levels[circuit(pos.x,pos.z)]??0))+.23*morph+beam.value*.38*Math.max(0,Math.cos(aim-yaw))**26)
   if(hall26)actorLight.value+=.075*beam6*(1-T.MathUtils.smoothstep(dist,2.3,9.5))
+  if(hiding34)actorLight.value+=.105*(1-T.MathUtils.smoothstep(dist,2.6,8.0))+.045*peek34
   if(state==='caught')actorLight.value+=.09+.22*impact24
   if(crossing16)actorLight.value+=.074+.051*Math.max(0,1-dist/4)+(ignoring?.095*morph:0)
  }
@@ -6282,7 +6416,7 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
   plates.push({panel,sx,sz,i})
  }
  const dust=new T.InstancedMesh(chipGeo34,chipMat34,76)
- scene.add(dust)
+ dust.visible=false;scene.add(dust)
  for(let i=0;i<dust.count;i++){
   const size=i<11?.085+rand34()*.15:.012+.061*rand34()
   shards.push([rand34()*6.28,.17+rand34()*1.54,size,rand34()*.155])
@@ -6842,416 +6976,16 @@ const haunt7=(()=>{
   }
  }
 })()
-// A distant walk through the aisle is possible only after losing a nearby pursuer.
-let aisle22=null
+// The locker leaf responds only when the actual pursuer reaches it.
 const hide9={
- reset(){aisle22?.reset()},
+ reset(){if(refuge?.locker)refuge.door10.rotation.y=0},
  tick(){
-  if(refuge?.escaped&&!aisle22)aisle22=aisleVisitor22()
-  if(aisle22)aisle22.tick()
+  if(!refuge?.locker)return
+  const t=elapsed-(refuge.rattle34??-100)
+  const open=t<1.12?T.MathUtils.smoothstep(t,.04,.37)*(1-T.MathUtils.smoothstep(t,.55,1.12)):0
+  const quiver=t<.46?(calm?.009:.037)*Math.sin(t*52)*Math.exp(-t*8):0
+  refuge.door10.rotation.y=-(calm?.045:.13)*open+quiver
  }
-}
-function aisleVisitor22(){
- const group=new T.Group(),head=new T.Group()
- group.visible=false;group.name='Aisle visitor';scene.add(group);group.add(head)
- const smooth=T.MathUtils.smoothstep,random=(a,b)=>a+Math.random()*(b-a)
- const map=apparition15
- const tile={value:new T.Vector2()},socket={value:new T.Vector2()},gaze={value:new T.Vector2()},light={value:0}
- // Keep atlas landmarks fixed to the undeformed surface as the jaw tapers.
- const skin=new T.ShaderMaterial({
-  uniforms:{atlas:map,tile,socket,gaze,light},
-  vertexShader:`attribute vec3 landmark20;
-   varying vec3 site,n20;void main(){
-    site=landmark20;n20=normalMatrix*normal;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-   }`,
-  fragmentShader:`uniform sampler2D atlas;uniform vec2 tile,socket,gaze;uniform float light;varying vec3 site,n20;
-  void main(){
-   float y=site.y>.12?socket.y-(site.y-.12)*socket.y/.84:
-    (site.y>-.52?socket.y+(.12-site.y)*(.745-socket.y)/.64:.745+(-site.y-.52)*.49);
-   vec2 uv=vec2(.5+site.x*.54,y);
-   vec2 delta=uv-socket;
-   if(uv.x>.5)delta.x=uv.x-(tile.y>.5?mix(.719,.704,tile.x):mix(.722,.738,tile.x));
-   float live=1.-step(.5,tile.x)*(1.-step(.5,tile.y))*step(.5,uv.x);
-   float eye=(1.-smoothstep(.43,1.,length(delta/vec2(.088,.049))))*live;
-   vec2 gazeUV=uv;
-   vec3 raw=texture2D(atlas,(tile+vec2(0.,1.)+clamp(gazeUV,.015,.985)*vec2(1.,-1.))*.5).rgb;
-   vec3 color=mix(raw,vec3(dot(raw,vec3(.26,.64,.1))),.33)*vec3(.73,.81,.84);
-   vec3 N=normalize(n20);
-   float fall=smoothstep(.09,.69,site.z)*(1.-smoothstep(.642,.90,abs(site.x)));
-   float diffuse=.67+.51*max(0.,dot(N,vec3(-.37,.45,.81)));
-   float pore=fract(52.982*fract(dot(floor(uv*522.),vec2(.06711,.005838))));
-   color*=fall*diffuse*(1.+.234*(pore-.5)*(1.-smoothstep(.002,.012,fwidth(uv.x))));
-   float run=abs(delta.x-.023+.005*sin(47.*uv.y)+.008*sin(23.*uv.y));
-   float wet=smoothstep(.024,.066,delta.y)*(1.-smoothstep(.15,.32,delta.y));
-   color*=1.-.57*wet*(1.-smoothstep(.001,.014,run));
-   color+=vec3(.044,.046,.052)*wet*(1.-smoothstep(.0,.003,abs(run-.005)));
-   float empty27=1.-smoothstep(.77,1.14,length(delta/vec2(.105,.061)));
-   color=mix(color,vec3(.0017,.0018,.002),empty27*.998);
-   gl_FragColor=vec4((color+.002)*light,1.);
-   #include <colorspace_fragment>
-  }`
- })
- const skull=new T.SphereGeometry(1,72,56),p=skull.attributes.position
- skull.setAttribute('landmark20',p.clone())
- for(let i=0;i<p.count;i++){
-  const a=p.getX(i),b=p.getY(i),c=p.getZ(i),x=Math.abs(a)
-  const bulge=(u,v,w,h)=>Math.exp(-(((x-u)/w)**2+((b-v)/h)**2))
-  const nose=.13*bulge(0,-.153,.128,.123)+.097*bulge(0,.01,.113,.33)+.031*bulge(.132,-.179,.069,.065)
-  const sculpt=.089*bulge(.47,-.063,.21,.14)-.127*bulge(.377,.115,.213,.104)+.059*bulge(.41,.235,.37,.069)
-  const hollow=bulge(.527,-.344,.227,.193),jaw=bulge(.51,-.57,.243,.136)
-  const faceWidth=1-.133*hollow+.078*jaw-.043*bulge(.81,.22,.21,.15)+Math.min(0,b)*.271
-  const mouth=.053*bulge(.204,-.535,.059,.171)-.117*bulge(0,-.514,.177,.168)
-  const fold=-.035*bulge(.197+.234*Math.max(0,-b),-.325,.044,.141)
-  p.setXYZ(i,a*faceWidth+.047*Math.min(0,b)**2,b+Math.min(0,b)*.065,c+Math.max(c,0)*(nose+sculpt-.118*hollow+mouth+fold))
- }
- skull.computeVertexNormals()
- const face=new T.Mesh(skull,skin);face.scale.set(.105,.147,.109);head.add(face)
- // One scalp and hundreds of tapered wet strands in a single draw.
- const mane20=new T.BufferGeometry(),xyz20=[],attr20=[],tri20=[]
- const grain20=i=>.5+.5*Math.sin(21.71*i+2.7*Math.sin(13.47*i))
- function lock20(a,y,r,w,grey,seed){
-  const shell=Math.sqrt(Math.max(.0006,1-(Math.max(y-.011,0)/.153)**2))
-  xyz20.push(.114*Math.sin(a)*shell*r,y,.13*Math.cos(a)*shell*r-.009)
-  attr20.push(w,grey,seed)
- }
- function quad20(q,n){tri20.push(q-n,q,q+1,q+1,q+1-n,q-n)}
- for(let k=0;k<=11;k++)for(let j=0;j<=64;j++){
-  const a=j*Math.PI/32,q=xyz20.length/3,y=.164-(k/11)**2*(.263-(.188+.006*Math.cos(13*a))*smooth(Math.cos(a),.37,.9))
-  lock20(a,y,1,0,.36,0)
-  if(k&&j<64)quad20(q,65)
- }
- for(let i=0;i<90;i++){
-  const seed=grain20(i+27),base=(i+.42*seed)*Math.PI/45-Math.PI
-  const rear=smooth(Math.abs(base),.54,1.14),side=base<0?-1:1
-  const hem=.03+.05*seed-rear*(.19+.14*grain20(7*i))
-  for(let f=0;f<4;f++){
-   const n=f?2:4,id=grain20(13*i+17*f),end=hem-(f?.007+id*.067:0)-(i%16===1?.047:0)
-   const width=[.064,.023,.008,.004][f]*(.78+.44*id)
-   for(let k=0;k<=13;k++){
-    const t=k/13,y=.163-(.163-end)*t**1.58,q=xyz20.length/3
-    const a=base+(.138*side*(1-rear)+.20*(seed-.5))*t+.066*t*Math.sin(6*t+seed*6)+.11*(id-.5)*t
-    for(let j=0;j<n;j++){
-     const b=j*2/(n-1)-1,r=1.018+.028*seed+.019*f+.021*(1-b*b)+.029*t*Math.sin(9*t+id*5)
-     lock20(a+b*width*(1-.993*t**1.86),y,r,t*t*(.14+.86*rear),.51+.83*seed+.39*(1-b*b),id)
-    }
-    if(k)for(let j=0;j<n-1;j++)quad20(q+j,n)
-   }
-  }
- }
- mane20.setAttribute('position',new T.Float32BufferAttribute(xyz20,3))
- mane20.setAttribute('tuft20',new T.Float32BufferAttribute(attr20,3))
- mane20.setIndex(tri20);mane20.computeVertexNormals()
- const hang20={value:new T.Vector3()}
- const wetHair20=new T.ShaderMaterial({
-  side:T.DoubleSide,uniforms:{light,hang20},
-  vertexShader:`attribute vec3 tuft20;uniform vec3 hang20;varying float gloss;
-   void main(){
-    vec3 p=position;
-    float w=tuft20.x;
-    p.x+=w*(hang20.x+.009*sin(hang20.y*4.8+tuft20.z*6.))*(.8+.4*tuft20.z);
-    p.z+=w*hang20.z;
-    float shine=pow(abs(dot(normalize(normalMatrix*normal),normalize(vec3(-.28,.43,.84)))),8.);
-    gloss=tuft20.y*(.004+.034*shine+.004*sin(position.y*47.+tuft20.z*8.));
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-   }`,
-  fragmentShader:`uniform float light;varying float gloss;
-   void main(){
-    gl_FragColor=vec4(vec3(.83,.87,.95)*(.001+gloss)*light,1.);
-    #include <colorspace_fragment>
-   }`
- })
- const hair20=new T.Mesh(mane20,wetHair20);head.add(hair20)
- const nape20=new T.CylinderGeometry(.062,.045,1,26,12)
- const skinPos20=nape20.attributes.position
- for(let i=0;i<skinPos20.count;i++){
-  const x=skinPos20.getX(i),y=skinPos20.getY(i),z=skinPos20.getZ(i)
-  const tendon=Math.exp(-(((Math.abs(x)-.024-.013*y)/.008)**2))
-  skinPos20.setZ(i,z+.006*tendon*smooth(z,.004,.031)+.0015*Math.sin(37*y+9*x))
- }
- nape20.computeVertexNormals()
- const bridge20=new T.Mesh(nape20,new T.MeshBasicMaterial({color:0x201d20}))
- const spine20=new T.Vector3(),north20=new T.Vector3(0,1,0)
- group.add(bridge20)
- // One uninterrupted surface from the arch through both ankle bones to the knee.
- // Joint weights blend the sole's planted transform into the shin's rotation.
- const limbs=[],sine=Math.sin,cosine=Math.cos
- const aisleLight={value:0},visibility={value:0}
- const liveMat=(shin,cloth=false)=>new T.ShaderMaterial({
-  uniforms:{shin:{value:shin},grip:{value:0},power:aisleLight,presence:visibility,grain:{value:surfaces[1]}},
-  defines:{WOOL:cloth?1:0},
-  vertexShader:`uniform mat3 shin;uniform float grip; attribute vec3 tone;
-   varying vec3 albedo,site,n;varying float height;
-   void main(){
-    site=position;albedo=tone;
-    vec3 p=position,nn=normal;
-    #if WOOL == 0
-     vec3 a=vec3(0.,.072,0.);
-     float weight=smoothstep(.046,.146,p.y);
-     p=mix(p,a+shin*(p-a),weight);
-     nn=mix(nn,shin*normal,weight);
-    #endif
-    if(grip>.0){
-     float flex=1.-smoothstep(.012,.097,p.y);
-     p.z-=grip*flex*flex*(.032+.013*sin(91.*p.x));
-     p.y+=grip*flex*.014;p.x*=1.+.21*flex*grip;
-    }
-    n=normalMatrix*nn;
-    height=(modelMatrix*vec4(p,1.)).y;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-   }`,
-  fragmentShader:`uniform float power,presence;uniform sampler2D grain;
-   varying vec3 albedo,site,n;varying float height;
-   void main(){
-    vec3 norm=normalize(n);
-    vec2 uv=vec2(site.x+.81*site.z,site.y-site.z*.46);
-    float dust=texture2D(grain,uv*4.7).g;
-    float bloom=texture2D(grain,uv*1.9+vec2(.2,.55)).r;
-    float key=clamp(dot(norm,normalize(vec3(-.62,.4,.61)))*.73+.3,0.,1.);
-    float edge=pow(max(0.,1.-abs(norm.z)),3.);
-    vec3 col=albedo;
-    #if WOOL == 0
-     // Broken capillaries, uneven pigment and waxy highlights stay on the skin.
-     float w=site.x+site.z*.38+sin(uv.y*39.)*.004+.0015*sin(uv.y*116.);
-     float line=abs(sin(137.*w+.7*sin(23.*site.y)+1.6*bloom));
-     float vein=(1.-smoothstep(.026,.15+fwidth(line)*.45,line))*smoothstep(.38,.61,dust);
-     vec3 stain=mix(vec3(.46,.39,.47),vec3(1.),smoothstep(.22,.65,bloom*.54+dust*.46));
-     col*=stain*mix(vec3(1.),vec3(.38,.65,.64),vein*.83);
-     col*=mix(vec3(.44,.35,.32),vec3(1.),smoothstep(.004,.037,site.y+.012*dust));
-     float dew=pow(max(0.,dot(norm,normalize(vec3(-.41,.31,.853)))),31.);
-     col=col*(.071+.50*key*key+.08*power)+vec3(.014,.018,.023)*edge+vec3(.03,.029,.027)*dew*(.21+dust);
-     col*=1.-.57*smoothstep(.24,.54,height);
-    #else
-     col*=.24+.72*key+.32*dust;
-     col+=vec3(.008,.01,.013)*edge;
-    #endif
-    col*=.25+.75*smoothstep(.001,.039,height);
-    gl_FragColor=vec4(col*presence,1.);
-    #include <colorspace_fragment>
-   }`
- })
- // Smoothed, asymmetric rings. The extra surfaces for toes and nails share the sole buffer.
- function form(){
-  const pos=[],tone=[],ix=[]
-  function sweep(rows,segments,fn){
-   const start=pos.length/3,n=segments
-   for(let b=0;b<=(rows.length-1)*3;b++){
-    const i=Math.min(rows.length-2,Math.floor(b/3)),t=b/3-i
-    const row=rows[i].map((a,j)=>{
-     const l=(rows[i-1]||rows[i])[j],r=rows[i+1][j],next=(rows[i+2]||rows[i+1])[j]
-     const slope=(u,v)=>u*v<=0?0:2*u*v/(u+v)
-     return a+(r-a)*t*t*(3-2*t)+t*(1-t)*((1-t)*slope(a-l,r-a)-t*slope(r-a,next-r))
-    })
-    for(let j=0;j<n;j++){
-     const theta=Math.PI*2*j/n
-     const [x,y,z,r,g,h]=fn(row,cosine(theta),sine(theta),theta)
-     pos.push(x,y,z);tone.push(r,g,h)
-     const k=start+b*n+j,m=start+b*n+(j+1)%n
-     if(b)ix.push(k-n,k,m,m,m-n,k-n)
-    }
-   }
-  }
-  function mesh(mat){
-   const g=new T.BufferGeometry()
-   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-   g.setAttribute('tone',new T.Float32BufferAttribute(tone,3));g.setIndex(ix);g.computeVertexNormals()
-   const m=new T.Mesh(g,mat);group.add(m);limbs.push(m)
-   return m
-  }
-  return {sweep,mesh}
- }
- const floorShadow=new T.PlaneGeometry(.255,.405)
- const feet=[-1,1].map(s=>{
-  const wave=(v,k)=>Math.exp(-((v/k)**2))
-  const base=form(),tibia=new T.Matrix3(),mat=liveMat(tibia)
-  base.sweep([
-   [.002,.039,.085,.039],[.007,.045,.102,.049],[.016,.049,.108,.051],
-   [.028,.049,.107,.051],[.039,.046,.098,.045],[.048,.041,.078,.028],
-   [.054,.039,.06,.014],[.066,.036,.049,.006],[.08,.032,.04,-.001],
-   [.097,.028,.036,-.003],[.127,.027,.033,-.004],[.16,.03,.034,-.006],
-   [.199,.034,.039,-.009],[.241,.041,.044,-.012],[.279,.048,.051,-.016],
-   [.313,.05,.053,-.018],[.346,.047,.049,-.012],[.39,.041,.043,-.003],
-   [.417,.044,.045,.003],[.446,.052,.05,.007],[.471,.055,.053,.008],
-   [.492,.05,.047,.005],[.518,.035,.036,.001],[.53,.002,.002,0]
-  ],44,([y,w,d,cz],a,b,theta)=>{
-   const inside=-s*a,heel=1-smooth(y,.036,.094)
-   const bony=wave(y-.079-.011*inside,.013)*Math.abs(a)**6
-   const mound=wave(y-.035,.032)*smooth(b,.12,.93)
-   const calves=wave(y-.287-.025*inside,.073),shin=wave(y-.25,.151)
-   const crest=wave(a+.18*s,.185)*Math.max(b,0)*shin
-   const arch=.023*wave(cz+d*b-.04,.045)*(.48+.47*inside)*heel
-   const x=a*(w+.0075*bony+.0038*calves*inside+.0026*calves)+s*(.004*calves-.003*shin-.006*mound)
-   const tendon=.0027*sine(x*305+y*91)*wave(y-.06,.036)*Math.max(0,b)
-   const knee=wave(y-.455,.027)*smooth(b,.42,1)
-   const z=cz+b*d+.005*crest+.006*knee+tendon-.004*wave(a,.23)*Math.max(0,-b)*wave(y-.13,.055)
-   const v=(.88+.08*calves+.18*crest+.11*bony-.27*knee-.19*wave(y-.09,.018))*(.97+.056*sine(5*theta+17*y))
-   return [x,y+arch+.005*mound*(1+b),z,v*.244,v*.191,v*.175]
-  })
-  for(let i=0;i<5;i++){
-   const u=s*[-.036,-.011,.0095,.027,.042][i],length=[.197,.193,.186,.174,.161][i]
-   const w=[.014,.0107,.0093,.0087,.0078][i],h=.0118-.00092*i
-   const toe=(v,a,b)=>{
-    const z=.114+(length-.114)*v
-    const r=.018+h*(.31*wave(v-.41,.16)-.32*wave(v-.79,.21))-.0008*i
-    return [u+w*a+s*.003*(v-.7),r+h*b,z]
-   }
-   // Cross sections advance heelward; the nails arch over the distal joints.
-   base.sweep([[1,.015],[.96,.63],[.87,1],[.74,.95],[.64,.82],[.46,1.04],[.36,.97],[0,1.18]],16,([v,r],a,b)=>{
-    const k=(.65+.29*wave(v-.46,.22)-.25*wave(v-.64,.04))*(.79+.21*b)
-    return [...toe(v,a*r,b*r),k*.229,k*.159,k*.146]
-   })
-   base.sweep([[.975,.05,.48],[.95,.54,.72],[.89,.65,.93],[.834,.61,.97],[.81,.27,.93]],12,([v,r,t],a,b)=>{
-    const k=(.51+.22*b+.1*wave(v-.87,.05))
-    return [...toe(v,a*r,t+.095*b-.16*a*a),.222*k,.193*k,.146*k]
-   })
-  }
-  const sole=base.mesh(mat);sole.name='Barefoot gait'
-  const shade=new T.Mesh(floorShadow,new T.ShaderMaterial({
-   transparent:true,depthWrite:false,uniforms:{opacity:{value:.8}},
-   vertexShader:`varying vec2 v;void main(){v=(uv-.5)*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-   fragmentShader:`varying vec2 v;uniform float opacity;
-    void main(){float a=dot(v,v);gl_FragColor=vec4(.002,.003,.004,opacity*(1.-smoothstep(.065,.94,a)));}`
-  }))
-  group.add(shade);limbs.push(shade)
-  const thigh=form()
-  thigh.sweep([[-.018,.029],[.01,.062],[.043,.072],[.1,.079],[.22,.094],[.35,.111],[.44,.103],[.49,.004]],28,([y,w],a,b,q)=>{
-   const fold=sine(7*q+3*sine(y*19))*.005+.004*sine(y*123+q*4),k=.59+36*fold
-   return [(w+fold)*a,y+.007*sine(q*2+y*13),b*(w+fold)*1.08,k*.016,k*.017,k*.021]
-  })
-  const skirt=thigh.mesh(liveMat(tibia,true))
-  return {sole,shade,tibia,skirt}
- })
- const ankle=new T.Vector3(),knee=new T.Vector3(),hip=new T.Vector3(),axis=new T.Vector3(),up=new T.Vector3(0,1,0)
- const rot=new T.Quaternion(),inv20=new T.Quaternion(),yaw20=new T.Quaternion(),matrix=new T.Matrix4()
- function leg(s,cx,cz,angle,lift,bend,roll,center,depth,weight,dir){
-  const {sole,shade,tibia,skirt}=feet[+(s>0)]
-  const sn=sine(angle),cs=cosine(angle)
-  // Pivot about the ball while the heel rises. The opposite foot takes the weight first.
-  sole.rotation.set(roll,angle,-.043*s*lift/.076,'YXZ')
-  const rise=lift+Math.max(.153*sine(roll),-.045*sine(roll))
-  sole.position.set(cx+sn*.14*(1-cosine(roll)),rise,cz+cs*.14*(1-cosine(roll)))
-  ankle.set(0,.072,0).applyQuaternion(sole.quaternion).add(sole.position)
-  
-  hip.set(center+.074*s*bend,.868-.239*bend+.009*s*weight,depth+s*dir*.071*(1-bend)-.239*bend)
-  axis.subVectors(hip,ankle)
-  const len=axis.length(),arch=Math.sqrt(Math.max(.0001,.408**2-.25*len*len))
-  axis.normalize()
-  // The kneecap follows the toes, then parts to make way for the descending face.
-  knee.set(-dir*(1-bend)+s*.87*bend,.03,.11+.85*bend)
-  knee.addScaledVector(axis,-knee.dot(axis)).normalize().multiplyScalar(arch)
-  knee.addScaledVector(ankle,.5).addScaledVector(hip,.5)
-  axis.subVectors(knee,ankle)
-  const stretch=axis.length()/.398
-  rot.setFromUnitVectors(up,axis.normalize())
-  rot.multiply(yaw20.setFromAxisAngle(up,angle)).premultiply(inv20.copy(sole.quaternion).invert())
-  tibia.setFromMatrix4(matrix.makeRotationFromQuaternion(rot).scale(axis.set(1,stretch,1)))
-  axis.subVectors(hip,knee);skirt.position.copy(knee);skirt.scale.y=axis.length()/.417
-  skirt.quaternion.setFromUnitVectors(up,axis.normalize())
-  shade.position.set(cx+.055*sn,.006,cz+.055*cs)
-  shade.rotation.set(-Math.PI/2,angle,0,'YXZ')
-  shade.material.uniforms.opacity.value=visibility.value*(.86-.53*smooth(rise,0,.09))
- }
- const chest20=new T.Vector3()
- const jacket=form()
- jacket.sweep([[-.14,.107],[-.072,.174],[-.012,.173],[.007,.178],[.11,.154],[.25,.155],[.397,.19],[.45,.191],[.49,.119],[.525,.058]],38,([y,w],a,b,q)=>{
-  const seam=.004*sine(q*12+3*y)+.003*sine(q*9+57*y),d=w+seam
-  const v=.74+seam*28
-  return [d*a,y+.007*sine(q*3),b*d*.75,.022*v,.024*v,.028*v]
- })
- const torso=jacket.mesh(liveMat(new T.Matrix3(),true))
- const hands=[-1,1].map(s=>{
-  const arm=form()
-  arm.sweep([[.166,.044],[.182,.048],[.188,.052],[.195,.05],[.211,.054],[.256,.053],[.31,.058],[.434,.068],[.518,.063],[.558,.012]],24,([y,w],a,b,q)=>{
-   const k=.004*sine(6*q+y*36)+.002*sine(y*142-q)
-   return [a*(w+k),y,b*(w+k)-(y-.18)*.53,.027+2*k,.029+2*k,.035+2*k]
-  })
-  const palm=form()
-  palm.sweep([[.078,.012],[.087,.036],[.099,.042],[.126,.034],[.15,.028],[.162,.028],[.18,.03],[.207,.028],[.22,.012]],24,([y,w],a,b)=>{
-   const knuckle=.002*sine(a*13+y*25)
-   return [a*w,y+.004*s*a,b*(w*.48+knuckle)-.34*(y-.099),.108,.082,.084]
-  })
-  for(let i=0;i<5;i++){
-   const start=i===4?.131:.099,len=[.091,.103,.093,.07,.063][i],side=i===4?-.036:(i-1.5)*.018
-   palm.sweep([[0,.001],[.06,.006],[.18,.007],[.24,.006],[.29,.007],[.49,.007],[.54,.008],[.69,.0075],[.94,.009],[1,.008]],10,([t,w],a,b)=>{
-    const v=.44+.47*t+.13*b
-    return [s*(side*(1.17-.23*t)-.009*sine(5*t))+a*w,start-(1-t)*len,b*w+.025*(1-t)-.014*smooth(1-t,.47,1)-.023*(i===4),.12*v,.092*v,.089*v]
-   })
-  }
-  return [arm.mesh(liveMat(new T.Matrix3(),true)),palm.mesh(liveMat(new T.Matrix3()))]
- })
- let run=null,rest=0
- function reset(){
-  if(run?.spot.locker)run.spot.door10.rotation.y=0
-  run=null;group.visible=false
- }
- function tick(){
-  if(!refuge||won||breach){if(run)reset();return}
-  if(!refuge.escaped)return
-  if(refuge.locker){
-   if(!run)run={spot:refuge}
-   const since=elapsed-(echoes8.visit?.rattle??-100)
-   refuge.door10.rotation.y=since<.62?(calm?.007:.048)*sine(since*52)*Math.exp(-since*8):0
-   return
-  }
-  if(!run){
-   const passes=elapsed>rest&&Math.random()<.42
-   run={spot:refuge,done:!passes,from:Math.random()<.5?-1:1,delay:random(5.3,9.4),
-    pace:random(.39,.54),start:elapsed,beat:-1,pause:random(.47,1.39)}
-   if(passes)rest=elapsed+24
-   group.position.set(refuge.x,0,refuge.z)
-   const i=level-1
-   tile.value.set(i%2,1-Math.floor(i/2));socket.value.set([.301,.313,.293,.32][i],[.255,.144,.246,.244][i])
-  }
-  const r=run,t=elapsed-r.start-r.delay
-  if(r.done||t<0)return
-  const at=r.pace*3,gait=(t-Math.min(r.pause,Math.max(0,t-at)))/r.pace
-  if(gait>6.1){group.visible=false;r.done=true;return}
-  // The passer remains upright and continues past the aisle.
-   const fade=smooth(gait,0,.72)*(1-smooth(gait,5.35,6.1))
-   // Feet plant on successive beats. The last planted foot pivots while the other toes drag.
-   visibility.value=fade
-   aisleLight.value=beam.value+Math.min(.55,(levels[circuit(x,z)]||0)*2)
-   group.visible=head.visible=true
-   const row=refuge.z-refuge.start
-   const depth=row>1.65||(row<0&&row> -2.6)?-.49:-.61
-   const balance=sine(gait*Math.PI+.14)
-   const center=r.from*(3-gait)*.355+.011*balance
-   for(const s of [-1,1]){
-    const lead=s*r.from<0?1:0
-    const cycle=Math.floor((gait+lead)/2)*2-lead
-    const travel=smooth(gait-cycle,1,2),step=cycle+2*travel
-    const lift=(lead?.057:.044)*sine(travel*Math.PI)
-    const cx=r.from*(2.5-step)*.355
-    const push=sine(travel*2*Math.PI)*(.19+.072*r.from*s)
-    leg(s,cx,depth+s*r.from*.067,-r.from*1.57+.12*s,lift,0,push,center,depth,balance,r.from)
-   }
-   chest20.set(center,1.37,depth)
-   torso.position.set(center,.851+.014*balance,depth)
-   torso.rotation.set(.09,-r.from*1.57+.061*balance,.05*balance,'YXZ')
-   for(const s of [-1,1])for(const m of hands[+(s>0)]){
-    m.position.set(center+.088*s*balance,.686+.017*balance,depth+.184*s)
-    m.rotation.set(.05*s,-r.from*1.57,.19*s*balance)
-   }
-   if(r.beat!==Math.floor(gait)){
-    r.beat=Math.floor(gait)
-    const bus=echoes8.position(refuge.x+center,refuge.z+depth,.075,.67)
-    if(bus){hit(137,.118,.13,0,0,true,bus);hit(658,.096,.16,.038,0,false,bus)}
-   }
-  head.position.set(center-.041*r.from,1.51+.014*balance,depth)
-  head.rotation.set(.18,-r.from*1.45,.09*balance)
-  light.value=fade*.24
-  hang20.value.set(-head.rotation.z*.235,t,0)
-  bridge20.visible=true
-  if(bridge20.visible){
-   spine20.set(0,.006,-.054).applyQuaternion(head.quaternion).add(head.position)
-   bridge20.position.lerpVectors(spine20,chest20,.5)
-   spine20.subVectors(chest20,spine20)
-   bridge20.scale.y=spine20.length()+.052
-   bridge20.quaternion.setFromUnitVectors(north20,spine20.normalize())
-   bridge20.material.color.setRGB(.037*light.value,.029*light.value,.032*light.value)
-  }
- }
- return {tick,reset}
 }
 // One transform pass for the shadow cameras, mirror and main view.
 scene.matrixWorldAutoUpdate=false
@@ -7378,6 +7112,7 @@ function frame(now){
  swing34(dt);updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick()
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
+ if(refuge&&refuge.searching34&&$('count').textContent!=='숨을 죽이세요.')$('count').textContent='숨을 죽이세요.'
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
  updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();cast10(dt);if(!refuge)reflectRoom();world25();submit23()
