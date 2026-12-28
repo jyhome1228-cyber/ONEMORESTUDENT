@@ -2077,6 +2077,22 @@ function doorCull41(eye,clip,hidden){
   if(behind41(bounds41,eye,clip)){hidden.push(o.g);o.g.visible=false}
  }
 }
+// Only swap geometry in the light camera. The rendered bevels, glass,
+// damage state and physical door geometry never change.
+const swaps46=[]
+function doorDepth46(src,angle){
+ const threshold=.009*res10/(2*Math.tan(angle*Math.PI/360))
+ for(const o of doors){
+  if(!o.g.visible)continue
+  const dx=o.g.position.x-src.x,dz=o.g.position.z-src.z
+  if(dx*dx+dz*dz<(threshold+1.03)**2)continue
+  for(const m of o.depthParts46){
+   if(!m.visible||m.geometry===cube)continue
+   swaps46.push(m,m.geometry)
+   m.geometry=m.userData.depth46||cube
+  }
+ }
+}
 function shadowView(angle,far){
  const camera=new T.PerspectiveCamera(angle,1,.065,far)
  camera.layers.set(3)
@@ -2094,13 +2110,19 @@ function shadowView(angle,far){
     if(!m.visible||!m.parent.visible||!m.layers.isEnabled(3))continue
     if(!m.boundingBox)m.computeBoundingBox()
     if(behind41(m.boundingBox,src,shadowClip41)){shadowHide41.push(m);m.visible=false}
+    else compact44(m,src,shadowClip41)
    }
    for(const h of helpers)if(h.root.visible){
     bounds41.min.set(h.x-.9,.025,h.z-.9);bounds41.max.set(h.x+.9,2.4,h.z+.9)
     if(behind41(bounds41,src,shadowClip41)){shadowHide41.push(h.root);h.root.visible=false}
    }
+   doorDepth46(src,angle)
+   pack46(true,camera===roof.camera)
    gl.setRenderTarget(buffer);gl.render(scene,camera)
   }finally{
+   for(let j=0;j<swaps46.length;j+=2)swaps46[j].geometry=swaps46[j+1]
+   swaps46.length=0
+   unpack46()
    for(const m of shadowHide41)m.visible=true
    shadowHide41.length=0
   }
@@ -3225,13 +3247,20 @@ function glassTick35(dt){
 }
 // The two leaves swing independently. Keep the active lock lamp separate.
 const leafMat36=interiorMaterial(new T.MeshStandardMaterial({vertexColors:true,roughness:.64}))
-const leafGeo36=[]
+const leafGeo36=[],leafDepth46=[]
 function bakeLeaf36(group,index){
  const pieces=group.children.filter(o=>o.isMesh)
  if(!leafGeo36[index]){
-  const pos=[],norm=[],colors=[],indices=[]
+  const pos=[],norm=[],colors=[],indices=[],depthPos=[],depthIndex=[]
   for(const m of pieces){
    m.updateMatrix()
+   // Below a shadow texel only the rectangular bevels can be omitted.
+   // Keep the hinge, handle and lock profiles in the same local coordinates.
+   const simple=(m.geometry===bevel||m.geometry===stallSkin?cube:m.geometry).clone().applyMatrix4(m.matrix)
+   const base=depthPos.length/3
+   depthPos.push(...simple.attributes.position.array)
+   for(const i of simple.index.array)depthIndex.push(base+i)
+   simple.dispose()
    const geo=m.geometry.clone().applyMatrix4(m.matrix),offset=pos.length/3
    pos.push(...geo.attributes.position.array);norm.push(...geo.attributes.normal.array)
    for(let i=0;i<geo.attributes.position.count;i++)m.material.color.toArray(colors,colors.length)
@@ -3243,9 +3272,11 @@ function bakeLeaf36(group,index){
   shape.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
   shape.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   shape.setIndex(indices);leafGeo36[index]=shape
+  leafDepth46[index]=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(depthPos,3)).setIndex(depthIndex)
  }
  for(const m of pieces){group.remove(m);m.material.dispose()}
- group.add(new T.Mesh(leafGeo36[index],leafMat36))
+ const leaf=new T.Mesh(leafGeo36[index],leafMat36)
+ leaf.userData.depth46=leafDepth46[index];group.add(leaf)
 }
 const stallSkin=milled(.752,1.933,.043,.008,3)
 const hinge15=new T.CylinderGeometry(.5,.5,1,10)
@@ -3290,7 +3321,12 @@ function door(x,z,stall=false,dir=-1){
   }
   o.light=panel(g,0,1.17,-dir*.55,.11,.05,.072,0x8bae90)
  }
- g.traverse(m=>{if(m.isMesh&&!m.material.transparent)m.layers.enable(3)})
+ o.depthParts46=[]
+ g.traverse(m=>{
+  if(!m.isMesh||m.material.transparent)return
+  m.layers.enable(3)
+  if(m.userData.depth46||m.isInstancedMesh&&m.userData.trim22)o.depthParts46.push(m)
+ })
  pose(o)
 }
 function pose(o){
@@ -8349,7 +8385,7 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
   for(const side of [-1,1])for(const edge of [-1,1])
    fitting(.31*side,-.035,.28*edge,.024,.014,.024,0x907359)
   for(let j=0;j<vents;j++)fitting(-.22+.049*j,-.034,0,.029,.012,.36,0x312e2a)
-  if(hall){batch.layers.enable(3);panel.add(batch)}
+  if(!sheet37&&hall){batch.layers.enable(3);panel.add(batch)}
   plates.push({panel,sx,sz,i,local37,first37})
   if(sheet37)first37+=count
  }
@@ -9043,7 +9079,7 @@ const shell25=new T.MeshBasicMaterial({colorWrite:false})
 // the visible prefix. Instance order is immaterial for these opaque solids.
 const ranges44=[],cells44=new WeakMap()
 for(const m of static25){
- if(m.count<6||m.material.transparent)continue
+ if(m.count<2||m.material.transparent||((m.geometry===cube||m.geometry===slab6)&&m.count<12))continue
  if(!m.boundingBox)m.computeBoundingBox()
  if(!m.boundingSphere)m.computeBoundingSphere()
  const g=m.geometry
@@ -9066,14 +9102,14 @@ function swap44(a,i,j,n){
   const t=a[i*n+k];a[i*n+k]=a[j*n+k];a[j*n+k]=t
  }
 }
-function compact44(m,eye){
+function compact44(m,eye,clip=clip25){
  const pool=cells44.get(m)
- if(!pool||m.count*(m.geometry.index?.count||m.geometry.attributes.position.count)<1550)return
+ if(!pool||m.count*(m.geometry.index?.count||m.geometry.attributes.position.count)<420)return
  const boxes=pool.boxes
  let n=0,changed=false
  for(let i=0;i<boxes.length;i++){
   const box=boxes[i]
-  if(!clip25.intersectsBox(box)||screened41(box,eye)||occluded25(box.min,box.max,eye))continue
+  if(behind41(box,eye,clip))continue
   if(i!==n){
    boxes[i]=boxes[n];boxes[n]=box
    swap44(m.instanceMatrix.array,i,n,16);swap44(m.instanceColor.array,i,n,3);changed=true
@@ -9083,9 +9119,69 @@ function compact44(m,eye){
  if(changed){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
  if(n<m.count){ranges44.push(m);m.count=n}
 }
+// Static batches already store world matrices. Join only opaque, identically
+// shaded boxes in the current pass. Preserve layer 9 for the depth prepass.
+// Write into separate fixed buffers for lamp, flashlight and display so that
+// consecutive views never overwrite an in-flight instance buffer.
+const bins46=[],sources46=[],draws46=[],hidden46=[]
+for(const material of [mat,propMaterial,fixtureMat37])for(const shell of [false,true]){
+ const members=static25.filter(m=>m.material===material&&m.layers.isEnabled(9)===shell)
+ if(members.length<2)continue
+ const cap=Math.min(768,members.reduce((n,m)=>n+m.count,0))
+ const bin={members,views:[]}
+ for(let j=0;j<3;j++){
+  const d=new T.InstancedMesh(cube,material,cap)
+  d.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3),3)
+  for(const a of [d.instanceMatrix,d.instanceColor])a.setUsage(T.DynamicDrawUsage)
+  d.frustumCulled=false;d.matrixAutoUpdate=false;d.visible=false;d.count=0
+  if(j)d.layers.set(3)
+  else if(shell)d.layers.enable(9)
+  scene.add(d);bin.views.push(d)
+ }
+ bins46.push(bin)
+}
+function pack46(shadow,litPass46=false){
+ for(const bin of bins46){
+  const d=bin.views[shadow?(litPass46?1:2):0]
+  let n=0
+  for(const m of bin.members){
+   if(!m.visible||!m.parent.visible||!m.count||(shadow&&!m.layers.isEnabled(3))||
+      (m.geometry!==cube&&m.geometry!==slab6)||n+m.count>d.instanceMatrix.count)continue
+   sources46.push(m);n+=m.count
+  }
+  if(sources46.length>1){
+   let i=0
+   for(const m of sources46){
+    const a=m.instanceMatrix.array,b=m.instanceColor.array
+    for(let j=0;j<16*m.count;j++)d.instanceMatrix.array[i*16+j]=a[j]
+    for(let j=0;j<3*m.count;j++)d.instanceColor.array[i*3+j]=b[j]
+    i+=m.count;m.visible=false;hidden46.push(m)
+   }
+   d.count=n;d.visible=true;draws46.push(d)
+   for(const a of [d.instanceMatrix,d.instanceColor]){
+    if(a.addUpdateRange){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize)}
+    a.needsUpdate=true
+   }
+  }
+  sources46.length=0
+ }
+}
+function unpack46(){
+ for(const d of draws46)d.visible=false
+ for(const m of hidden46)m.visible=true
+ for(const m of ranges44)m.count=cells44.get(m).boxes.length
+ draws46.length=hidden46.length=ranges44.length=sources46.length=0
+}
 // Test entrance hardware as a group. The outdoor horizon and paving remain
 // visible wherever the player can see out through the exit.
 const portals44=[]
+// The signs and printed clock faces remain fixed when the floor labels change.
+for(const m of scene.children){
+ if(!m.isMesh||m.isInstancedMesh||m.geometry.type!=='PlaneGeometry')continue
+ if(m.material!==paneMat&&!m.material.map?.isCanvasTexture)continue
+ if(mirrorSurfaces.includes(m))continue
+ portals44.push([m,new T.Box3().setFromObject(m).expandByScalar(.018)])
+}
 for(const m of outdoors37){
  if(m===forecourt||!m.isGroup)continue
  const box=new T.Box3().setFromObject(m).expandByScalar(.05)
@@ -9164,7 +9260,7 @@ function world25(){
    }
   personBox35.min.set(h.x-.86,.02,h.z-.86)
   personBox35.max.set(h.x+.86,2.35,h.z+.86)
-  if(!clip25.intersectsBox(personBox35)||(wash37&&washHidden37(personBox35,cam.position,side37))||outsideFlight36(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
+  if(!clip25.intersectsBox(personBox35)||screened41(personBox35,cam.position)||(wash37&&washHidden37(personBox35,cam.position,side37))||outsideFlight36(personBox35,cam.position)||occluded25(personBox35.min,personBox35.max,cam.position)){
    h.root.visible=false;hidden25.push(h.root)
   }
  }
@@ -9183,6 +9279,7 @@ function world25(){
  doorCull41(cam.position,clip25,hidden25)
  const mask=cam.layers.mask,clear=gl.autoClear,bg=scene.background
  try{
+  pack46(false)
   if(!cpu6||breach||threat18().root.userData.phase!=='rush'){
    cam.layers.set(9);scene.overrideMaterial=shell25
    gl.render(scene,cam)
@@ -9191,8 +9288,7 @@ function world25(){
   }
   gl.render(scene,cam)
  }finally{
-  for(const m of ranges44)m.count=cells44.get(m).boxes.length
-  ranges44.length=0
+  unpack46()
   for(const m of hidden25)m.visible=true
   hidden25.length=0
   gl.autoClear=clear;scene.background=bg;cam.layers.mask=mask;scene.overrideMaterial=null
