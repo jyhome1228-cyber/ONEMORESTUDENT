@@ -6543,12 +6543,14 @@ function breakPose(site,t){
   const drift35=Math.sin((site.side+1)*13+i*2.3)
   const slide35=T.MathUtils.smoothstep(a,.73,1.13)
   const bounce=a>.81?.15*Math.abs(Math.sin((a-.81)*18))*Math.exp(-6*(a-.81)):0
-  panel.position.set(u+sx*(.4+.26*parted+(site.hall?.73:.94)*fall),Math.max((i===0||i===3)?.033:.044,3.31-.026*parted-4.96*fall*fall)+bounce,origin+sz*((site.hall?.398:.375)+.17*parted+.55*fall))
+  // Reserve a half diagonal for the turning plate at walls, sinks and stall doors.
+  const spread35=site.hall?(sx>0?.31:.42):(site.side===1&&sx>0?.13:.81)
+  panel.position.set(u+sx*(.4+.26*parted+spread35*fall),Math.max((i===0||i===3)?.033:.044,3.31-.026*parted-4.96*fall*fall)+bounce,origin+sz*((site.hall?.398:.375)+.17*parted+(site.hall||sz<0?.55:.13)*fall))
   panel.rotation.set(sx*(1-rest)*(a*2.1-.19*parted),sz*fall*.53,sz*(1-rest)*(a*2.9+.23*parted))
   // Two grilles tumble face-up. Their screw heads stay clear of the floor.
   if(i===0||i===3)panel.rotation.x+=sx*Math.PI*T.MathUtils.smoothstep(a,.16,.76)
-  panel.position.x+=sx*(.19*drift35*fall-.055*slide35)
-  panel.position.z+=sz*(.18*Math.cos(5*site.side+i*1.67)*fall+.09*slide35)
+  panel.position.x+=sx*(.109*drift35*fall-.038*slide35)
+  panel.position.z+=sz*(.18*Math.cos(5*site.side+i*1.67)*fall+.09*slide35)*(site.hall||sz<0?1:.24)
   panel.rotation.y+=drift35*(.67*fall+.08*slide35)
   if(t<0)panel.rotation.z+=Math.sin(t*52+i)*.024*(.28+.72*parted)
  }
