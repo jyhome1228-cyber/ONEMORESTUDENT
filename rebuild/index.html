@@ -3257,19 +3257,18 @@ function whisper41(spot,at){
  src.onended=()=>{air.stop();voices18.delete(loc);env.disconnect();if(saying41===v)saying41=null}
  src.start(t);air.start(t);src.stop(t+span);air.stop(t+span)
 }
-let urgentTimer, rescueUntil=0, lastDanger54=-Infinity
+// Use the simulation clock for alerts so a slow frame or pause cannot consume a warning.
+let urgentUntil56=0,rescueUntil=0
 function signal47(danger){
  if(won||!started)return
  const box=$('urgent')
- if(danger&&performance.now()-lastDanger54<1600&&!box.hidden&&box.classList.contains('danger'))return
- if(danger)lastDanger54=performance.now()
- if(!danger)rescueUntil=performance.now()+3800
+ if(danger&&urgentUntil56>elapsed&&box.classList.contains('danger'))return
+ if(!danger)rescueUntil=elapsed+3.8
  box.hidden=false
  box.classList.toggle('danger',danger)
  box.firstChild.textContent=danger?'도망쳐!':'구조 완료'
- box.lastChild.textContent=danger?(performance.now()<rescueUntil?'구조 완료 · 1층 운동장으로 탈출':'시야에서 벗어나 숨으세요'):'1층 운동장으로 탈출하세요'
- clearTimeout(urgentTimer)
- urgentTimer=setTimeout(()=>box.hidden=true,danger?2250:3400)
+ box.lastChild.textContent=danger?(elapsed<rescueUntil?'구조 완료 · 1층 운동장으로 탈출':'시야에서 벗어나 숨으세요'):'1층 운동장으로 탈출하세요'
+ urgentUntil56=elapsed+(danger?2.5:3.4)
 }
 function notify(msg){
  if(msg==='도망치세요!'){signal47(true);return}
@@ -4813,15 +4812,23 @@ function lose19(){
  $('count').textContent='수색 실패'
  document.body.classList.add('finalCry')
  stopWhisper41()
+ let fallback56
+ function showLoss56(){
+  clearTimeout(fallback56)
+  if(!document.body.classList.contains('finalCry'))return
+  document.body.classList.remove('finalCry')
+  $('finish').showModal()
+ }
  if(finalCry47&&ac?.state==='running'){
   const src=ac.createBufferSource(),gain=ac.createGain()
   src.buffer=finalCry47;gain.gain.value=.64
+  src.onended=()=>{src.disconnect();gain.disconnect();showLoss56()}
+  fallback56=setTimeout(showLoss56,finalCry47.duration*1000+700)
   src.connect(gain).connect(ac.destination);src.start()
- }else hauntCue('caught',x,z)
- setTimeout(()=>{
-  document.body.classList.remove('finalCry')
-  $('finish').showModal()
- },2350)
+ }else{
+  hauntCue('caught',x,z)
+  fallback56=setTimeout(showLoss56,2350)
+ }
 }
 // Save the escape route in absolute coordinates. The camera changes its origin
 // at a landing, but the same pursuer stays on the flight the player just left.
@@ -7194,7 +7201,7 @@ function buildStudent(profile,index){
   document.body.classList.toggle('pursuit16',next==='change'||next==='rush')
   impact24=approach24=echo24=recoil24=0
   if(next==='caught'){
-   clearTimeout(urgentTimer);$('urgent').hidden=true
+   urgentUntil56=0;$('urgent').hidden=true
    caughtCount++;shriek24=false;voice24.envelope=null
    hit(117,.19,.14,0,0,true)
   }
@@ -9728,6 +9735,7 @@ function frame(now){
  pressure54=now-last>45?12:Math.max(0,pressure54-1)
  adapt10(now-last)
  const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
+ if(urgentUntil56&&elapsed>=urgentUntil56){urgentUntil56=0;$('urgent').hidden=true}
  const back=(keys.KeyQ&&!skipRear50)||active(rear)
  if(az<=.1)reverseStick50=false
  if(keys.KeyW)reverse50=false
