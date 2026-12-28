@@ -2377,7 +2377,9 @@ const hallCalls26=[
  [4,2,4,.67,.12,.58,.19],
  [5,3,5,1.02,.015,.71,.26],
  [6,4,6,.79,.025,.61,.36],
- [7,5,7,1.16,.015,.74,.15]
+ [7,5,7,1.16,.015,.74,.15],
+ [5,4,5,.56,.045,.42,.29],
+ [4,7,4,.84,.11,.56,.09]
 ]
 function hallSample26(i){
  return i<5?cries23[i]:hallCries26[i-5]||cries23[[3,1,4][i-5]]
@@ -2394,7 +2396,7 @@ function scream23(body,reveal,grab=false){
  const now=ac.currentTime,lp=ac.createBiquadFilter(),pan=ac.createStereoPanner(),gain=ac.createGain()
  const volume=(grab?.27:.213)/(1+.15*Math.max(0,Math.hypot(pos.x-x,pos.z-z)-1))
  const voice={pan,actor:body,g:gain,wx:pos.x,wz:pos.z,grab}
- lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=roaming?[4250,3150,6450,4850,2800,5600,3500,7050][hall]*(grab?1.12:1):(grab?6900:5400)
+ lp.type='lowpass';lp.Q.value=.3;lp.frequency.value=roaming?[4250,3150,6450,4850,2800,5600,3500,7050,2050,2650][hall]*(grab?1.12:1):(grab?6900:5400)
  gain.gain.value=volume;voices18.add(voice);trackVoices18()
  lp.connect(gain).connect(pan).connect(ac.destination)
  let count=0
@@ -2422,7 +2424,7 @@ function scream23(body,reveal,grab=false){
  const len=start(main,0,offset,rate,tail,1,grab?.79:1.23)
  const second=grab?delay:.053+delay*.51
  if(roaming){
-  start(reply,second,.04+(hall%3)*.055,.61+.067*(hall%5),.57+.074*(hall%4),[.25,.48,.22,.31,.49,.32,.41,.26][hall],.38+.071*(hall%4))
+  start(reply,second,.04+(hall%3)*.055,.61+.067*(hall%5),.57+.074*(hall%4),[.25,.48,.22,.31,.49,.32,.41,.26,.34,.47][hall],.38+.071*(hall%4))
   if(hall===6||hall===2)start(open,delay+.22,.08,.86,.59,.21,.30)
  }else{
   start(grab?reply:(reply+2)%5,second,.05+(id%3)*.07,grab?.68+.053*(id%6):.57,grab?.52:.63,grab?.57:.37,grab?.49:.67)
@@ -3306,6 +3308,9 @@ const hallStyles26=[
  {name:'머리를 떨군 학생',face:7,portrait:0,size:.96,width:.84,depth:.91,head:[.91,1.16,.95],coat:0x494654,pants:0x33303a,tie:0x464737,hair:0x151217,base:.18,length:.305,part:-.84,skull:[-.66,-.81,.22,.68],tone:[.90,.87,1.05,.91],walk:.83,stride:.88,run:.92,stance:.022,lean:.22,tilt:-.20,side:-1,limp:.09,arm:.52,hold:.85,drag:.44,cry:.12},
  {name:'한 발을 끄는 학생',face:9,portrait:4,size:.95,width:1.02,depth:1.09,head:[1.13,.97,1.01],coat:0x4b4740,pants:0x34362e,tie:0x513f35,hair:0x28201b,base:.046,length:.067,part:.13,skull:[-.22,.84,-.71,.88],tone:[.82,.94,.95,1.01],walk:.79,stride:.75,run:.91,stance:.033,lean:.21,tilt:.31,side:1,limp:.72,arm:.84,hold:.33,drag:.83,cry:.32},
  {name:'비틀린 턱',face:13,portrait:1,size:1.09,width:.88,depth:1.01,head:[.83,1.24,1.02],coat:0x343648,pants:0x2b2e39,tie:0x553a4b,hair:0x181c1d,base:.12,length:.213,part:.43,skull:[.98,-.76,.92,.98],tone:[1.03,.84,1.06,.92],walk:1.28,stride:1.01,run:1.13,stance:-.016,lean:.09,tilt:-.49,side:-1,limp:.19,arm:1.34,hold:.12,drag:.20,cry:.07}
+,
+ {name:'팔척귀신',kind:'tall',atlas:5,face:7,portrait:3,size:1.355,width:.77,depth:.85,head:[.81,1.015,.86],coat:0xa6a398,pants:0x202226,tie:0x514c4a,hair:0x100f12,base:.30,length:.395,part:.13,skull:[-.64,.42,.53,.82],tone:[.93,.91,.92,.98],walk:.76,stride:1.38,run:1.15,stance:.035,lean:.07,tilt:.12,side:-1,limp:.10,arm:.71,hold:.28,drag:.14,cry:.21},
+ {name:'목 없는 귀신',kind:'headless',atlas:0,face:12,portrait:4,size:1.065,width:1.09,depth:1.03,head:[1,1,1],coat:0x302c38,pants:0x242329,tie:0x514246,hair:0x18171d,base:.01,length:.02,part:0,skull:[.02,.62,-.37,.71],tone:[.89,.80,.85,1],walk:.87,stride:1.14,run:1.08,stance:.021,lean:.31,tilt:0,side:1,limp:.28,arm:1.12,hold:.70,drag:.31,cry:.12}
 ]
 // Cosmetic anatomy and locomotion. Socket relief, jaw tension, cheek tone,
  // recoil lift, leg recovery, arm drive, elbow response, hair inertia.
@@ -3317,7 +3322,9 @@ const hallDetail27=[
  [1.29,.78,.89,.88,1.06,1.24,1.2,.97],
  [1.18,.72,.94,.66,.89,.74,.84,1.35],
  [1.25,.93,.90,.37,.77,1.04,1.09,.89],
- [1.31,1.15,.94,.91,1.12,1.18,.99,1.13]
+ [1.31,1.15,.94,.91,1.12,1.18,.99,1.13],
+ [1.18,.83,.94,.76,1.16,.75,.90,1.46],
+ [1.10,.62,.88,.69,.92,1.15,1.10,.80]
 ]
 let hallBag26=[],lastHall26=-1
 function nextHall26(){
@@ -3326,7 +3333,9 @@ function nextHall26(){
   for(let i=hallBag26.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1));[hallBag26[i],hallBag26[j]]=[hallBag26[j],hallBag26[i]]
   }
-  if(hallBag26.at(-1)===lastHall26)[hallBag26[0],hallBag26[7]]=[hallBag26[7],hallBag26[0]]
+  if(hallBag26.at(-1)===lastHall26){
+   const k=hallBag26.length-1;[hallBag26[0],hallBag26[k]]=[hallBag26[k],hallBag26[0]]
+  }
  }
  return lastHall26=hallBag26.pop()
 }
@@ -3440,8 +3449,46 @@ function buildStudent(profile,index){
   hem.setXYZ(i,u*(1+.09*fall),y+fall*(.012+.013*sin(23*u)),v-fall*(.024+.009*cos(u*34)))
  }
  jacket.geometry.morphAttributes.position=[hem];jacket.updateMorphTargets()
- section(body,white,[[.47,.09,.082],[.525,.082,.077],[.541,.069,.067],[.542,.01,.01]])
- section(body,skin,[[.49,.081,.068],[.523,.069,.062],[.562,.053,.052],[.609,.048,.049],[.632,.032,.037]],28)
+ const ordinaryCollar28=section(body,white,[[.47,.09,.082],[.525,.082,.077],[.541,.069,.067],[.542,.01,.01]])
+ const ordinaryNeck28=section(body,skin,[[.49,.081,.068],[.523,.069,.062],[.562,.053,.052],[.609,.048,.049],[.632,.032,.037]],28)
+ ordinaryNeck28.name='neck-skin28';ordinaryCollar28.name='ordinary-collar28'
+ neck.name='head-and-neck28';head.name='head28'
+ let skirt28=null,hollow28=null,bow28=0
+ if(!profile.helper){
+  // Open folded collar, facing up, with an actual concave dark interior.
+  // No exposed wound, stump, detached head, or fake face floating above it.
+  hollow28=joint(body);hollow28.name='empty-collar28';hollow28.visible=false
+  const lining28=new T.MeshStandardMaterial({color:0x242126,roughness:1,side:T.DoubleSide})
+  const inner28=new T.MeshStandardMaterial({color:0x090b0e,roughness:.94,side:T.DoubleSide})
+  const outer28=section(hollow28,white,[[.46,.09,.083],[.493,.089,.076],[.513,.084,.071],[.531,.074,.063],[.5315,.069,.057]],36)
+  outer28.material=white
+  section(hollow28,lining28,[[.458,.024,.024],[.477,.050,.043],[.511,.060,.05],[.529,.070,.057]],36)
+  const recessed28=part(hollow28,new T.SphereGeometry(1,24,12),inner28,0,.476,0);recessed28.scale.set(.053,.022,.046)
+  // The rolled fabric rim casts a dark silhouette around the opening.
+  const rim28=part(hollow28,new T.TorusGeometry(1,.058,8,40),lining28,0,.53,0)
+  rim28.rotation.x=-pi/2;rim28.scale.set(.071,.058,.045)
+  // Long layered school garment: actually modeled as an open pleated skirt.
+  const v28=[],ix28=[],n28=48,m28=16
+  for(let row=0;row<=m28;row++){
+   const f=row/m28,y=-.54+f*.63
+   const w=.245-.090*f+.008*sin(pi*f),d=.238-.115*f
+   for(let col=0;col<n28;col++){
+    const a=2*pi*col/n28,k=v28.length/3
+    const pleat=.019*(1-.62*f)*cos(12*a+.35*sin(f*6))+.004*sin(5*a+f*17)
+    v28.push(sin(a)*(w+pleat),y+.010*(1-f)**2*cos(6*a),cos(a)*(d+pleat))
+    if(row){const r=row*n28+(col+1)%n28;ix28.push(k-n28,r-n28,k,r-n28,r,k)}
+   }
+  }
+  const g28=new T.BufferGeometry();g28.setAttribute('position',new T.Float32BufferAttribute(v28,3));g28.setIndex(ix28);g28.computeVertexNormals()
+  const billow28=g28.attributes.position.clone()
+  for(let i=0;i<billow28.count;i++){
+   const x=billow28.getX(i),y=billow28.getY(i),z=billow28.getZ(i)
+   const fall=1-T.MathUtils.smoothstep(y,-.53,.08)
+   billow28.setXYZ(i,x*(1+.12*fall),y+.048*fall*fall,z*(1+.63*fall))
+  }
+  g28.morphAttributes.position=[billow28]
+  skirt28=part(hips,g28,cloth);skirt28.name='tall-pleated-garment28';skirt28.visible=false;skirt28.updateMorphTargets()
+ }
  const throat18=section(neck,skin,[[-.083,.066,.059],[-.047,.058,.051],[-.013,.048,.046],[.002,.046,.044],[.015,.045,.043],[.026,.044,.042],[.034,.043,.043],[.043,.043,.045],[.057,.044,.045],[.07,.046,.047],[.092,.055,.051],[.122,.059,.056],[.143,.061,.057]],36)
  const tp18=throat18.geometry.attributes.position
  for(let j=0;j<tp18.count;j++){
@@ -3769,10 +3816,12 @@ function buildStudent(profile,index){
   const q=attacks24[identity24],m=calm?.16:1
   const pull=T.MathUtils.smoothstep(age,0,calm?.32:Math.min(.21,q.strike*.73))
   const side=q.side*m,peak=impact24*m
-  focus16.set(0,-.011-.014*peak,.074);head.localToWorld(focus16)
+  const noHead28=hall26?.kind==='headless',giant28=hall26?.kind==='tall'
+  if(noHead28){focus16.set(0,.507,.024);body.localToWorld(focus16)}
+  else{focus16.set(0,-.011-.014*peak,.074);head.localToWorld(focus16)}
   const slide=side*(1.1-1.4*recoil24-.92*echo24-.62*peak)
-  const rise=.009+m*q.lift*(.86-.99*peak-.58*echo24)
-  const gap=(cam.aspect<1?.391:.337)+.079*(1-approach24)-peak*.089+(hall26?.024:0)
+  const rise=.009+m*q.lift*(.86-.99*peak-.58*echo24)+(noHead28?.18:giant28?-.07:0)
+  const gap=(cam.aspect<1?.391:.337)+.079*(1-approach24)-peak*.089+(hall26?.024:0)+(noHead28?.145:giant28?.062:0)
   from16.set(gap*sin(angle)+slide*cos(angle),rise,gap*cos(angle)-slide*sin(angle)).add(focus16)
   if(!refuge)cam.position.lerp(from16,pull)
   look16.copy(cam.quaternion)
@@ -4096,7 +4145,7 @@ function buildStudent(profile,index){
   const hip=joint(hips,s*.09),knee=joint(hip,0,-.435),foot=joint(knee,0,-.425)
   const shoulder=joint(body,s*.085,.453),arm=joint(shoulder,s*.114,-.014),elbow=joint(arm,0,-.307),hand=joint(elbow,0,-.267)
   const [thigh20,shin20,upper20,tread20]=legKit20[+(s>0)]
-  part(hip,thigh20,pants);part(knee,shin20,pants)
+  const thighMesh28=part(hip,thigh20,pants),shinMesh28=part(knee,shin20,pants)
   part(foot,upper20,shoe);part(foot,tread20,sole20)
   const cap=section(shoulder,cloth,[[-.048,.068,.069],[-.026,.09,.082],[.017,.085,.079],[.04,.064,.062],[.051,.028,.029],[.052,.001,.002]],22)
   cap.position.x=s*.068;cap.rotation.z=-s*.13
@@ -4104,7 +4153,7 @@ function buildStudent(profile,index){
   section(elbow,cloth,[[-.26,.051,.055],[-.223,.054,.06],[-.128,.056,.064],[-.04,.065,.066],[.027,.057,.057]])
   section(hand,white,[[-.013,.042,.045],[.006,.045,.047],[.024,.046,.048]])
   const flex=fingers(hand,s)
-  limbs.push({s,hip,knee,foot,shoulder,arm,elbow,hand,flex,grip:.21})
+  limbs.push({s,hip,knee,foot,shoulder,arm,elbow,hand,flex,grip:.21,thighMesh28,shinMesh28})
  }
  const shade=part(root,new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x030607,transparent:true,opacity:.55,depthWrite:false}),0,.011,0)
  const gradient=document.createElement('canvas');gradient.width=gradient.height=64
@@ -4330,6 +4379,11 @@ function buildStudent(profile,index){
   hairShape27.value.set(0,0,1);hallFace27.value.set(-1,0,0,1);hallTone26.value.set(1,1,1,0);hair.color.setHex(0x171619);pants.color.setHex(0x353337)
   shoe.color.setHex(0x222127);skin.color.setHex(0x494344);tie.color.setHex(0x502631)
   body.scale.set(1,1,1)
+  neck.visible=ordinaryNeck28.visible=ordinaryCollar28.visible=true
+  if(hollow28)hollow28.visible=false
+  if(skirt28){skirt28.visible=false;skirt28.morphTargetInfluences[0]=0;skirt28.rotation.set(0,0,0)}
+  for(const l of limbs){l.thighMesh28.visible=true;l.thighMesh28.scale.set(1,1,1);l.shinMesh28.scale.set(1,1,1)}
+  bow28=0;root.userData.shape28='student'
  }
  function applyHall26(id){
   const h=hall26=hallStyles26[id]
@@ -4337,8 +4391,17 @@ function buildStudent(profile,index){
   choose24(h.face);styleFace(h.portrait)
   skull24.value.fromArray(h.skull);hallTone26.value.fromArray(h.tone)
   const d=hallDetail27[id]
-  hallFace27.value.set(id,d[0],d[1],d[2])
-  hairShape27.value.set(1,[.81,.025,.95,.82,.72,.045,.88,.32][id],[.96,1.07,.91,.94,1.06,1.02,.97,.94][id])
+  hallFace27.value.set(h.atlas??id,d[0],d[1],d[2])
+  hairShape27.value.set(1,[.81,.025,.95,.82,.72,.045,.88,.32,.012,.92][id],[.96,1.07,.91,.94,1.06,1.02,.97,.94,1.01,.91][id])
+  root.userData.shape28=h.kind??'student'
+  if(h.kind==='headless'){
+   neck.visible=ordinaryNeck28.visible=ordinaryCollar28.visible=false
+   hollow28.visible=true
+  }
+  if(h.kind==='tall'){
+   skirt28.visible=true
+   for(const l of limbs){l.thighMesh28.visible=false;l.shinMesh28.scale.set(.82,1,.84)}
+  }
   baseLen16=hairLen16.value=h.base
   specs.visible=false // no artificial glints from spectacles on empty sockets
   head.scale.set(...h.head)
@@ -5006,8 +5069,9 @@ function buildStudent(profile,index){
   neck.position.set(morph*[.024,-.01,.006,-.039][index],.57+.026*morph,.014+.038*morph)
   head.position.set(0,.148+.017*morph,.025+.016*morph)
   for(const l of limbs){
-   l.arm.scale.set(1-.075*morph,1+.085*morph,1-.075*morph)
-   l.hand.scale.set(1,1+.19*morph,1)
+   const giant28=hall26?.kind==='tall'
+   l.arm.scale.set((1-.075*morph)*(giant28?.82:1),(1+.085*morph)*(giant28?1.105:1),(1-.075*morph)*(giant28?.84:1))
+   l.hand.scale.set(giant28?.89:1,(1+.19*morph)*(giant28?1.07:1),giant28?.90:1)
   }
   const drive=Math.min(1,distance/Math.max(.001,dt)/.65)
   // Ground contact starts on each integral half-cycle, exactly at the shoe sound.
@@ -5237,6 +5301,26 @@ function buildStudent(profile,index){
    eyes16.z=calm?0:.76*Math.exp(-(((age-q.hold)/.036)**2))
    mouth23=Math.max(mouth23,amplitude24(voice24))
   }
+  if(hall26?.kind==='tall'){
+   const doorway=doors.some(o=>o.open>.27&&Math.abs(pos.x-o.x)<.86&&Math.abs(pos.z-o.z)<1.12)
+   const goingLow=doorway||flight20||pos.z< -31.4
+   const leanIn=state==='caught'?T.MathUtils.smoothstep(age,.015,.25):close23*.72
+   const target=Math.max(goingLow?1:0,leanIn)
+   bow28+=(target-bow28)*(1-Math.exp(-dt*(state==='caught'?15:8)))
+   hips.position.y-=.155*bow28
+   body.rotation.x+=.48*bow28
+   neck.rotation.x+=.17*bow28
+   neck.rotation.z*=1-.43*bow28
+   skirt28.morphTargetInfluences[0]=T.MathUtils.clamp(.13+.73*run+.15*beat,0,1)
+   skirt28.rotation.x=-.055*swing-.06*run
+   skirt28.rotation.z=.055*strideWave23
+  }else if(hall26?.kind==='headless'){
+   // Search by touch: shoulders lead, both arms feel in opposing phases.
+   body.rotation.x+=.12+.09*run
+   body.rotation.y+=.080*sin(clock*4.3)*drive
+   body.rotation.z+=.048*sin(phase*.5+.7)*drive
+   if(state==='caught'){body.rotation.x+=.17*approach24;hips.position.y-=.07*impact24}
+  }
   const breath22=(.5+.5*sin(clock*(3.95+.32*index)))*.17
   const open22=Math.min(.985,Math.max(mouth23,menace22*(.062+breath22+.42*near22+.31*drive22)+.24*tension*motion22))
   hair16(dt,clock,run,swing,morph)
@@ -5308,7 +5392,7 @@ function buildStudent(profile,index){
     const hitch=guard?1:g===7?.83:g===2?.58:.25
     const grip=reach*(lead||both?1:.57)
     const push=impact24*(lead?1:.73)
-    const pitch=-1.01-.45*grip-.18*push-.32*hitch*fold+.32*(lead?0:echo24)
+    const pitch=-1.01-.45*grip-.18*push-.32*hitch*fold+.32*(lead?0:echo24)+(hall26?.kind==='headless'?-.18*grip:hall26?.kind==='tall'?-.16*lead:0)
     const roll=.21+.21*(1-grip)+.13*push-(guard?.57:g===7?.49:0)*fold
     const crook=-.47-1.69*hitch*fold+.27*grip-.41*echo24*(lead?0:1)
     const hook=(g===1||g===5)&&lead
@@ -5334,8 +5418,9 @@ function buildStudent(profile,index){
     const d27=h?hallDetail27[root.userData.hall26]:null
     const pump27=d27?d27[5]*race18*(1-close23):0
     const flex27=d27?d27[6]*race18*(1-close23):0
-    const arm27=arm26+.20*pump27*s*cos(phase-.16)
-    const elbow26=elbow-held*.79*asym-.24*flex27*(.55-.45*s*cos(phase-.53))
+    const feel28=h?.kind==='headless'&&s===h.side?(1-seize)*(.50+.26*sin(clock*3.6+phase*.39)):0
+    const arm27=arm26+.20*pump27*s*cos(phase-.16)-feel28
+    const elbow26=elbow-held*.79*asym-.24*flex27*(.55-.45*s*cos(phase-.53))-.20*feel28
     const roll26=roll+(h?.limp??0)*.17*asym*(favored22?1:.23)
     articulate(l,dt,clock,arm27+(-1.32-arm27)*seize,roll26+.11*seize,
      Math.min(-.059,elbow26+(-.24-elbow26)*seize),wristLag-.22*seize+held*.27*asym-.086*pump27*s*cos(phase-.62),
