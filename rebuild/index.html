@@ -385,8 +385,16 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 .touch #pivot50{bottom:calc(9% + 70px);right:calc(5% + 70px);font-weight:700;background:#221211ad}
 @media(max-height:500px){.touch #pivot50{right:auto;left:calc(7% + 118px);bottom:calc(9% + 60px)}.touch #fieldKeys50{display:none}}
 @media(max-width:700px),(max-height:540px){#fieldKeys50 span:nth-child(n+6){display:none}#fieldKeys50{font-size:11px;gap:3px}}
+.tips52{margin:6px 0 0;padding:8px 0 0;border-top:1px solid #a2b1a94d;list-style:none;color:#d1d7d1;font:500 12px/1.7 system-ui;letter-spacing:-.025em;text-align:right;text-shadow:0 1px 4px #000;white-space:nowrap;grid-column:1/-1}
+.tips52 li:after{content:"";display:inline-block;width:4px;height:4px;margin:0 2px 3px 9px;background:#cf8772}
+#fieldKeys50 .tips52{position:absolute;top:100%;right:0;margin:0;padding:7px 10px 9px 25px;background:linear-gradient(90deg,transparent,#050a0dba 19%)}
+.pursuit16 #fieldKeys50 .tips52,.touch:has(#note:not(:empty)) #fieldKeys50 .tips52{display:none}
+@media(max-width:700px),(max-height:610px){.tips52{font-size:11px;line-height:1.55}#fieldKeys50 .tips52{padding-right:7px}}
+@media(max-height:610px) and (max-width:890px),(max-height:420px),(max-width:700px) and (max-height:680px){#sheet.opening17 .tips52{display:none}}
+@media(max-height:500px) and (orientation:landscape) and (min-width:600px){.touch #fieldKeys50{display:grid}}
+@media(max-height:370px){#fieldKeys50 .tips52{display:none}}
 </style>
-<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌아 달리기<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 · 이동 중 질주</em></div>
+<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌아 달리기<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 · 이동 중 질주</em><ul class=tips52 aria-label="생존 팁"><li>캐비닛에 숨으면 귀신은 대개 물러납니다.</li><li>문을 잠그면 귀신은 거의 들어오지 못합니다.</li><li>학생은 교실이나 화장실에 있을 확률이 높습니다.</li></ul></div>
 <button id=pivot50>뒤돌기</button><button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
 <div id=count>학생 1명 찾기</div><style>
 #urgent{position:fixed;top:20%;left:0;right:0;text-align:center;color:white;font:900 clamp(32px,min(10vw,10vh),68px)/1.25 Gungsuh,"궁서","AppleMyungjo",serif;text-shadow:0 2px 6px black,0 0 12px black;background:linear-gradient(90deg,transparent,#07090bce 30% 70%,transparent);padding:.22em 0;pointer-events:none;z-index:20}
@@ -8954,6 +8962,7 @@ function showSheet(){
   $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>이동 중 뒤돌기 · 180° 회전 후 질주':[
    ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
+  $('keys').append(fieldKeys50.querySelector('.tips52').cloneNode(true))
   $('resume').textContent='게임 시작하기';sheet5.showModal();return
  }
  $('chapter').textContent=(started?'수색 시간  '+duration5():'수색 준비')
