@@ -2013,6 +2013,14 @@ for(const {geo,lane,parts} of stairBatches.values()){
   m.computeBoundingSphere()
   flightDetail35.push([m,geo,flightLOD35.get(geo),lane])
  }
+ // Split only the visible prefix at draw time. Bounds include the coarser
+ // tread mesh and the full handrail regardless of LOD.
+ const alt=flightLOD35.get(geo)||geo
+ for(const shape of [geo,alt])if(!shape.boundingBox)shape.computeBoundingBox()
+ const bounds=geo.boundingBox.clone().union(alt.boundingBox)
+ m.computeBoundingSphere()
+ m.userData.flight58=parts.map(([mat])=>bounds.clone().applyMatrix4(mat).expandByScalar(.012))
+ for(const attr of [m.instanceMatrix,m.instanceColor])attr.setUsage(T.DynamicDrawUsage)
  stairLane36.push([m,lane]);stairsWorld.add(m)
 }
 stairBatches.clear()
@@ -2156,6 +2164,17 @@ function behind41(box,eye,clip){
  return occluded25(box.min,box.max,eye)
 }
 function doorCull41(eye,clip,hidden){
+ // Test each folding leaf in its actual pose, including grips and hinges.
+ for(const o of stalls23){
+  if(!o.g.visible)continue
+  for(const m of o.depthParts46){
+   if(!m.visible)continue
+   const full=m.geometry
+   if(!full.boundingBox)full.computeBoundingBox()
+   bounds41.copy(full.boundingBox).applyMatrix4(m.matrixWorld).expandByScalar(.012)
+   if(behind41(bounds41,eye,clip)){hidden.push(m);m.visible=false}
+  }
+ }
  for(const o of panels23){
   if(!o.g.visible)continue
   const p=o.g.position
@@ -2166,14 +2185,32 @@ function doorCull41(eye,clip,hidden){
 // Only swap geometry in the light camera. The rendered bevels, glass,
 // damage state and physical door geometry never change.
 const swaps46=[]
-function doorDepth46(src,angle){
+// Combine only parts already using box depth geometry. Keep detailed
+// nearby joinery and all visible glass and paint in their normal passes.
+const doorTransform58=new T.Matrix4()
+const doorDepth58=[0,1].map(()=>{
+ const batch=new T.InstancedMesh(cube,depth10,512)
+ batch.count=0;batch.visible=false;batch.frustumCulled=false
+ batch.layers.set(3);batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ scene.add(batch);return batch
+})
+function doorDepth46(src,angle,batch){
+ batch.count=0
  const threshold=.009*res10/(2*Math.tan(angle*Math.PI/360))
  for(const o of doors){
   if(!o.g.visible)continue
   const dx=o.g.position.x-src.x,dz=o.g.position.z-src.z
   if(dx*dx+dz*dz<(threshold+1.03)**2)continue
   for(const m of o.depthParts46){
-   if(!m.visible||m.geometry===cube)continue
+   if(!m.visible)continue
+   if(m.isInstancedMesh&&m.userData.trim22&&batch.count+m.count<=batch.instanceMatrix.count){
+    for(let i=0;i<m.count;i++){
+     m.getMatrixAt(i,doorTransform58)
+     batch.setMatrixAt(batch.count++,doorTransform58.premultiply(m.matrixWorld))
+    }
+    m.visible=false;shadowHide41.push(m);continue
+   }
+   if(m.geometry===cube)continue
    swaps46.push(m,m.geometry)
    m.geometry=m.userData.depth46||cube
   }
@@ -2209,10 +2246,17 @@ function shadowView(angle,far){
     bounds41.min.set(p.x-1.65,p.y-1.65,p.z-1.65);bounds41.max.set(p.x+1.65,p.y+3.65,p.z+1.65)
     if(shadowClip41.intersectsBox(bounds41))shadowRig38(h)
    }
-   doorDepth46(src,angle)
+   const group58=doorDepth58[+(camera===roof.camera)]
+   doorDepth46(src,angle,group58)
+   if(group58.count){
+    const a=group58.instanceMatrix
+    if(a.addUpdateRange){a.clearUpdateRanges();a.addUpdateRange(0,16*group58.count)}
+    a.needsUpdate=true;group58.visible=true
+   }
    pack46(true,camera===roof.camera)
    gl.setRenderTarget(buffer);gl.render(scene,camera)
   }finally{
+   doorDepth58[+(camera===roof.camera)].visible=false
    for(let j=0;j<swaps46.length;j+=2)swaps46[j].geometry=swaps46[j+1]
    swaps46.length=0
    unpack46()
@@ -4424,7 +4468,7 @@ function cancel23(){
  if(pending23)cancelAnimationFrame(pending23)
  pending23=0
  if(fence23&&!gpu6.isContextLost())gpu6.deleteSync(fence23)
- fence23=null;waiting23=false
+ fence23=null;waiting23=false;check58=null
 }
 let ready23=false,building23=false,recover57=false,generation57=0
 // Batch program preparation before the clock starts, leaving the page responsive.
@@ -4477,7 +4521,7 @@ async function prepare23(){
    // geometry upload on the frame that a ceiling or window breaks.
    const warm35=new T.Scene(),tiny35=new T.WebGLRenderTarget(2,2),prior35=gl.getRenderTarget()
    warm35.matrixWorldAutoUpdate=false;warm35.fog=scene.fog
-   warm35.children=[silhouette38,...breakSites.flatMap(s=>[s.dust,s.cracks]),splinters35,...doors.flatMap(o=>o.glass35?.map(p=>p.edge)||[])]
+   warm35.children=[silhouette38,...breakSites.flatMap(s=>[s.dust,s.cracks,s.sheet37]),splinters35,...doors.flatMap(o=>o.glass35?.map(p=>p.edge)||[])]
    const flags35=warm35.children.map(m=>[m,m.visible,m.frustumCulled])
    try{
     for(const [m] of flags35){m.visible=true;m.frustumCulled=false}
@@ -4617,7 +4661,8 @@ async function prepare23(){
     const sync=gpu6.fenceSync(gpu6.SYNC_GPU_COMMANDS_COMPLETE,0)
     gpu6.flush()
     if(sync)try{
-     while(!gpu6.isContextLost()&&gpu6.clientWaitSync(sync,0,0)===gpu6.TIMEOUT_EXPIRED)
+     const until58=performance.now()+6000
+     while(performance.now()<until58&&!gpu6.isContextLost()&&gpu6.clientWaitSync(sync,0,0)===gpu6.TIMEOUT_EXPIRED)
       await new Promise(resolve=>setTimeout(resolve,16))
     }finally{if(!gpu6.isContextLost())gpu6.deleteSync(sync)}
    }
@@ -4638,10 +4683,22 @@ async function prepare23(){
   if(ready23){hint.hidden=true;last=performance.now();syncMission33();schedule23()}
  }
 }
+// A lost animation callback must not strand either the simulation or the
+// recovery meter. Re-arm one callback only; never enqueue another GPU frame
+// while a fence is pending, or advance the clock across a suspended tab.
+let heartbeat58=0,check58=null
+setInterval(()=>{
+ if(!started||paused||won||document.hidden||!ready23||gpu6.isContextLost()||
+    performance.now()-heartbeat58<1200)return
+ if(pending23)cancelAnimationFrame(pending23)
+ pending23=0;last=heartbeat58=performance.now()
+ if(waiting23&&fence23&&check58)pending23=requestAnimationFrame(check58)
+ else schedule23()
+},750)
 function schedule23(){
  if(paused||won||document.hidden||pending23||waiting23||gpu6.isContextLost())return
  if(!ready23){hint.hidden=false;hint.textContent='학교를 불러오는 중…';prepare23();return}
- pending23=requestAnimationFrame(frame)
+ heartbeat58=performance.now();pending23=requestAnimationFrame(frame)
 }
 function submit23(){
  if(won||paused)return
@@ -4652,21 +4709,27 @@ function submit23(){
  if(!fence23){schedule23();return}
  waiting23=true
  gpu6.flush()
+ const issued58=performance.now()
  let polls57=0
- const check=now=>{
-  pending23=0
+ const check=check58=now=>{
+  heartbeat58=performance.now();pending23=0
   if(!fence23||paused||won||document.hidden||gpu6.isContextLost()){cancel23();return}
   const status=gpu6.clientWaitSync(fence23,0,0)
   if(status===gpu6.TIMEOUT_EXPIRED){
    // If the driver is busy leave the queue bounded and give other tabs time.
    if(++polls57===12)gpu6.flush()
+   if(performance.now()-issued58>2400){
+    cancel23();showSheet()
+    $('guideText').textContent='그래픽 응답이 지연돼 수색을 멈췄습니다. 현재 위치에서 계속할 수 있습니다.'
+    return
+   }
    pending23=requestAnimationFrame(check);return
   }
   if(status===gpu6.WAIT_FAILED){
    cancel23();if(!gpu6.isContextLost()){showSheet();$('guideText').textContent='그래픽 응답이 늦어 수색을 멈췄습니다. 현재 위치에서 계속할 수 있습니다.'}
    return
   }
-  gpu6.deleteSync(fence23);fence23=null;waiting23=false
+  gpu6.deleteSync(fence23);fence23=null;waiting23=false;check58=null
   frame(now)
  }
  pending23=requestAnimationFrame(check)
@@ -8859,6 +8922,8 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
  return {u,side,origin,plates,dust,shards,cracks,sheet37,last:-1,hall,onFloor:hall?hatchFloors18[side-2]:0}
 })
 const platePose37=new T.Matrix4()
+const plateDrift58=Float64Array.from({length:16},(_,k)=>Math.sin(((k>>2)+1)*13+(k%4)*2.3))
+const plateYaw58=Float64Array.from({length:16},(_,k)=>Math.cos(5*(k>>2)+(k%4)*1.67))
 function breakPose(site,t){
  if(t===site.last)return
  if(t>0&&t<1.6&&site.last>0&&t>=site.last&&t-site.last<(cpu6||coarse6?.032:.016))return
@@ -8869,7 +8934,7 @@ function breakPose(site,t){
  for(const {panel,sx,sz,i,local37,first37} of plates){
   panel.visible=true
   const a=Math.max(0,t-i*.036),fall=Math.min(.81,a),rest=T.MathUtils.smoothstep(a,.58,.81)
-  const drift35=Math.sin((site.side+1)*13+i*2.3)
+  const drift35=plateDrift58[site.side*4+i]
   const slide35=T.MathUtils.smoothstep(a,.73,1.13)
   const bounce=a>.81?.15*Math.abs(Math.sin((a-.81)*18))*Math.exp(-6*(a-.81)):0
   // Reserve a half diagonal for the turning plate at walls, sinks and stall doors.
@@ -8879,7 +8944,7 @@ function breakPose(site,t){
   // Two grilles tumble face-up. Their screw heads stay clear of the floor.
   if(i===0||i===3)panel.rotation.x+=sx*Math.PI*T.MathUtils.smoothstep(a,.16,.76)
   panel.position.x+=sx*(.109*drift35*fall-.038*slide35)
-  panel.position.z+=sz*(.18*Math.cos(5*site.side+i*1.67)*fall+.09*slide35)*(site.hall||sz<0?1:.24)
+  panel.position.z+=sz*(.18*plateYaw58[site.side*4+i]*fall+.09*slide35)*(site.hall||sz<0?1:.24)
   if(!site.hall&&sz<0){
    // Clear the top cap while airborne and settle on the entry side of the screen.
    panel.position.z=T.MathUtils.lerp(panel.position.z,7.72+.065*sx,T.MathUtils.smoothstep(a,0,.44))
@@ -8896,7 +8961,8 @@ function breakPose(site,t){
  if(!dust.visible)site.dustAt35=-1
  if(dust.visible&&(t===1.6||t<(site.dustAt35??-1)||t-(site.dustAt35??-1)>=(cpu6||coarse6?.067:.033))){
   site.dustAt35=t
-  shards.forEach(([r,v,size,delay,cs,sn],i)=>{
+  for(let i=0;i<shards.length;i++){
+   const [r,v,size,delay,cs,sn]=shards[i]
    const age=Math.max(0,t-delay),a=Math.min(.812,age),after=age-a
    const skip=Math.max(0,1-after/.38),h=.005+size*.26
    const radius=v*(a+.12*(1-skip*skip))
@@ -8910,7 +8976,8 @@ function breakPose(site,t){
    }
    scatter.rotation.set(age*7*spin,r+a*3,age*4*spin);scatter.scale.set(size,h,size*(.45+.13*(i%4)))
    scatter.updateMatrix();dust.setMatrixAt(i,scatter.matrix)
-  });dust.instanceMatrix.needsUpdate=true
+  }
+  dust.instanceMatrix.needsUpdate=true
  }
 }
 let breach=null,shake=0,tilt=0
@@ -9745,6 +9812,31 @@ function screened41(box,eye){
  const slot=Math.ceil((left-.97)/4.5)*4.5
  return left> -23.96&&right<2.96&&slot-.97>right
 }
+const flightBox58=new T.Box3(),flights58=[]
+function clipFlights58(eye){
+ for(const [m,lane] of stairLane36){
+  if(!m.visible)continue
+  let n=0,dirty=false
+  const boxes=m.userData.flight58
+  for(let i=0;i<boxes.length;i++){
+   const box=boxes[i],b=flightBox58.copy(box).translate(stairsWorld.position)
+   if(!clip25.intersectsBox(b))continue
+   if(eye.z> -27.85&&eye.y>.02&&eye.y<3.38&&b.max.z< -28.1){
+    const near=(eye.z+28)/(eye.z-b.max.z),far=(eye.z+28)/(eye.z-b.min.z)
+    const x0=b.min.x-eye.x,x1=b.max.x-eye.x,y0=b.min.y-eye.y,y1=b.max.y-eye.y
+    if(eye.x+Math.min(x0*near,x0*far)>lane+2.02||eye.x+Math.max(x1*near,x1*far)<lane-2.02||
+       eye.y+Math.min(y0*near,y0*far)>2.64||eye.y+Math.max(y1*near,y1*far)<-.065)continue
+   }
+   if(n!==i){
+    boxes[i]=boxes[n];boxes[n]=box
+    swap44(m.instanceMatrix.array,i,n,16);swap44(m.instanceColor.array,i,n,3);dirty=true
+   }
+   n++
+  }
+  if(dirty){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+  if(n!==m.count){flights58.push(m);m.count=n}
+ }
+}
 function world25(){
  cam.updateMatrixWorld()
  clip25.setFromProjectionMatrix(vp25.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
@@ -9790,11 +9882,12 @@ function world25(){
  doorCull41(cam.position,clip25,hidden25)
  const mask=cam.layers.mask,clear=gl.autoClear,bg=scene.background
  try{
+  if(!wash37)clipFlights58(cam.position)
   filter53()
   pack46(false)
-  // In enclosed washrooms the opaque shell is already clipped at the entrance.
-  // A second geometry pass on software WebGL only redraws the same visible tiles.
-  if(!(wash37&&(coarse6||pressure54||breach))&&(!cpu6||(!enclosed37&&!wash37&&threat18().root.userData.phase!=='rush'))){
+  // Prime opaque depth even during a chase. The fragment shader for aged
+  // surfaces otherwise runs behind nearby walls before their color is drawn.
+  {
    cam.layers.set(9);scene.overrideMaterial=shell25
    gl.render(scene,cam)
    cam.layers.mask=mask;scene.overrideMaterial=null
@@ -9803,6 +9896,8 @@ function world25(){
   gl.render(scene,cam)
  }finally{
   unpack46()
+  for(const m of flights58)m.count=m.userData.flight58.length
+  flights58.length=0
   for(const m of hidden25)m.visible=true
   hidden25.length=0
   gl.autoClear=clear;scene.background=bg;cam.layers.mask=mask;scene.overrideMaterial=null
