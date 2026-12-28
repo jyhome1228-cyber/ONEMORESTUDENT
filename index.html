@@ -1,9 +1,24 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>마지막 출석 · ONE MORE STUDENT</title>
+<meta name="description" content="야간의 학교에 남은 학생들을 찾아, 귀신을 피해 탈출하세요.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="ONE MORE STUDENT">
+<meta property="og:title" content="마지막 출석 | ONE MORE STUDENT">
+<meta property="og:description" content="야간의 학교에 남은 학생들을 찾아, 귀신을 피해 탈출하세요.">
+<meta property="og:url" content="https://jyhome1228-cyber.github.io/ONEMORESTUDENT/">
+<meta property="og:image" content="https://jyhome1228-cyber.github.io/ONEMORESTUDENT/assets/backgrounds/hall.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="1672">
+<meta property="og:image:height" content="941">
+<meta property="og:image:alt" content="형광등이 켜진 늦은 밤의 학교 복도">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" sizes="any" href="./assets/brand/roll-call.svg">
+
 <style>
 @font-face{font-family:school;src:url(assets/fonts/school-serif.woff)}
 *{box-sizing:border-box}body{margin:0;background:#060707;color:#eeeae2;font:16px school,serif;overflow:hidden}button{cursor:pointer;color:inherit;background:#090b0be6;border:1px solid #ffffff45;padding:13px 18px;font:14px sans-serif}button:hover,button:focus-visible{border-color:#fff}#view,#intro,#fx,#shade{position:fixed;inset:0}#view{overflow:auto;scrollbar-width:none}#room{height:100%;position:relative;width:max(100vw,150dvh);background:center/100% 100% no-repeat}#shade{pointer-events:none;background:linear-gradient(#000a,transparent 26% 66%,#000e),radial-gradient(transparent 35%,#0006)}
 #intro{background:linear-gradient(90deg,#020303ed,transparent),url(assets/backgrounds/hall.webp) center/cover;padding:0 8vw;display:flex;flex-direction:column;align-items:start;justify-content:center;z-index:5}
-[hidden]{display:none!important}h1{font-size:clamp(40px,6vw,90px);font-weight:400;margin:12px 0 20px;letter-spacing:-.06em}small{font:12px sans-serif;letter-spacing:.25em;color:#d5a694}p{line-height:1.85;margin:0 0 26px;text-shadow:0 1px 5px black}#start{background:#76251e;padding:15px 38px}#sound{position:fixed;right:4%;top:4%;z-index:7}header{position:fixed;left:4%;top:4%;pointer-events:none}#goal{font:14px sans-serif;margin-top:8px;color:#ddd;max-width:65vw}footer{position:fixed;bottom:max(5%,env(safe-area-inset-bottom));width:100%;text-align:center;pointer-events:none}footer button{pointer-events:auto;padding:12px 14px}#msg{display:table;margin:0 auto 15px;background:#050606c9;padding:9px 13px;max-width:94%;line-height:1.6}
+[hidden]{display:none!important}h1{font-size:clamp(40px,6vw,90px);font-weight:400;margin:12px 0 20px;letter-spacing:-.06em}small{font:12px sans-serif;letter-spacing:.25em;color:#d5a694}p{line-height:1.85;margin:0 0 26px;text-shadow:0 1px 5px black}#start{background:#ede6d8;color:#181815;font-weight:700;border-left:4px solid #a43d32;padding:15px 38px}#sound{position:fixed;right:4%;top:4%;z-index:7}header{position:fixed;left:4%;top:4%;pointer-events:none}#goal{font:14px sans-serif;margin-top:8px;color:#ddd;max-width:65vw}footer{position:fixed;bottom:max(5%,env(safe-area-inset-bottom));width:100%;text-align:center;pointer-events:none}footer button{pointer-events:auto;padding:12px 14px}#msg{display:table;margin:0 auto 15px;background:#050606c9;padding:9px 13px;max-width:94%;line-height:1.6}
 .spot{position:absolute;transform:translate(-50%,-50%);width:10%;height:16%;background:transparent;border:0;padding:0}.spot:after{content:'';display:block;margin:auto;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 7px #000;background:#ffffff33}.spot:hover:after,.spot:focus:after{background:white}.spot span{opacity:0;position:absolute;top:65%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000c;padding:6px}.spot:hover span,.spot:focus span{opacity:1}
 #fx{z-index:8;overflow:hidden;background:radial-gradient(transparent,#000b);pointer-events:auto}#ghost{position:absolute;aspect-ratio:1;background-size:300% 100%;filter:drop-shadow(0 0 22px #000);transform-origin:50% 45%}#nav{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}button[aria-current=true]{background:#57291f;border-color:#bc8170}@media(max-width:600px){footer button{padding:13px 9px;font-size:13px}#msg{font-size:14px}#intro{background-position:60% center}#sound{padding:11px}}
 .modes{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}.modes a{display:grid;place-items:center;padding:0 14px;min-height:44px;border:1px solid #ffffff50;background:#090b0baa;color:#e3dacf;text-decoration:none;font:14px sans-serif}.modes a:hover{border-color:#deb8a5}
@@ -17,6 +32,6 @@ body[data-phase=rush] #inside{filter:brightness(.64);transition:filter .46s}
 <main id="scene"><div id="inside"></div><div id="fx" hidden><div id="ghost"></div></div><div id="left" class="panel"></div><div id="right" class="panel"></div><div id="shade"></div></main>
 <div id="stalls" hidden><div id="row"></div></div><header><b id="place"></b><div id="goal"></div></header>
 <footer><div id="msg" role="status"></div><button id="action">문 열기</button></footer>
-<section id="intro"><h1 id="title"><img src="./assets/brand/logo-title.svg" alt="마지막 출석 · ONE MORE STUDENT"></h1><p id="story">본관과 별관에서 학생 20명을 찾아 탈출하세요.<br>복도에서 교실 문을 직접 눌러 수색하세요.<br>귀신이 덮치면 즉시 문을 닫으세요.</p><button id="start">수색 시작</button><label hidden>배경음악 <input type="range" id="volume" value="55"><output id="pct"></output></label><p style="font:12px sans-serif;color:#bbb;margin-top:18px">갑작스러운 공포 장면과 소리가 나옵니다.</p></section>
+<section id="intro"><h1 id="title"><img src="./assets/brand/logo-title.svg" alt="마지막 출석 · ONE MORE STUDENT"></h1><p id="story">본관과 별관에서 학생 20명을 찾아 탈출하세요.<br>복도에서 교실 문을 직접 눌러 수색하세요.<br>귀신이 덮치면 즉시 문을 닫으세요.</p><button id="start">게임 시작하기</button><label hidden>배경음악 <input type="range" id="volume" value="55"><output id="pct"></output></label><p style="font:12px sans-serif;color:#bbb;margin-top:18px">갑작스러운 공포 장면과 소리가 나옵니다.</p></section>
 <button id="sound">소리 켜짐</button>
 <script type="module" src="./src/door.mjs?v=walk2"></script></html>
