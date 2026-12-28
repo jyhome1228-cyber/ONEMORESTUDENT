@@ -57,12 +57,13 @@ body.escape #count{color:#d8efd9;border-left:2px solid #8aab97}
 #finish h2{font-size:23px;letter-spacing:.07em;margin:15px 0}
 #finish p{font-size:14px;color:#bdc7c0;line-height:1.8;word-break:keep-all}
 #finish button{position:static;display:block;width:100%;border:1px solid #9ca29677;border-radius:0;height:44px;background:#151d20;color:var(--bone);margin-top:25px;cursor:pointer}
-#veil.impact{animation:impact .66s ease-out}
-@keyframes impact{0%{box-shadow:inset 0 0 32vmin 9vmin #130402eb}100%{box-shadow:inset 0 0 0 transparent}}
+#veil::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 21%,#13040266 59%,#130402eb 100%)}
+#veil.impact::after{animation:impact .66s ease-out}
+@keyframes impact{from{opacity:1}to{opacity:0}}
 @keyframes surfaceIn{0%{filter:blur(5px) brightness(.18)}35%{filter:blur(1px) brightness(.93)}48%{filter:brightness(.55)}100%{filter:none}}
 @keyframes whisper{0%{opacity:.1;filter:blur(3px)}39%{text-shadow:3px 0 #722b26;opacity:.7}100%{opacity:1}}
 @media(max-height:500px){.touch #hint{top:25%;width:65%;font-size:11px;padding:6px;line-height:1.5}.touch #note{top:37%}#finish{padding:17px 22px}}
-@media(prefers-reduced-motion:reduce){#hint,#note.signal,#actions button,#finish[open],#veil.impact{animation:none}}
+@media(prefers-reduced-motion:reduce){#hint,#note.signal,#actions button,#finish[open],#veil.impact::after{animation:none}}
 :root{--paper:#e3e4da;--light:#a6b2b1;--line:#9eaead38;--ember:#db8771;--glass:#080e11ed;--edge:clamp(16px,3.2vw,54px)}
 body{background:#05090c;letter-spacing:-.03em;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
 body>canvas{filter:var(--screen,none)}
@@ -2037,7 +2038,9 @@ function rounded(r){
  return geo
 }
 const bevel=rounded(.064),soft=rounded(.25),pipe=new T.CylinderGeometry(.5,.5,1,10)
-const slab6=new T.BoxGeometry(1,1,1,8,1,14)
+// The flat floor has no vertex displacement. UVs, world-space shading,
+// hard edge normals and silhouette are identical on an unsubdivided box.
+const slab6=new T.BoxGeometry(1,1,1)
 const profileOf=b=>{
  if(b[3]>3&&b[5]>3&&b[4]<.3)return slab6
  if(detailTypes.has(b))return detailTypes.get(b)
@@ -2181,10 +2184,12 @@ function shadows38(dt){
  // Reuse the projected depth map on straight approaches, but refresh immediately on turns.
  const entry42=eye.x>0&&eye.x<16&&eye.z>5.2&&eye.z<10.2
  const slow42=cpu6||coarse6||scale10<.9
+ const chasing44=threat18().root.visible&&threat18().root.userData.phase==='rush'
  const interval42=breach&&breach.t>-.95&&breach.t<1.45?(slow42?.145:.075):
+  slow42&&chasing44&&beamDir22.dot(forward.value)>.998&&eye.distanceToSquared(beamOrigin22)<.095?.095:
   entry42&&slow42&&beamDir22.dot(forward.value)>.994&&eye.distanceToSquared(beamOrigin22)<.14?.098:
   cpu6||coarse6?.051:.029
- const busy40=slow42&&(entry42||breach||threat18().root.userData.phase==='rush')
+ const busy40=slow42&&(entry42||breach||chasing44)
  const roof40=coverage.value>.001&&currentLamp&&(currentLamp!==lit22||lampTime22>(busy40?.098:.066)||level22!==level)
  if(roof40){
   lit22=currentLamp;lampTime22=0
@@ -3320,6 +3325,16 @@ for(let u of [4.1,11.9]){
  const door10=new T.Group()
  door10.name='Locker hinge';door10.position.set(-.4,0,-.4)
  for(const piece of g.children.slice(firstPanel)){piece.position.sub(door10.position);door10.add(piece)}
+ // Steel fixtures retain their individual colors and pivot with their own leaf.
+ for(const node of [g,door10]){
+  const pieces=node.children.filter(m=>m.geometry===bevel)
+  const batch=new T.InstancedMesh(bevel,interiorMaterial(new T.MeshStandardMaterial({roughness:.61})),pieces.length)
+  pieces.forEach((m,i)=>{
+   m.updateMatrix();batch.setMatrixAt(i,m.matrix);batch.setColorAt(i,m.material.color)
+   node.remove(m);m.material.dispose()
+  })
+  node.add(batch)
+ }
  g.add(door10)
  spots.push({x:u,z:6.68,locker:true,door10})
 }
@@ -4036,6 +4051,7 @@ async function prepare23(){
    seen.add(key);stage.children.push(m)
   }
   scene.traverse(collect)
+  for(const variant of rigs41)variant.rig.traverse(collect)
   const jobs=stage.children.splice(0)
   const async33=gl.compileAsync&&gpu6.getExtension('KHR_parallel_shader_compile')
   for(let k=0;k<jobs.length;k+=async33?8:4){
@@ -4055,7 +4071,21 @@ async function prepare23(){
    const flags35=warm35.children.map(m=>[m,m.visible,m.frustumCulled])
    try{
     for(const [m] of flags35){m.visible=true;m.frustumCulled=false}
-    gl.setRenderTarget(tiny35);gl.render(warm35,cam)
+    // A bare render target uses a different light count and output encoding.
+    // Prime the actual display programs under the opaque loading screen.
+    const lights44=scene.children.filter(m=>m.isLight)
+    const rect44=gl.getViewport(new T.Vector4()),scissor44=gl.getScissor(new T.Vector4()),test44=gl.getScissorTest()
+    function display44(items){
+     warm35.children=items.concat(lights44)
+     try{
+      gl.setRenderTarget(null);gl.setViewport(0,0,2,2);gl.setScissor(0,0,2,2);gl.setScissorTest(true)
+      gl.render(warm35,cam)
+     }finally{
+      gl.setViewport(rect44);gl.setScissor(scissor44);gl.setScissorTest(test44)
+      gl.setRenderTarget(tiny35)
+     }
+    }
+    display44(warm35.children)
     const layers41=cam.layers.mask
     try{cam.layers.set(3);gl.render(warm35,cam)}finally{cam.layers.mask=layers41}
     // Upload restroom-only vertex/instance buffers before play, in small
@@ -4075,7 +4105,7 @@ async function prepare23(){
      if(document.hidden||gpu6.isContextLost())return
      warm35.children=models40.slice(i,i+12)
      for(const m of warm35.children)m.frustumCulled=false
-     gl.render(warm35,cam);gl.setRenderTarget(prior35)
+     display44(warm35.children);gl.setRenderTarget(prior35)
      await yield33();gl.setRenderTarget(tiny35)
     }
     const washMeshes=static25.filter(m=>m.userData.wash38)
@@ -4302,6 +4332,11 @@ let nextForce24=0
 const gripPoint24=new T.Vector3(),gripEuler24=new T.Euler(),gripRotation24=new T.Quaternion()
 function reachGrip24(l,o,weight){
  const p=gripPoint24.set(o.g.position.x-.092,1.015,o.g.position.z-.792*o.dir)
+ plant44(l,p.x,p.y,p.z,weight)
+}
+function plant44(l,x,y,z,weight){
+ if(weight<=0)return
+ const p=gripPoint24.set(x,y,z)
  l.shoulder.worldToLocal(p).sub(l.arm.position)
  solveArm44(l,p,weight,.08)
 }
@@ -6731,22 +6766,34 @@ function buildStudent(profile,index){
  function above43(w,dt){
   const o=w.o,q=w.top43,p=root.position,r=T.MathUtils.smoothstep
   if(o.goal||o.open||!inside43(o))q.abort=true
-  q.t=q.abort?Math.max(0,Math.min(q.t,1.38)-dt*2):q.t+dt
-  const t=q.t,up=r(t,.08,1.04)*(1-r(t,4.14,4.96))
-  const lean=r(t,.76,1.54)*(1-r(t,3.68,4.36)),sway=.053*sin(3*t)*lean
+  // Retrace the current pose on release, even if already climbing down.
+  q.t=q.abort?(q.t>3.6?q.t+dt*2:Math.max(0,q.t-dt*2)):q.t+dt
+  const t=q.t,up=(.51*r(t,.08,.64)+.49*r(t,.72,1.16))*(1-r(t,4.13,5.02))
+  const lean=(.34*r(t,.78,1.21)+.66*r(t,1.44,1.68))*(1-r(t,3.68,4.28))
+  const focus=r(t,1.78,2.04)*(1-r(t,3.45,3.8))
+  const sway=(.052*sin(3*t)+.062*focus)*lean
+  if(!q.abort&&!q.knock&&t>.55){q.knock=true;cue17('scuff',o.x-.24,o.z);hit(402,.087,.14)}
+  if(!q.abort&&!q.scrape&&t>1.43){q.scrape=true;hit(115,.14,.24,0,0,true)}
   const scale=root.scale.y
-  p.set(q.x+(o.x-q.x)*up,up*(2.02-.93*scale),q.z+(o.z-.4-q.z)*up)
+  const reach44=r(t,.02,.52)*(1-r(t,4.45,5.04))
+  p.set(q.x+(o.x-q.x)*reach44,up*(2.02-.93*scale),q.z+(o.z-.36-q.z)*reach44)
   angle=root.rotation.y=q.angle*(1-r(t,0,.57))
   hips.position.set(sway,.93+.011*sin(t*6),0);hips.rotation.set(0,0,0)
   body.rotation.set(.09+.95*lean,0,sway)
-  neck.position.set(0,.57,0);neck.rotation.set(.23*lean,.21*sin(t*3.6),-.23*lean)
+  neck.position.set(0,.57,.058*focus)
+  neck.rotation.set(.23*lean-.16*focus,.21*sin(t*3.6)*(1-focus)+.38*(x-o.x)*focus,-.22*lean+.48*focus)
   for(const l of limbs){
    const k=up*(.69+l.s*.25*sin(4*t))
    l.hip.rotation.set(-.5*k,0,l.s*.06);l.knee.rotation.x=k;l.foot.rotation.x=-.52*k
    const reach=r(t,.02,.57)*(1-r(t,4.33,5.02))
    articulate(l,dt,clock,-.29-1.98*reach+.41*lean,.23,-.49+.24*lean,-.1*l.s,.81,.35,.09)
    l.arm.rotation.y-=reach*(l.arm.rotation.y-l.s*.16)
-   l.elbow.rotation.x+=l.s*.13*lean*Math.min(1,dt*14)
+   const first=l.s<0
+   const anchor=r(t,first?.25:.47,first?.57:.82)*(1-r(t,first?4.15:3.91,first?4.67:4.34))
+   // Keep one hand hooked over the top while the other reaches into the stall.
+   const grab=first?0:r(t,1.52,1.89)*(1-r(t,2.87,3.42))
+   plant44(l,o.x+l.s*.292,2.115,o.z+.037,anchor*(1-grab))
+   if(grab)plant44(l,x+.08,1.94,z-.12,grab)
   }
   actorLight.value=.19+.2*lean+.23*beam.value;shade.visible=up<.2;hair16(dt,clock,sway,.24*lean,1)
   if(t>1.15&&!q.heard){q.heard=true;cue17('breath',o.x,o.z)}
@@ -6768,16 +6815,22 @@ function buildStudent(profile,index){
  profile.crossing42=o=>!!watch21?.crawl42&&watch21.o===o
  function crawl42(w,dt){
   const q=w.crawl42,t=q.t+=dt,r=T.MathUtils.smoothstep,p=root.position
-  const lift=r(t,0,.72),pull=r(t,.55,1.84),drop=r(t,1.76,2.27),rise=r(t,2.42,3.14)
+  const lift=r(t,0,.72),pull=.39*r(t,.51,1.04)+.61*r(t,1.18,1.84)
+  const drop=r(t,1.81,2.21),rise=.28*r(t,2.35,2.73)+.72*r(t,2.81,3.14)
+  const catch44=r(t,2.03,2.21)*(1-r(t,2.21,2.48))
+  const stare44=r(t,.86,1.05)*(1-r(t,1.33,1.68))
   const grip=Math.sin(10*t),low=drop-rise,flat=lift-drop,turn=r(t,2.25,3.13)
   p.x=q.x+(q.sill-.49-q.x)*lift+1.47*pull+.16*drop
-  p.z=q.z+(q.lane-q.z)*lift
+  p.z=q.z+(q.lane-q.z)*lift+.037*Math.sin(pull*pi*2)
   angle=q.angle+wrap(pi/2-q.angle)*lift+wrap(Math.atan2(x-p.x,z-p.z)-pi/2)*turn
   root.rotation.y=angle
-  hips.position.set(.019*grip,.93+(1.59/root.scale.y-.93)*flat-.48*low+.024*grip,.01)
+  hips.position.set(.019*grip,.93+(1.59/root.scale.y-.93)*flat-.48*low+.016*grip-.076*catch44,.01)
   hips.rotation.set(0,.07*grip,.075*grip)
   body.rotation.set(.75+.69*lift-.32*drop-.96*rise,.04*grip,.04*grip)
-  neck.rotation.set(-.35-.32*lift+.51*rise,.12*grip,.08*grip)
+  neck.position.set(0,.57,.032*stare44)
+  neck.rotation.set(-.35-.32*lift+.51*rise-.29*stare44+.27*catch44,.12*grip+.27*stare44,.08*grip-.31*stare44)
+  if(t>.64&&!q.rattle44){q.rattle44=true;hit(1710,.043,.11);hit(870,.052,.15,.09,0,true)}
+  if(t>1.19&&!q.heave44){q.heave44=true;cue17('scuff',q.sill,q.lane)}
   for(const l of limbs){
    const step=l.s*grip
    l.hip.rotation.set(1.43*flat-.72*low-.12+.13*step,0,l.s*.07)
@@ -6785,6 +6838,11 @@ function buildStudent(profile,index){
    l.foot.rotation.x=-.19-.39*low
    const brace=r(t,.02,.55)*(1-r(t,1.12,1.65))
    articulate(l,dt,clock,-1.71+.49*step+1.49*rise-brace*(.95+.49*step),.14,-.48+.28*step,-.08*l.s,.47,.48,.09)
+   const lead=l.s<0
+   const latch=r(t,lead?.13:.26,lead?.49:.67)*(1-r(t,lead?.86:1.15,lead?1.16:1.48))
+   plant44(l,q.sill+.048,1.303,q.lane-l.s*.224,latch)
+   const floorGrip=r(t,lead?1.78:1.94,lead?2.12:2.24)*(1-r(t,lead?2.57:2.35,lead?2.91:2.76))
+   plant44(l,q.sill+(lead?1.76:1.59),.056,q.lane-l.s*.26,floorGrip)
   }
   shade.visible=drop>.6;actorLight.value=.31+.23*beam.value;hair16(dt,clock,grip*.28,.1,1)
   if(drop>.75&&!q.landed){q.landed=true;cue17('scuff',p.x,p.z);hit(138,.21,.27,0,0,true)}
@@ -8804,6 +8862,66 @@ for(const f of [...floors,...helpers]){
 }
 // The opaque shell occludes costly surface shading behind the walls.
 const shell25=new T.MeshBasicMaterial({colorWrite:false})
+// Conservative bounds for individual fittings within large instanced draws.
+// Keep the complete set for reflections and shadows. Only the eye pass uses
+// the visible prefix. Instance order is immaterial for these opaque solids.
+const ranges44=[],cells44=new WeakMap()
+for(const m of static25){
+ if(m.count<6||m.material.transparent)continue
+ if(!m.boundingBox)m.computeBoundingBox()
+ if(!m.boundingSphere)m.computeBoundingSphere()
+ const g=m.geometry
+ if(!g.boundingBox)g.computeBoundingBox()
+ const bounds=g.boundingBox.clone()
+ for(const alt of [mid35.get(g),low35.get(g),cube]){
+  if(!alt)continue
+  if(!alt.boundingBox)alt.computeBoundingBox()
+  bounds.union(alt.boundingBox)
+ }
+ const boxes=[]
+ for(let i=0;i<m.count;i++){
+  m.getMatrixAt(i,platePose37)
+  boxes.push(bounds.clone().applyMatrix4(platePose37).expandByScalar(.008))
+ }
+ cells44.set(m,{boxes})
+}
+function swap44(a,i,j,n){
+ for(let k=0;k<n;k++){
+  const t=a[i*n+k];a[i*n+k]=a[j*n+k];a[j*n+k]=t
+ }
+}
+function compact44(m,eye){
+ const pool=cells44.get(m)
+ if(!pool||m.count*(m.geometry.index?.count||m.geometry.attributes.position.count)<1550)return
+ const boxes=pool.boxes
+ let n=0,changed=false
+ for(let i=0;i<boxes.length;i++){
+  const box=boxes[i]
+  if(!clip25.intersectsBox(box)||screened41(box,eye)||occluded25(box.min,box.max,eye))continue
+  if(i!==n){
+   boxes[i]=boxes[n];boxes[n]=box
+   swap44(m.instanceMatrix.array,i,n,16);swap44(m.instanceColor.array,i,n,3);changed=true
+  }
+  n++
+ }
+ if(changed){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+ if(n<m.count){ranges44.push(m);m.count=n}
+}
+// Test entrance hardware as a group. The outdoor horizon and paving remain
+// visible wherever the player can see out through the exit.
+const portals44=[]
+for(const m of outdoors37){
+ if(m===forecourt||!m.isGroup)continue
+ const box=new T.Box3().setFromObject(m).expandByScalar(.05)
+ box.min.y=.025;box.max.y=Math.max(2.3,box.max.y)
+ if(m.children.some(c=>c.name==='Locker hinge')){box.min.z-=1;box.min.x-=.9}
+ portals44.push([m,box])
+}
+for(const m of forecourt.children){
+ if(m===walk||m===horizon||m===glowTile17||m===glowLamp17||m.isGroup)continue
+ const box=new T.Box3().setFromObject(m)
+ if(box.min.y>=.02&&box.max.y<3.38)portals44.push([m,box])
+}
 // Reject only whole batches behind an unbroken partition. Shadows and mirrors keep all casters.
 const hidden25=[],clip25=new T.Frustum(),vp25=new T.Matrix4()
 function occluded25(min,max,eye){
@@ -8881,7 +8999,10 @@ function world25(){
   if(wash37&&!breach&&!current().damage&&box.min.y>3.38&&box.min.z>7.1){m.visible=false;hidden25.push(m);continue}
   if((enclosed37&&box.max.z<6.99)||outsideWash38(box,cam.position)||!clip25.intersectsBox(box)||screened41(box,cam.position)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
    m.visible=false;hidden25.push(m)
-  }
+  }else compact44(m,cam.position)
+ }
+ for(const [m,b] of portals44)if(m.visible&&m.parent.visible&&behind41(b,cam.position,clip25)){
+  hidden25.push(m);m.visible=false
  }
  doorCull41(cam.position,clip25,hidden25)
  const mask=cam.layers.mask,clear=gl.autoClear,bg=scene.background
@@ -8892,6 +9013,8 @@ function world25(){
   gl.autoClear=false;scene.background=null
   gl.render(scene,cam)
  }finally{
+  for(const m of ranges44)m.count=cells44.get(m).boxes.length
+  ranges44.length=0
   for(const m of hidden25)m.visible=true
   hidden25.length=0
   gl.autoClear=clear;scene.background=bg;cam.layers.mask=mask;scene.overrideMaterial=null
