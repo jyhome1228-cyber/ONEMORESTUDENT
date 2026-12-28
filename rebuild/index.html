@@ -3170,7 +3170,7 @@ function react17(dt){
 const student11=$('student11')
 function studentTarget(){
  if(tap17||refuge||won||z< -28||unlocked)return null
- if(current().root.visible&&!['peek','patrol','ignore','heelturn','dash','withdraw20','retreat19'].includes(current().root.userData.phase))return null
+ if(current().root.visible&&(!['peek','patrol','ignore','dash','withdraw20','retreat19'].includes(current().root.userData.phase)||!current().canYield36?.()))return null
  let best=null,score=-Infinity
  const look=yaw+glance+offset
  for(const h of helpers){
@@ -3243,7 +3243,7 @@ function use(lock=false,student=null){
  }
  if(o.goal!=null){
   if(o.open!==o.goal)return
-  if(current().root.userData.phase==='peek')current().dismiss()
+  if(current().root.userData.phase==='peek'&&current().canYield36?.())current().dismiss()
   if(lock){
    if(o.open)return notify('문을 먼저 닫으세요')
    o.locked=!o.locked;o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)
@@ -3999,7 +3999,7 @@ function plan24(pos){
  if(++t.stamp>65535){t.seen.fill(0);t.stamp=1}
  t.seen[128*384+192]=t.stamp
  t.prev[0]=-1;t.cursor=0;t.end=1
- t.x=pos.x;t.z=pos.z
+ t.x=pos.x;t.z=pos.z;t.best36=0;t.bestScore36=Infinity
  return t
 }
 const anatomyCache32=new Map()
@@ -5472,7 +5472,7 @@ function buildStudent(profile,index){
   root.visible=true;root.position.set(line,0,start)
   angle=root.rotation.y=dir<0?0:pi
   phase=0;seen=0;goalX=line;goalZ=dir<0?4.73:-25.9
-  crossing16={dir,lane,side,born:elapsed,feint:Math.random()<.64,stop:2.12+Math.random()*1.6,delay:.31+Math.random()*.62,watched:0,walk:1.05+Math.random()*1.52,pause:.2+Math.random()*.41,lock:0,stall:0}
+  crossing16={dir,lane,side,born:elapsed,feint:Math.random()<.64,stop:2.12+Math.random()*1.6,delay:.31+Math.random()*.62,watched:0,walk:1.05+Math.random()*1.52,pause:.2+Math.random()*.41,lock:0,stall:0,detect:0,lost:0,leg:0,lastTurn:elapsed}
   root.userData.encounter='hall'
   switchTo('patrol');update(0,0,false,false)
   return true
@@ -5481,7 +5481,33 @@ function buildStudent(profile,index){
  const hunt19=()=>state==='rush'||state==='turn'||state==='change'
  let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,retreat29=null
  const path19=[],back19=[]
- let shelter34=null,leave34=false,exposed34=0,surge35=null
+ let shelter34=null,leave34=false,exposed34=0,surge35=null,retreatLost36=0,retreatStall36=0,blockedRetry36=0
+ // An actor can leave the scene only beyond the player's view, never next to them.
+ function observed36(d){
+  const dx=root.position.x-x,dz=root.position.z-z
+  return d<2.8||((dx*forward.value.x+dz*forward.value.z)>-.05*d&&clear(x,z))
+ }
+ profile.canYield36=()=>{const d=Math.hypot(root.position.x-x,root.position.z-z);return !root.visible||d>10.5&&!observed36(d)}
+ function patrolRoute36(p,departing=false){
+  const pos=root.position,oldX=goalX,oldZ=goalZ,dx=oldX-pos.x,dz=oldZ-pos.z
+  let best=null,rank=-Infinity
+  // Walk around furniture or turn at the corridor junction instead of fading in place.
+  for(const point of [...profile.route,[0,4.73],[16,4.73],[0,-25.9],[16,-25.9]]){
+   const u=point[0],v=point[1],ux=u-pos.x,uz=v-pos.z,length=Math.hypot(ux,uz)
+   if(length<.65||!clear(u,v))continue
+   const dot=(ux*dx+uz*dz)/Math.max(.1,length*Math.hypot(dx,dz))
+   const score=Math.min(length,13)*.46+dot*.8+(departing?(Math.hypot(u-x,v-z)-Math.hypot(pos.x-x,pos.z-z))*.39:0)+Math.random()*.13
+   if(score>rank){rank=score;best={x:u,z:v}}
+  }
+  if(!best)for(const length of [3.2,1.75,.8])for(let i=0;i<12;i++){
+   const a=angle+i*pi/6,u=pos.x+Math.sin(a)*length,v=pos.z+Math.cos(a)*length
+   if(v< -27.3||!clear(u,v))continue
+   const score=length+.4*cos(a-angle)+(departing?(Math.hypot(u-x,v-z)-Math.hypot(pos.x-x,pos.z-z))*.7:0)
+   if(score>rank){rank=score;best={x:u,z:v}}
+  }
+  if(best){goalX=best.x;goalZ=best.z;p.dir=goalZ>pos.z?-1:1;p.lastTurn=elapsed;p.leg++;p.stall=0;return true}
+  p.lastTurn=elapsed;return false
+ }
  function searchStops34(o){
   const points=[],cx=o.x,cz=o.z
   function add(u,v){
@@ -5575,7 +5601,7 @@ function buildStudent(profile,index){
   if(next!=='locker24')closeBay24()
   search22=null
   if(next==='rush'){
-   commit23=elapsed+10;blocked29=0
+   commit23=elapsed+10;blocked29=blockedRetry36=0
    surge35=(hall26?.kind==='headless'||identity24%4===2||Math.random()<.32)?{at:.7+Math.random()*.9,hold:.56+Math.random()*.39,called:false}:null
   }else surge35=null
   if(next==='hidden'||next==='patrol'){guard23=null;commit23=0}
@@ -5594,7 +5620,7 @@ function buildStudent(profile,index){
    caughtCount++;shriek24=false;voice24.envelope=null
    hit(117,.19,.14,0,0,true)
   }
-  if(next==='retreat19'){quiet22=elapsed+8;retreat29=null;blocked29=0}
+  if(next==='retreat19'){quiet22=elapsed+8;retreat29=null;blocked29=retreatLost36=retreatStall36=0}
   if(next==='hidden'||next==='patrol'){retreat29=null;blocked29=0}
   slitShadow17.value=next==='peek'?1:0
   state=next;age=0;root.userData.phase=state
@@ -5644,7 +5670,7 @@ function buildStudent(profile,index){
    veil20.value=Math.min(1,veil20.value+dt*3.9)
   // Do not dismiss the pursuer when the avatar enters a hiding spot.
   // It loses the exact player target, not its physical position or identity.
-  if(state==='retreat19'&&(leave34||elapsed<commit23)&&!refuge&&guard23?.open>.88&&dist<7&&clear(x,z)){
+  if(state==='retreat19'&&!refuge&&dist<7.6&&clear(x,z)&&(age>.85||guard23?.open>.88)){
    guard23=null;root.scale.setScalar(hall26?.size??profile.scale);shade.visible=true
    veil20.value=1;goalX=x;goalZ=z;switchTo('rush')
   }
@@ -5652,20 +5678,11 @@ function buildStudent(profile,index){
   if((!track&&!bridge21.length&&(hunt19()||state==='shelter34'))||state==='retreat19'){
    pos.y=stairHeight(pos.x,pos.z)-floorY()
    if(state==='retreat19'){
-    // Leave the doorway instead of idling/fading in the player's face.
-    if(leave34){
-     // Leave on foot. Never fade beside the player's shelter while in sight.
-     const dx=pos.x-cam.position.x,dz=pos.z-cam.position.z
-     const away=Math.hypot(dx,dz),seen34=away>0&&(dx*forward.value.x+dz*forward.value.z)>-.15*away
-     if(age>3.2&&(away>7.4||!seen34&&away>3.2||away>4.6&&!clear(x,z))){
-      veil20.value=Math.max(0,veil20.value-dt*1.25)
-      if(veil20.value<=.001){profile.dismiss();return}
-     }else veil20.value=Math.min(1,veil20.value+dt*2.4)
-    }else{
-     const leaveAt=dist>9||!clear(x,z)?2.15:3.3
-     veil20.value=1-T.MathUtils.smoothstep(age,leaveAt,leaveAt+.74)
-     if(age>leaveAt+.76){profile.dismiss();return}
-    }
+    // A real withdrawal remains visible and can be interrupted by following it.
+    const unseen=dist>7.8&&!observed36(dist)
+    retreatLost36=unseen?retreatLost36+dt:0
+    if(age>3.2&&retreatLost36>1.6&&dist>8.5){profile.dismiss();return}
+    veil20.value=1
    }
   }
   const eyes16=gaze16.value,fix16=state==='caught'
@@ -5745,77 +5762,52 @@ function buildStudent(profile,index){
    hallVoice26.called=true
    scream23(root,hallVoice26)
   }
-  if(crossing16&&sight&&state!=='heelturn'&&elapsed-crossing16.born>.26){
-   const headOn=cos(wrap(aim-angle))
-   const noise22=running&&moved>dt*2.8
-   const inFront=headOn>.16||dist<1.8||noise22&&dist<4.6
-   const range=(crouch&&beam.value<.27?4.2:noise22?12.6:beam6>.79?11.5:9.25)
-   // Facing the ghost is never a requirement. A solid obstruction still blocks sight.
-   if(inFront&&dist<range&&veil20.value>.26)notice22()
-  }
   if(crossing16){
    const p=crossing16
-   if(tap17||refuge||breach){profile.dismiss();return}
-   if(state==='withdraw20'&&age>=p.duration){profile.dismiss();return}
+   // Continuous rear/side awareness. Footsteps and a flashlight can alert a
+   // ghost without eye contact, but a solid closed door still blocks detection.
+   if(refuge&&dist<10&&!tap17&&!breach){profile.searchShelter34(refuge);return}
+   if((tap17||breach)&&profile.canYield36()){profile.dismiss();return}
    const emerging=T.MathUtils.smoothstep(elapsed-p.born,0,.54)
-   const leave20=()=>{
-    if(state==='withdraw20')return
-    // Run on beyond the observer. At a junction actually round the corner.
-    const remaining=(pos.z-goalZ)*p.dir
-    p.corner=remaining<4.85&&remaining>-.7
-    p.outZ=p.corner?(p.dir<0?5.32:-26.16):pos.z-p.dir*5.65
-    p.outX=p.lane===0?5.83:10.52
-    p.duration=p.corner?1.43:.91
-    if(p.stall>.26||state==='heelturn'){p.duration=.53;p.corner=false;p.outZ=pos.z}
-    p.fast=state==='dash'
-    switchTo('withdraw20')
-   }
-   if(Math.abs(x-p.lane)>2.37||z< -27||z>6.8||age>13||p.stall>.38)leave20()
-   veil20.value=emerging*(state==='withdraw20'?1-T.MathUtils.smoothstep(age,p.duration*.26,p.duration):1)
-   const lead=(pos.z-z)*p.dir
-   const illuminated=beam6>.973&&Math.abs(forward.value.y)<.32&&forward.value.z*p.dir>.92&&dist<profile.vision&&sight
-   const space=(z-goalZ)*p.dir
-   if(state==='patrol'&&p.feint&&age>.49&&lead>2.3&&space>2.1&&sight){
-    // A distant silhouette may still walk by before the player is recognized.
-    p.stop=Math.min(space-.42,p.stop)
-    switchTo('ignore')
-   }
-   if(state==='ignore'){
-    const behind=(pos.x-x)*forward.value.x+(pos.z-z)*forward.value.z
-    if(lead>2.4&&lead<6&&p.side*(x-p.lane)>.31)p.side=-p.side
-    goalX=p.lane+.84*p.side
-    if(lead<=-p.stop||Math.abs(pos.z-goalZ)<.38){
-     if(behind<-.7&&sight&&dist>1.46){
-      p.turnFrom=angle;switchTo('heelturn');cue17('scuff',pos.x,pos.z)
-     }else switchTo('dash')
+   veil20.value=emerging
+   const headOn=cos(wrap(aim-angle)),noise=running&&moved>dt*2.35
+   const walking=moved>dt*.42,lit=beam6>.42&&beam.value>.36
+   const rearRange=crouch&&!noise?(lit?5.1:2.75):noise?9.2:walking?7.2:4.65
+   const frontRange=crouch&&beam.value<.27?4.2:noise?12.6:lit?11.5:9.25
+   if(state!=='heelturn'&&elapsed-p.born>.20){
+    const aware=sight&&(dist<2.35||dist<rearRange||lit&&dist<9.2||headOn>.12&&dist<frontRange)
+    const strength=dist<2.1?4.5:noise?3.35:lit?2.6:headOn>.12?2.05:walking?1.85:1.12
+    p.detect=aware?Math.min(1.5,p.detect+dt*strength):Math.max(0,p.detect-dt*1.6)
+    if(aware&&p.detect>(p.feint&&state==='patrol'&&dist>4?.85:.48)){
+     if(!p.feint&&headOn>.38&&dist<7.4){notice22()}
+     else{p.turnFrom=angle;p.delay=.19+Math.random()*.34;p.watched=0;p.warned=false;switchTo('heelturn');cue17('scuff',pos.x,pos.z);progress()}
     }
    }
-   if(state==='heelturn'){
-    const watching=(pos.x-x)*forward.value.x+(pos.z-z)*forward.value.z>.3*dist
-    if(watching)p.watched+=dt
-    if(!p.warned&&age>=p.delay){
-     p.warned=true;cue17('inhale',pos.x,pos.z)
-    }
-    if(age>p.delay+.39+(p.watched>.46&&beam.value>.72?.3:0)){
-     if(!sight)leave20()
-     else{
-      crossing16=null;seen=0;goalX=x;goalZ=z
+   if(crossing16){
+    // Retirement depends on real separation and occlusion, not a scripted timer.
+    // A follower looking at the actor therefore sees it continue walking.
+    p.lost=dist>10.5&&!observed36(dist)?p.lost+dt:0
+    if(p.lost>2.15&&state==='withdraw20'){profile.dismiss();return}
+    const lead=(pos.z-z)*p.dir
+    if(state==='patrol'&&p.feint&&age>.42&&lead>2.3&&sight&&dist>3.2)switchTo('ignore')
+    if(state==='ignore'&&age>1.25+Math.min(1.5,p.stop*.3))switchTo('dash')
+    if(state==='heelturn'){
+     const watching=(pos.x-x)*forward.value.x+(pos.z-z)*forward.value.z>.3*dist
+     if(watching)p.watched+=dt
+     if(!p.warned&&age>=p.delay){p.warned=true;cue17('inhale',pos.x,pos.z)}
+     if(age>p.delay+.39+(p.watched>.46&&beam.value>.72?.18:0)){
+      crossing16=null;seen=0;goalX=x;goalZ=z;veil20.value=1
       switchTo('rush');progress()
      }
+    }else{
+     if(state==='patrol'&&age>p.walk+p.pause&&(dist<12||p.feint))switchTo('dash')
+     if(state==='dash'&&age>1.8+Math.min(1.3,p.stop*.28)){p.fast=true;switchTo('withdraw20')}
+     if((state==='patrol'||state==='ignore')&&dist>12&&elapsed-p.born>5.2)switchTo('withdraw20')
+     // Reach a real corner/waypoint or re-route when a panel blocks the path.
+     if(Math.hypot(goalX-pos.x,goalZ-pos.z)<.34||p.stall>.32&&elapsed-p.lastTurn>.42){
+      patrolRoute36(p,state==='withdraw20')
+     }
     }
-   }
-   if(state==='patrol'){
-    p.lock=Math.max(0,p.lock+dt*(illuminated&&moved<dt*.5?1:-2))
-    if(lead<6)p.walk=Math.min(p.walk,age)
-    if(p.lock>.94&&age>1.08&&lead>3.4&&!crouch){
-     crossing16=null;goalX=x;goalZ=z;seen=0;switchTo('change')
-    }else if(age>=p.walk+p.pause||lead<3.4)switchTo('dash')
-   }
-   if(state==='dash'){
-    // Commit to the free shoulder of the corridor before passing the observer.
-    if(lead>2.1&&lead<6&&p.side*(x-p.lane)>.38)p.side=-p.side
-    goalX=p.lane+p.side*(.77+.09*sin(age*4))
-    if((goalZ-pos.z)*p.dir>-.68||lead< -7.6)leave20()
    }
   }
   let targetX21=x,targetZ21=z,face21=false,event22=null
@@ -5897,11 +5889,13 @@ function buildStudent(profile,index){
     if(h&&!shortcut24&&(search22||replan19<=0)&&!clear(h.x,h.z)){
      const task=search22??=plan24(pos)
      const {ix,iz,prev,seen,stamp}=task
-     const stop=task.cursor+(elapsed<commit23?112:80),deadline24=performance.now()+.88
+     const stop=task.cursor+(elapsed<commit23?160:104),deadline24=performance.now()+1.06
      while(task.cursor<task.end&&task.cursor<stop){
       if((task.cursor&15)===0&&performance.now()>=deadline24)break
       const q=task.cursor++,cx=task.x+ix[q]*.27,cz=task.z+iz[q]*.27
-      if((cx-targetX21)**2+(cz-targetZ21)**2<.0961&&free((cx+targetX21)*.5,(cz+targetZ21)*.5)){
+      const score36=(cx-targetX21)**2+(cz-targetZ21)**2
+      if(score36<task.bestScore36){task.bestScore36=score36;task.best36=q}
+      if(score36<.0961&&free((cx+targetX21)*.5,(cz+targetZ21)*.5)){
        path19.length=0
        for(let k=q;k>0;k=prev[k])path19.push({x:task.x+ix[k]*.27,z:task.z+iz[k]*.27})
        path19.reverse();search22=null;break
@@ -5918,11 +5912,22 @@ function buildStudent(profile,index){
        }
       }
      }
-     if(search22&&task.cursor>=task.end){search22=null;replan19=.33}
-     if(search22){goalX=pos.x;goalZ=pos.z}
+     if(search22&&(task.cursor>=task.end||task.end>=9000)){
+      // If a door has no direct route, advance to its closest accessible side.
+      if(task.best36>0){path19.length=0;for(let k=task.best36;k>0;k=prev[k])path19.push({x:task.x+ix[k]*.27,z:task.z+iz[k]*.27});path19.reverse()}
+      search22=null;replan19=.42
+     }
+     if(search22){
+      // Continue along any reachable portion of the last route while planning.
+      const h=path19.find(p=>clear(p.x,p.z))
+      goalX=h?.x??pos.x;goalZ=h?.z??pos.z
+     }
     }else search22=null
     if(path19.length>450)path19.splice(1,path19.length-450)
-    if(!search22){goalX=path19[0]?.x??targetX21;goalZ=path19[0]?.z??targetZ21}
+    if(!search22){
+     while(path19.length>1&&Math.hypot(path19[0].x-pos.x,path19[0].z-pos.z)<.23)path19.shift()
+     goalX=path19[0]?.x??targetX21;goalZ=path19[0]?.z??targetZ21
+    }
    }
    if(routing21){
     if(pos.distanceTo(back19[back19.length-1])>.39){back19.push(pos.clone());if(back19.length>40)back19.shift()}
@@ -5940,21 +5945,14 @@ function buildStudent(profile,index){
   const shoulder17=ignoring?Math.sin(pi*Math.min(1,age/.64)):0
   if(ignoring)speed=1.48+.27*Math.sin(Math.min(1,age*.41)*pi)+.24*(hall26?.walk??profile.pace)
   if(pivoting){tx=x;tz=z}
-  if(stroll)speed=age<crossing16.walk?(hall26?.walk??profile.pace)*1.22:0
+  if(stroll)speed=(hall26?.walk??profile.pace)*(1.06+.12*sin(clock*2.3))
   if(dash){
    speed=ghostPace25*(hall26?1:[.91,.98,.95,1][index])
-   tz=pos.z-crossing16.dir*Math.min(1.95,Math.abs(goalZ-pos.z))
+   // Keep the real waypoint during a fast pass, including cross-corridor turns.
   }
   const departing=state==='withdraw20'
   if(departing){
-   const q=crossing16
-   const corner=q.corner&&Math.abs(pos.z-q.outZ)<1.14
-   tx=corner?q.outX:goalX
-   tz=q.outZ
-   speed=q.fast?ghostPace25:1.94
-   if(!q.scuffed&&corner){
-    q.scuffed=true;cue17('scuff',pos.x,pos.z)
-   }
+   speed=1.92+.28*sin(clock*1.5)
   }
   if(launch22){
    const q=launch22,u=T.MathUtils.smoothstep(age,0,q.duration)
@@ -6007,14 +6005,7 @@ function buildStudent(profile,index){
    }
    speed=Math.hypot(tx-pos.x,tz-pos.z)>.15?2.16:0
   }
-  const visit8=echoes8.visit
-  if(!departing&&state!=='retreat19'&&visit8&&!visit8.away&&state!=='caught'&&Math.hypot(pos.x-visit8.spot.x,pos.z-5.6)<5.3&&clear(visit8.spot.x,5.6)){
-   tx=visit8.spot.x;tz=5.6
-   if(visit8.stop){
-    speed=velocity=0
-    tx=visit8.spot.x;tz=visit8.spot.z
-   }else speed=Math.min(3.45,Math.hypot(tx-pos.x,tz-pos.z)*3.3)
-  }
+
   if(track){tx=track.tx;tz=track.tz;speed=track.pace}
   let relay21=false
   if(bridge21.length&&routing21){
@@ -6052,7 +6043,7 @@ function buildStudent(profile,index){
   velocity=ease(velocity,speed,state==='rush'||dash?10:14)
   const ox=pos.x,oz=pos.z
   const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-(hunting?0:.12)))
-  let heading19=routing21||state==='retreat19'?walkAngle21:angle
+  let heading19=routing21||state==='retreat19'||crossing16&&!pivoting?walkAngle21:angle
   if(routing21&&!relay21&&Math.abs(err)<1.38&&!face21&&pos.z> -27.65&&travel>.001){
    const arc=heading19-.34*err
    const ax=ox+sin(arc)*travel,az=oz+cos(arc)*travel
@@ -6070,27 +6061,39 @@ function buildStudent(profile,index){
   }
   else if(relay21)pos.set(tx,relay21.h-floorY(),tz)
   else if((routing21||state==='retreat19'||nz>=-27.6)&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
+  else if((routing21||crossing16&&!pivoting||state==='retreat19')&&travel>.001){
+   // A steering arc must not jam an actor at an otherwise walkable bend.
+   for(const a of [walkAngle21,walkAngle21-.45,walkAngle21+.45,walkAngle21-.88,walkAngle21+.88]){
+    const u=ox+sin(a)*travel,v=oz+cos(a)*travel
+    if((routing21||state==='retreat19'||v>=-27.6)&&free(u,v)&&clear(u,v)){pos.x=u;pos.z=v;break}
+   }
+  }
   if(routing21&&!relay21&&!track)pos.y=stairHeight(pos.x,pos.z)-floorY()
   const distance=Math.hypot(pos.x-ox,pos.z-oz)
   // If a shut door or furniture genuinely blocks all navigation, give up
   // after investigating. Visible or moving pursuers never time out.
   if(state==='rush'&&!track&&!relay21&&!watch21){
-   blocked29=obstructed29&&distance<dt*.19?blocked29+dt:Math.max(0,blocked29-dt*2.5)
+   blocked29=distance<dt*.19&&dist>.84?blocked29+dt:Math.max(0,blocked29-dt*2.5)
    if(blocked29>1.15&&!refuge){
     const room34=circuit(x,z)
     const o=doors.filter(d=>!d.open&&!d.goal&&(d.stall?z>10.76&&z<12.6&&Math.abs(x-d.x)<.78&&(pos.z<10.46||Math.abs(pos.x-d.x)>.8):room34===d.id-1&&circuit(pos.x,pos.z)!==room34))
       .sort((a,b)=>Math.hypot(pos.x-a.x,pos.z-a.z)-Math.hypot(pos.x-b.x,pos.z-b.z))[0]
     if(o){profile.wait21(o);return}
    }
-   if(blocked29>3.65){profile.safe19();return}
-  }else blocked29=0
-  if(crossing16)crossing16.stall=speed>0&&distance<.001?crossing16.stall+dt:0
+   if(blocked29>2.8&&elapsed>=blockedRetry36&&(!search22||blocked29>6.5)){
+    // Retry the route at its latest physical position; don't dissolve on contact.
+    search22=null;path19.length=0;replan19=0;blockedRetry36=elapsed+2.1
+   }
+   if(blocked29>9.1&&obstructed29&&!clear(x,z)){profile.safe19();return}
+  }else blocked29=blockedRetry36=0
+  if(crossing16)crossing16.stall=speed>0&&distance<dt*.15?crossing16.stall+dt:0
+  if(state==='retreat19'){retreatStall36=distance<dt*.15?retreatStall36+dt:0;if(retreatStall36>.85){retreat29=null;back19.length=0;retreatStall36=0}}
   const run=T.MathUtils.clamp((velocity-.9)/4.1,0,1)
   const before=phase
   const stride26=hall26?hall26.stride+(hall26.run-hall26.stride)*run:1
   const stepLength23=(.545+.82*run+.32*Math.max(0,velocity-5)*.61)*stride26*(1-.20*sprint35)
   phase+=pi*distance/stepLength23
-  if((!echoes8.visit||state==='retreat19')&&Math.floor(before/pi)!==Math.floor(phase/pi)&&dist<23)
+  if(Math.floor(before/pi)!==Math.floor(phase/pi)&&dist<23)
    hauntCue(run>.3?'run':'walk',pos.x,pos.z,Math.floor(phase/pi)%2?1:-1)
   const contact=state==='caught'?Math.sin(Math.min(1,age/.68)*pi):0
   const tension=state==='change'?sin(age*pi/span23):0
@@ -6883,8 +6886,7 @@ function washTick(dt,previousZ){
  const f=current()
  if(breach&&breach.floor!==level)breach=null
  const safe=!unlocked&&!refuge&&!won&&!tap17&&elapsed>=quiet22
- const ambient=!f.root.visible||['patrol','ignore','withdraw20'].includes(f.root.userData.phase)&&
-     Math.hypot(f.root.position.x-x,f.root.position.z-z)>10
+ const ambient=!f.root.visible||['patrol','ignore','withdraw20'].includes(f.root.userData.phase)&&f.canYield36?.()
  if(!breach&&safe&&ambient){
   const site=breakSites[x>8?3:2],ahead=site.origin-z,d=Math.abs(ahead)
   // Reserve the real overhead opening on one floor of each pair. Let
