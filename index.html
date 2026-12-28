@@ -1,12 +1,22 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>마지막 출석 · ONE MORE STUDENT</title>
-<meta name="description" content="야간의 학교에 남은 학생들을 찾아, 귀신을 피해 탈출하세요.">
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html{background:#050708}html.entering body{visibility:hidden}</style>
+<script>
+const dest=new URL('./rebuild/',location.href)
+dest.search=location.search
+dest.hash=location.hash
+if(dest.searchParams.get('classic')!=='1'){
+ document.documentElement.classList.add('entering')
+ location.replace(dest.href)
+}
+</script>
+<title>마지막 출석 · ONE MORE STUDENT</title>
+<meta name="description" content="귀신을 피해 진짜 학생 한 명을 찾고 1층 운동장으로 탈출하세요.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="ONE MORE STUDENT">
 <meta property="og:title" content="마지막 출석 | ONE MORE STUDENT">
-<meta property="og:description" content="야간의 학교에 남은 학생들을 찾아, 귀신을 피해 탈출하세요.">
-<meta property="og:url" content="https://jyhome1228-cyber.github.io/ONEMORESTUDENT/">
-<meta property="og:image" content="https://jyhome1228-cyber.github.io/ONEMORESTUDENT/assets/backgrounds/hall.webp">
+<meta property="og:description" content="귀신을 피해 진짜 학생 한 명을 찾고 1층 운동장으로 탈출하세요.">
+<meta property="og:url" content="https://onemorestudent.site/">
+<meta property="og:image" content="https://onemorestudent.site/assets/backgrounds/hall.webp">
 <meta property="og:image:type" content="image/webp">
 <meta property="og:image:width" content="1672">
 <meta property="og:image:height" content="941">
@@ -34,4 +44,4 @@ body[data-phase=rush] #inside{filter:brightness(.64);transition:filter .46s}
 <footer><div id="msg" role="status"></div><button id="action">문 열기</button></footer>
 <section id="intro"><h1 id="title"><img src="./assets/brand/logo-title.svg" alt="마지막 출석 · ONE MORE STUDENT"></h1><p id="story">본관과 별관에서 학생 20명을 찾아 탈출하세요.<br>복도에서 교실 문을 직접 눌러 수색하세요.<br>귀신이 덮치면 즉시 문을 닫으세요.</p><button id="start">게임 시작하기</button><label hidden>배경음악 <input type="range" id="volume" value="55"><output id="pct"></output></label><p style="font:12px sans-serif;color:#bbb;margin-top:18px">갑작스러운 공포 장면과 소리가 나옵니다.</p></section>
 <button id="sound">소리 켜짐</button>
-<script type="module" src="./src/door.mjs?v=walk2"></script></html>
+<script type="module">if(new URLSearchParams(location.search).get('classic')==='1')import('./src/door.mjs?v=walk2')</script></html>
