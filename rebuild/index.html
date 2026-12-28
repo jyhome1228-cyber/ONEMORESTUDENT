@@ -3874,6 +3874,7 @@ function updateUse(dt){
   o.open=T.MathUtils.clamp(old+Math.sign(o.goal-old)*dt*2.6,0,1);pose(o)
   if(!o.stall&&blocked(x,z)){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
   if(o.open===o.goal){
+   if(o.stall)o.checked43=false
    const actor=threat18(),at=actor.root.position
    if(!o.open&&(!o.stall&&circuit(x,z)===o.id-1&&circuit(at.x,at.z)!==o.id-1||
       o.stall&&z>10.76&&z<12.6&&Math.abs(x-o.x)<.78&&(at.z<10.46||Math.abs(at.x-o.x)>.8))){
@@ -6524,7 +6525,11 @@ function buildStudent(profile,index){
  profile.wait21=o=>{
   if(!hunt19()||!root.visible)return
   profile.path18=null
+  const climb=o.stall&&!o.checked43&&!o.open&&!o.goal&&inside43(o)
+  if(climb)o.checked43=true
+  const over=climb&&Math.random()<.50
   guard23=o;doorTried37.add(o);watch21=visit22(o)
+  watch21.over43=over
   watch21.alt37=flankChoice37(o)
   watch21.switch37=1.15+Math.random()*1.45
   if(!watch21.alt37)planForce24(watch21,identity24)
@@ -6667,6 +6672,45 @@ function buildStudent(profile,index){
  }
  profile.canReach18=()=>clear(x,z)
  profile.grab18=()=>switchTo('caught')
+ const focus43=new T.Vector3()
+ function inside43(o){return Math.abs(x-o.x)<.78&&z>o.z+.21&&z<12.6}
+ function above43(w,dt){
+  const o=w.o,q=w.top43,p=root.position,r=T.MathUtils.smoothstep
+  if(o.goal||o.open||!inside43(o))q.abort=true
+  q.t=q.abort?Math.max(0,Math.min(q.t,1.38)-dt*2):q.t+dt
+  const t=q.t,up=r(t,.08,1.04)*(1-r(t,4.14,4.96))
+  const lean=r(t,.76,1.54)*(1-r(t,3.68,4.36)),sway=.053*sin(3*t)*lean
+  const scale=root.scale.y
+  p.set(q.x+(o.x-q.x)*up,up*(2.02-.93*scale),q.z+(o.z-.4-q.z)*up)
+  angle=root.rotation.y=q.angle*(1-r(t,0,.57))
+  hips.position.set(sway,.93+.011*sin(t*6),0);hips.rotation.set(0,0,0)
+  body.rotation.set(.09+.95*lean,0,sway)
+  neck.position.set(0,.57,0);neck.rotation.set(.23*lean,.21*sin(t*3.6),-.23*lean)
+  for(const l of limbs){
+   const k=up*(.69+l.s*.25*sin(4*t))
+   l.hip.rotation.set(-.5*k,0,l.s*.06);l.knee.rotation.x=k;l.foot.rotation.x=-.52*k
+   const reach=r(t,.02,.57)*(1-r(t,4.33,5.02))
+   articulate(l,dt,clock,-.29-1.98*reach+.41*lean,.23,-.49+.24*lean,-.1*l.s,.81,.35,.09)
+   l.arm.rotation.y-=reach*(l.arm.rotation.y-l.s*.16)
+   l.elbow.rotation.x+=l.s*.13*lean*Math.min(1,dt*14)
+  }
+  actorLight.value=.19+.2*lean+.23*beam.value;shade.visible=up<.2;hair16(dt,clock,sway,.24*lean,1)
+  if(t>1.15&&!q.heard){q.heard=true;cue17('breath',o.x,o.z)}
+  // Test the player's view before camera shake or forced capture rotation.
+  if(!q.abort&&lean>.92&&pitch>.35){
+   focus43.set(0,hall26?.kind==='headless'?.51:0,.06)
+   ;(hall26?.kind==='headless'?body:head).localToWorld(focus43)
+   const a=focus43.x-x,b=focus43.y-(1.59-.61*low),c=focus43.z-z,v=yaw+glance+offset
+   const dot=(b*sin(pitch)-(a*sin(v)+c*cos(v))*cos(pitch))/Math.max(.01,Math.hypot(a,b,c))
+   q.gaze=dot>.936?q.gaze+dt:0
+   if(q.gaze>=.12){switchTo('caught');return}
+  }else q.gaze=0
+  if(q.abort&&!t||t>=5.04){
+   p.set(q.x,0,q.z);shade.visible=true
+   if(q.abort){goalX=x;goalZ=z;switchTo('rush');exposed34=elapsed+.45}
+   else profile.safe19()
+  }
+ }
  profile.crossing42=o=>!!watch21?.crawl42&&watch21.o===o
  function crawl42(w,dt){
   const q=w.crawl42,t=q.t+=dt,r=T.MathUtils.smoothstep,p=root.position
@@ -6685,7 +6729,8 @@ function buildStudent(profile,index){
    l.hip.rotation.set(1.43*flat-.72*low-.12+.13*step,0,l.s*.07)
    l.knee.rotation.x=.22+.23*flat+1.08*low-.15*step
    l.foot.rotation.x=-.19-.39*low
-   articulate(l,dt,clock,-1.71+.49*step+1.49*rise,.15,-.48+.28*step,-.08*l.s,.47,.48,.09)
+   const brace=r(t,.02,.55)*(1-r(t,1.12,1.65))
+   articulate(l,dt,clock,-1.71+.49*step+1.49*rise-brace*(.95+.49*step),.14,-.48+.28*step,-.08*l.s,.47,.48,.09)
   }
   shade.visible=drop>.6;actorLight.value=.31+.23*beam.value;hair16(dt,clock,grip*.28,.1,1)
   if(drop>.75&&!q.landed){q.landed=true;cue17('scuff',p.x,p.z);hit(138,.21,.27,0,0,true)}
@@ -6705,6 +6750,7 @@ function buildStudent(profile,index){
   const pos=root.position,dist=Math.hypot(x-pos.x,z-pos.z),aim=Math.atan2(x-pos.x,z-pos.z)
   const ease=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k))
   age+=dt;clock+=dt
+  if(watch21?.top43){above43(watch21,dt);return}
   if(watch21?.crawl42){crawl42(watch21,dt);return}
   if(state!=='peek'&&state!=='retreat19'&&!crossing16&&veil20.value<1)
    veil20.value=Math.min(1,veil20.value+dt*3.9)
@@ -6915,6 +6961,10 @@ function buildStudent(profile,index){
     targetX21=cx+(o.stall?pace34:.135*Math.sin(t*2.8))
     targetZ21=cz+(o.stall?.08*Math.sin(t*2.3):pace34)
     face21=t>0
+    if(w.over43&&t>.96&&inside43(o)&&Math.hypot(pos.x-cx,pos.z-cz)<.57&&pos.z<o.z-.27){
+     still22(o);w.top43={t:0,x:pos.x,z:pos.z,angle:wrap(angle),gaze:0}
+     cue17('scuff',o.x,o.z);hit(270,.14,.19);return
+    }
     if(!w.alt37)planGlass35(w,identity24,hall26)
     event22=act22(w,t)
     if(w.force24)pullDoor24(w,t,pos)
@@ -7303,7 +7353,7 @@ function buildStudent(profile,index){
     // The head advances through the actual broken pane. The collision root
     // and both feet remain outside the locked door.
     const u=e.through35
-    hips.position.y-=.055*u;body.rotation.x+=(.78-body.rotation.x)*u
+    hips.position.y+=.079*u;body.rotation.x+=(.78-body.rotation.x)*u
     neck.rotation.x+=(-.36-neck.rotation.x)*u;neck.rotation.z*=1-.75*u
     neck.position.z+=.11*u;head.position.z+=.035*u
    }
@@ -7676,6 +7726,11 @@ function buildStudent(profile,index){
    }
    if(!keep)fromSeat18=null
   }
+  if(event22?.through35)for(const l of limbs){
+   const k=event22.through35
+   l.arm.rotation.x+=(-.58-l.arm.rotation.x)*k
+   l.elbow.rotation.x+=(-1.98-l.elbow.rotation.x)*k
+  }
   if(event22&&!event22.glass){
    const e=event22,l=limbs.find(l=>l.s===-e.side)
    const k=e.blend
@@ -7826,13 +7881,13 @@ function syncStorey(direction){
  if(level+direction<1||level+direction>4)return
  south41=away41=0
  const prev=current(),handoff21=unlocked?null:prev.relay21(direction)
- prev.doors=doors.map(({open,goal,locked,broken35})=>({open,goal,locked,broken35:broken35||0}))
+ prev.doors=doors.map(({open,goal,locked,broken35,checked43})=>({open,goal,locked,broken35:broken35||0,checked43:!!checked43}))
  if(flightChase18.actor?.root.userData.phase==='listen21')flightChase18.reset(.65)
  if(prev!==flightChase18.actor&&prev.root.visible)prev.dismiss()
  level+=direction
  const next=current()
  doors.forEach((o,i)=>{
-  Object.assign(o,next.doors[i]);pose(o);doorGlass35(o)
+  Object.assign(o,{checked43:false},next.doors[i]);pose(o);doorGlass35(o)
   o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)
  })
 
