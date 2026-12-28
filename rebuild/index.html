@@ -1189,6 +1189,21 @@ hanging(16,3.55,()=>level+'F   '+roomId(4)+' — '+roomId(6))
 hanging(12,-10.25,()=>'← '+roomId(2)+'    '+roomId(5)+' →')
 sign(9.74,2.8,-9,1.55,.31,'연결 통로',-Math.PI/2)
 sign(14.26,2.8,-9,1.55,.31,'연결 통로',Math.PI/2)
+// Sparse hinged doors. Keep the hiding bays and their interaction volumes independent.
+const ajar34=[],openCells34=new Map([
+ [4,new Map([[5,.39],[14,.84],[26,.96],[43,.68],[53,.78]])],
+ [-25,new Map([[9,.64],[19,.94],[36,.81],[47,.49],[58,.28]])]
+])
+function swing34(dt){
+ for(const o of ajar34){
+  const range=Math.hypot(cam.position.x-o.door.position.x,cam.position.z-o.door.position.z)
+  o.door.visible=range<23
+  if(!o.door.visible)continue
+  const near=1-T.MathUtils.smoothstep(range,1.25,3.6)
+  const angle=o.angle+near*(.47+.09*Math.sin(elapsed*1.85+o.key))
+  o.door.rotation.y+=(-o.dir*angle-o.door.rotation.y)*(1-Math.exp(-dt*2.7))
+ }
+}
 // One texture strip per bank, with the class and individual locker numbers.
 function labels(z,dir){
  const sheet=document.createElement('canvas')
@@ -1196,6 +1211,7 @@ function labels(z,dir){
  const c=sheet.getContext('2d')
  c.font='bold 13px monospace';c.textAlign='center'
  for(let n=0;n<16;n++)for(let r=0;r<4;r++){
+  if(openCells34.get(z).has(n*4+r))continue
   const x=19+2*Math.floor(n/4)-.72+(n%4)*.48-.062
   const u=(4+dir*(x-22))*256,v=(2-.412-r*.48)*256
   c.fillStyle='#a6a48c';c.fillRect(u-23,v-10,46,20)
@@ -1208,10 +1224,35 @@ function labels(z,dir){
 for(let z of [-25,4]){
  labels(z,z<0?-1:1)
  for(let x of [19,21,23,25]){
-  box(x,1,z,1.94,2,.64,0x455954,true)
+  const face=z<0?-1:1
+  walls.push([x-1.22,x+1.22,z-.57,z+.57,mask])
+  box(x,1,z-face*.299,1.94,2,.042,0x14201e)
+  for(let k=0;k<=4;k++){
+   box(x-.96+.48*k,1,z,.026,2,.64,0x455954)
+   box(x,.05+.48*k,z,1.94,.028,.64,0x455954)
+  }
+  for(const h of [.02,1.985])box(x,h,z,1.94,.036,.64,0x35453f)
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
    const u=x-.72+i*.48,v=.29+j*.48,q=z+(z<0?-.33:.33)
    const dir=z<0?-1:1
+   const key=((x-19)*2+i)*4+j,angle=openCells34.get(z).get(key)
+   if(angle){
+    const base=v-.226
+    box(u,base+.006,z,.448,.012,.601,0x273532)
+    // Worn cloth bindings, exposed page blocks and spine bands.
+    for(let k=0;k<2+key%3;k++){
+     const a=u-.166+.054*k,h=.24+.022*((key+k*5)%4),b=z+dir*(.078+.021*(k%3))
+     const ink=[0x884b39,0xb09968,0x415368,0x45503c][(key+k)%4]
+     box(a,base+.012+h/2,b,.047,h,.19,ink)
+     box(a,base+.013+h/2,b-dir*.004,.039,h+.002,.175,0xb9ad8a)
+     for(const y of [.052,h-.024])box(a,base+y,b+dir*.096,.045,.008,.005,0xcab58a)
+    }
+    if(key%2){
+     formed(u+.122,base+.099,z+dir*.12,.069,.174,.069,0x697e7c,barrel)
+     formed(u+.122,base+.199,z+dir*.12,.051,.027,.051,0xb6aa87,barrel)
+    }
+   }
+   const first34=blocks.length
    box(u,v,q,.45,.45,.04,(i+j+x)%5?0x72837b:0x506761)
    detailTypes.set(blocks.at(-1),lockerFace)
    // Recess line and rolled edge of the pressed metal door.
@@ -1235,6 +1276,13 @@ for(let z of [-25,4]){
     box(u-.09,v+.018,q+dir*.027,.095,.062,.008,0xc4b079)
    }
    box(u+.14,v,q+(z<0?-.03:.03),.045,.1,.035,trim)
+   if(angle){
+    box(u-.062,v+.122,q+dir*.024,.18,.078,.006,0x988f73)
+    for(const side of [-1,1])box(u+side*.193,v,q-dir*.026,.019,.399,.015,0x394942)
+    for(let n=0;n<3;n++)box(u,v-.112-n*.029,q-dir*.022,.21,.013,.006,0x17211f)
+    const parts=blocks.splice(first34)
+    ajar34.push({parts,dir,key,angle,pivot:new T.Vector3(u-.209,v,q+dir*.028)})
+   }
   }
  }
 }
@@ -1966,6 +2014,23 @@ mat.onBeforeCompile=s=>{
    float base18=1.-smoothstep(.04,.23+track18*.31,p.y);
    float chip18=smoothstep(.53,.74,grit18*.57+run18*.26+track18*.17);
    float bump18=exp(-32.*abs(p.y-.78-.026*sin(w18.x*3.)))*smoothstep(.4,.6,run18);
+   // Flaking emulsion: separate the undercoat, plaster and shadow at the broken edge.
+   bool spine34=abs(p.x-9.955)<.012;
+   if(abs(N.x)>.95 && (spine34 || abs(localX-1.82)<.014) && p.z<0. && p.z> -22.){
+    float row34=floor((-p.z+4.5)/9.);
+    float height34=spine34?(row34==0.?1.42:.56):(row34==1.?.63:1.58);
+    vec2 d34=vec2(p.z+9.*row34+(spine34?2.92:2.08),p.y-height34);
+    d34.x+=d34.y*(row34-.65)*.51;
+    d34.y*=.89+.24*row34;
+    float edge34=length(d34*vec2(1.38,1.76))-.41-.39*(track18-.5)-.54*(grit18-.5)-.23*(run18-.5);
+    float aa34=max(.005,fwidth(edge34)*.47);
+    float shell34=1.-smoothstep(-aa34,aa34,edge34);
+    float core34=1.-smoothstep(-.067-aa34,-.067+aa34,edge34);
+    float rim34=1.-smoothstep(.0,.026+aa34,abs(edge34+.028));
+    outgoingLight=mix(outgoingLight,vec3(.61,.536,.403),shell34);
+    outgoingLight=mix(outgoingLight,vec3(.205,.171,.139)*clamp(.91+2.7*(grit18-.5)+.7*(run18-.5),.28,1.72),core34);
+    lit*=1.-.67*rim34;
+   }
    float scrape18=chip18*(base18+.58*exp(-7.*abs(p.y-.81)));
    outgoingLight=mix(outgoingLight,vec3(.29,.253,.196)*(.3+grit18),clamp(.73*scrape18,0.,1.));
    outgoingLight*=mix(vec3(1.),vec3(.55,.414,.27),drip18);
@@ -2199,6 +2264,17 @@ function interiorMaterial(material){
 function panel(g,x,y,z,w,h,d,color){
  const m=new T.Mesh(bevel,interiorMaterial(new T.MeshStandardMaterial({color,roughness:.61})))
  m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m
+}
+const enamel34=interiorMaterial(new T.MeshStandardMaterial({roughness:.66,metalness:.12}))
+for(const o of ajar34){
+ const door=new T.InstancedMesh(cube,enamel34,o.parts.length)
+ door.position.copy(o.pivot);door.rotation.y=-o.dir*o.angle
+ o.parts.forEach(([x,y,z,w,h,d,c],i)=>{
+  door.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x-o.pivot.x,y-o.pivot.y,z-o.pivot.z))
+  door.setColorAt(i,new T.Color(c))
+ })
+ door.name='Pressed steel locker '+o.key
+ scene.add(door);o.door=door;delete o.parts
 }
 // Recessed timber school doors with inset glass and brushed metal pulls.
 const joinery=new T.MeshStandardMaterial({map:surfaces[0],color:0x714529,roughness:.61})
@@ -6139,6 +6215,41 @@ function exitTick(dt){
  }
  if(!won&&threat18().root.userData.phase!=='caught'&&unlocked&&gate>=.94&&z>=11.3&&Math.abs(x-21)<2.12)finishRun()
 }
+// Angular fragments with a pale paint skin over a darker broken core.
+function flake34(){
+ const pos=[],colors=[]
+ function tri(a,b,c,tint){
+  pos.push(...a,...b,...c)
+  for(let k=0;k<3;k++)colors.push(tint,tint*.96,tint*.88)
+ }
+ const ring=[[-.48,-.27],[-.17,-.48],[.43,-.24],[.49,.09],[.12,.46],[-.4,.29]]
+ const top=ring.map(([x,z],i)=>[x*.85,.33+.14*Math.sin(i*4),z*.91])
+ const base=ring.map(([x,z])=>[x,-.5,z])
+ for(let i=0;i<6;i++){
+  const n=(i+1)%6
+  tri([0,.48,0],top[n],top[i],.98)
+  tri([0,-.5,0],base[i],base[n],.33)
+  tri(base[i],top[i],top[n],.45);tri(base[i],top[n],base[n],.61)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.computeVertexNormals()
+ return geo
+}
+const chipGeo34=flake34(),chipMat34=interiorMaterial(new T.MeshStandardMaterial({vertexColors:true,roughness:1}))
+const chips34=new T.InstancedMesh(chipGeo34,chipMat34,9*39),scatter=new T.Object3D()
+let seed34=391,count34=0
+function rand34(){seed34=seed34*16807%2147483647;return seed34/2147483647}
+for(const wing of [0,16,10])for(const row of [0,1,2])for(let i=0;i<39;i++){
+ const size=.012+.128*Math.pow(rand34(),4),h=.004+size*.24
+ scatter.position.set(wing===10?10.05+.53*rand34()**2:wing+1.68-.51*rand34()**2,h*.5+.001,(wing===10?-2.92:-2.08)-9*row+(rand34()-.5)*1.12)
+ scatter.scale.set(size,h,size*(.32+.63*rand34()))
+ scatter.rotation.set(0,rand34()*6.28,0);scatter.updateMatrix()
+ chips34.setMatrixAt(count34,scatter.matrix)
+ chips34.setColorAt(count34++,new T.Color(i%4?0xb4a78c:0x52655b))
+}
+scene.add(chips34)
 // Inspection plates break into independent pieces. Damage persists per floor.
 const breakSites=[2.4,13.6,0,16].map((u,side)=>{
  const hall=side>=2,plates=[],shards=[],origin=hall?hatchRows18[side-2]:9.25
@@ -6170,9 +6281,14 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
   panel.traverse(m=>{if(m.isMesh)m.layers.enable(3)})
   plates.push({panel,sx,sz,i})
  }
- const dust=new T.InstancedMesh(new T.TetrahedronGeometry(1),porcelain,24)
- dust.frustumCulled=false;dust.visible=false;scene.add(dust)
- for(let i=0;i<24;i++)shards.push([Math.random()*6.28,.27+Math.random()*1.08,i<8?.085+Math.random()*.13:.017+Math.random()*.062,Math.random()*.15])
+ const dust=new T.InstancedMesh(chipGeo34,chipMat34,76)
+ scene.add(dust)
+ for(let i=0;i<dust.count;i++){
+  const size=i<11?.085+rand34()*.15:.012+.061*rand34()
+  shards.push([rand34()*6.28,.17+rand34()*1.54,size,rand34()*.155])
+  dust.setColorAt(i,new T.Color([0xc4b99f,0x81786a,0xa59e89,0x62594f][i%4]))
+ }
+ dust.boundingSphere=new T.Sphere(new T.Vector3(u,1.65,origin),3)
  const fracture=[]
  for(let i=0;i<5;i++){
   const a=i*1.257+.18,points=[[0,0],[Math.cos(a)*.18,Math.sin(a)*.18],[Math.cos(a+.18)*.38,Math.sin(a+.18)*.38],[Math.cos(a-.09)*.68,Math.sin(a-.09)*.68]]
@@ -6182,7 +6298,6 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
  cracks.visible=false;scene.add(cracks)
  return {u,side,origin,plates,dust,shards,cracks,last:-1,hall,onFloor:hall?hatchFloors18[side-2]:0}
 })
-const scatter=new T.Object3D()
 function breakPose(site,t){
  if(t===site.last)return
  site.last=t
@@ -6193,16 +6308,22 @@ function breakPose(site,t){
   panel.visible=true
   const a=Math.max(0,t-i*.036),fall=Math.min(.81,a),rest=Math.min(1,Math.max(0,(a-.65)/.21))
   const bounce=a>.81?.15*Math.abs(Math.sin((a-.81)*18))*Math.exp(-6*(a-.81)):0
-  panel.position.set(u+sx*(.4+.26*parted+(site.hall?.73:.94)*fall),Math.max(.04+.009*i,3.31-.026*parted-4.96*fall*fall)+bounce,origin+sz*((site.hall?.398:.375)+.17*parted+.55*fall))
+  panel.position.set(u+sx*(.4+.26*parted+(site.hall?.73:.94)*fall),Math.max((i===0||i===3)?.033:.044,3.31-.026*parted-4.96*fall*fall)+bounce,origin+sz*((site.hall?.398:.375)+.17*parted+.55*fall))
   panel.rotation.set(sx*(1-rest)*(a*2.1-.19*parted),sz*fall*.53,sz*(1-rest)*(a*2.9+.23*parted))
+  // Two grilles tumble face-up. Their screw heads stay clear of the floor.
+  if(i===0||i===3)panel.rotation.x+=sx*Math.PI*T.MathUtils.smoothstep(a,.08,.78)
   if(t<0)panel.rotation.z+=Math.sin(t*52+i)*.024*(.28+.72*parted)
  }
  dust.visible=t>0
  if(dust.visible){
   shards.forEach(([r,v,size,delay],i)=>{
-   const a=Math.min(.83,Math.max(0,t-delay)),rest=i<8,fade=rest?1:Math.min(1,Math.max(0,1.32-t)*4)
-   scatter.position.set(u+Math.cos(r)*a*v,Math.max(rest?.035:.02,3.24-4.91*a*a),origin+Math.sin(r)*a*v)
-   scatter.rotation.set(a*7,r,a*4);scatter.scale.set(size*fade,(rest?.42:1)*size*fade,size*fade)
+   const age=Math.max(0,t-delay),a=Math.min(.812,age),after=age-a
+   const skip=Math.max(0,1-after/.38),h=.005+size*.26
+   const radius=v*(a+.12*(1-skip*skip))
+   const bounce=.086*skip*skip*Math.abs(Math.sin(after*24))
+   scatter.position.set(u+Math.cos(r)*radius,h*.5+.002+Math.max(0,3.23-4.91*a*a)+bounce,origin+Math.sin(r)*radius)
+   const spin=1-T.MathUtils.smoothstep(age,.69,1.04)
+   scatter.rotation.set(age*7*spin,r+a*3,age*4*spin);scatter.scale.set(size,h,size*(.45+.13*(i%4)))
    scatter.updateMatrix();dust.setMatrixAt(i,scatter.matrix)
   });dust.instanceMatrix.needsUpdate=true
  }
@@ -7254,7 +7375,7 @@ function frame(now){
  threat18().capture16()
  cam.getWorldDirection(forward.value)
  cue17.track();trackVoices18()
- updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick()
+ swing34(dt);updateLighting(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick()
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
  const t=now*.001%8.7
