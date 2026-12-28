@@ -343,16 +343,23 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
  #finish.lost38 .record{margin:12px 0;padding:8px 0;gap:3px}
  #finish.lost38 a{margin:0}
 }
-/* Primary title and briefing actions */
-#sheet.opening17 #resume,#sheet.mission32:not(.opening17) .brief>#resume{
- width:min(240px,76vw);min-height:52px;justify-content:center;gap:12px;padding:0 15px;
- background:linear-gradient(105deg,#f2ebdc,#d6d1be);color:#151915;text-shadow:none;
- font:700 16px system-ui;letter-spacing:-.035em;box-shadow:0 6px 24px #000b,inset 4px 0 #a43d32;border:1px solid #ece8d5}
-#sheet.opening17 #resume::before,#sheet.mission32:not(.opening17) .brief>#resume::before{content:"";width:0;height:0;border:7px solid transparent;border-right:0;border-left:10px solid #872b23;background:none;opacity:1;transition:none}
-#sheet.opening17 #resume::after,#sheet.mission32:not(.opening17) .brief>#resume::after{display:none}
-#sheet:is(.opening17,.mission32) #resume:is(:hover,:focus-visible):enabled{background:#fff9eb;color:#111;outline:1px solid #ece6d8;outline-offset:4px}
-#sheet.mission32:not(.opening17) .brief>#resume:disabled{background:#222a27;color:#dddcd4;border-color:#879089;box-shadow:none;font-size:14px}
-#sheet.mission32:not(.opening17) .brief>#resume:disabled::before{border:0;width:8px;height:8px;background:#e79278}
+/* Night school door plate */
+#sheet:is(.mission32,.opening17) .brief>#resume{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:15px;
+ width:min(238px,75vw);min-height:52px;height:auto;padding:0 24px;
+ background:linear-gradient(111deg,#213029dc,#121b19ee 44%,#111614f2),url(../assets/backgrounds/door.webp) center 78%/cover;
+ color:#f1eee2;border:1px solid #a19f87;box-shadow:inset 0 0 0 3px #070b09,inset 0 0 0 4px #918e7054,0 6px 16px #000c;
+ text-shadow:1px 2px 3px #000;font:700 17px "Nanum Myeongjo","Noto Serif CJK KR",Batang,serif;letter-spacing:.04em;
+ transition:border-color .16s,color .16s}
+#sheet:is(.mission32,.opening17) .brief>#resume::before{
+ content:"";width:19px;height:21px;border:0;opacity:1;transform:skew(-7deg);
+ background:linear-gradient(147deg,transparent 44%,#d4624f 45% 54%,transparent 55%),repeating-linear-gradient(90deg,#d5cebb 0 2px,transparent 2px 5px)}
+#sheet:is(.mission32,.opening17) .brief>#resume::after{
+ content:"";position:absolute;inset:0;width:auto;height:auto;transform:none;opacity:.8;pointer-events:none;
+ background:radial-gradient(circle at 11px 50%,#aca78f 1px,#000 2px,transparent 2.6px),radial-gradient(circle at calc(100% - 11px) 50%,#aca78f 1px,#000 2px,transparent 2.6px)}
+#sheet:is(.mission32,.opening17) .brief>#resume:is(:hover,:focus-visible):enabled{color:white;border-color:#eed8b4;outline:1px solid #bd614c;outline-offset:3px}
+#sheet.mission32:not(.opening17) .brief>#resume:disabled{color:#c1c3b5;font:14px system-ui;border-color:#687063}
+#sheet.mission32:not(.opening17) .brief>#resume:disabled::after{animation:none}
 #finish.lost38{padding-bottom:24px}
 @media(max-width:650px) and (orientation:portrait){#sheet.field38 .footbar{flex-wrap:nowrap;gap:12px}#sheet.field38 .footbar .settings31{width:auto}#sheet.field38 #resume{min-width:0;flex:1;order:0}#sheet.field38 #exposure{white-space:nowrap;min-height:44px}}
 </style>
@@ -2051,7 +2058,22 @@ const profileOf=b=>{
 const moss=loadTexture33(window.moss10)
 moss.wrapS=moss.wrapT=T.RepeatWrapping
 const res10=cpu6?320:coarse6?448:768
-const depth10=new T.MeshDepthMaterial({side:T.DoubleSide})
+const depth10=new T.MeshDepthMaterial({side:T.DoubleSide,colorWrite:false})
+const shadowClip41=new T.Frustum(),shadowHide41=[],bounds41=new T.Box3()
+function behind41(box,eye,clip){
+ if(!clip.intersectsBox(box)||screened41(box,eye))return true
+ if(outsideWash38(box,eye)||outsideFlight36(box,eye))return true
+ if(eye.z>7.1&&eye.x>0&&eye.x<16&&washHidden37(box,eye,eye.x<8?0:8))return true
+ return occluded25(box.min,box.max,eye)
+}
+function doorCull41(eye,clip,hidden){
+ for(const o of panels23){
+  if(!o.g.visible)continue
+  const p=o.g.position
+  bounds41.min.set(p.x-.38,.025,p.z-1.15);bounds41.max.set(p.x+.38,2.65,p.z+1.15)
+  if(behind41(bounds41,eye,clip)){hidden.push(o.g);o.g.visible=false}
+ }
+}
 function shadowView(angle,far){
  const camera=new T.PerspectiveCamera(angle,1,.065,far)
  camera.layers.set(3)
@@ -2061,7 +2083,24 @@ function shadowView(angle,far){
  return {camera,buffer,matrix,draw(){
   camera.updateMatrixWorld()
   matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-  gl.setRenderTarget(buffer);gl.render(scene,camera)
+  shadowClip41.setFromProjectionMatrix(matrix)
+  try{
+   const src=camera.position
+   doorCull41(src,shadowClip41,shadowHide41)
+   for(const m of static25){
+    if(!m.visible||!m.parent.visible||!m.layers.isEnabled(3))continue
+    if(!m.boundingBox)m.computeBoundingBox()
+    if(behind41(m.boundingBox,src,shadowClip41)){shadowHide41.push(m);m.visible=false}
+   }
+   for(const h of helpers)if(h.root.visible){
+    bounds41.min.set(h.x-.9,.025,h.z-.9);bounds41.max.set(h.x+.9,2.4,h.z+.9)
+    if(behind41(bounds41,src,shadowClip41)){shadowHide41.push(h.root);h.root.visible=false}
+   }
+   gl.setRenderTarget(buffer);gl.render(scene,camera)
+  }finally{
+   for(const m of shadowHide41)m.visible=true
+   shadowHide41.length=0
+  }
  }}
 }
 const roof=shadowView(127,8),handheld=shadowView(78,17)
@@ -2071,7 +2110,7 @@ let shadowTime22=0,lampTime22=0,lit22=null,level22=0
 const beamOrigin22=new T.Vector3(99,99,99),beamDir22=new T.Vector3()
 // A depth map cannot resolve facial morphs, individual lashes or shirt seams.
 // Fit one instanced silhouette to the live skeleton for both restroom lights.
-const silhouette38=new T.InstancedMesh(new T.SphereGeometry(1,9,7),depth10,16)
+const silhouette38=new T.InstancedMesh(new T.SphereGeometry(1,9,7),depth10,16*(rooms.length+1))
 silhouette38.layers.set(3);silhouette38.visible=false;silhouette38.frustumCulled=false
 silhouette38.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(silhouette38)
 const local38=new T.Matrix4(),pose38=new T.Matrix4(),hidden38=[]
@@ -2081,7 +2120,6 @@ function limb38(node,y,z,w,h,d){
 }
 function shadowRig38(f){
  const {hips,body,neck,head}=f.pose18
- silhouette38.count=0
  limb38(hips,0,0,.169,.142,.113)
  limb38(body,.27,0,.202,.323,.121)
  if(neck.visible)limb38(head,0,0,.111,.165,.125)
@@ -2103,19 +2141,18 @@ function cast10(dt){
  const action=f.root.visible&&['rush','drop','ceiling30','change'].includes(f.root.userData.phase)
  if(!wash&&!action)return shadows38(dt)
  try{
-  if(wash)for(const m of static25){
-   if(!m.visible||!m.parent.visible||!m.layers.isEnabled(3))continue
-   if(!m.boundingBox)m.computeBoundingBox()
-   const box=m.boundingBox
-   // Keep the doorway and all corridor casters. Exclude the sealed adjacent room.
-   if((eye.z>7.1&&washHidden37(box,eye,side))||outsideWash38(box,eye)){hidden38.push(m);m.visible=false}
-  }
   if(wash)for(const h of helpers)if(h.root.visible&&h.z>7.1&&((eye.z>7.1&&(h.x<side||h.x>side+8))||
     (eye.z<9.9&&h.person.stall18&&stalls23.some(o=>Math.abs(h.x-o.x)<.25&&o.open===0)))){
    hidden38.push(h.root);h.root.visible=false
   }
   if(action){
+   silhouette38.count=0
    shadowRig38(f);hidden38.push(f.root);f.root.visible=false
+   // Share one shadow draw for distant survivors. Keep near faces and all visible meshes intact.
+   for(const h of helpers){
+    if(!h.root.visible||!h.pose18.hips.visible||h.root.position.distanceToSquared(eye)<25)continue
+    shadowRig38(h);hidden38.push(h.root);h.root.visible=false
+   }
   }
   shadows38(dt)
  }finally{
@@ -2964,6 +3001,34 @@ rear.onlostpointercapture=rear.onpointercancel=()=>mark(rear,false)
 // Doors, desks and evidence use the same world coordinates as the collision map.
 const doors=[],spots=[],action=$('action'),latch=$('latch'),note=$('note')
 let refuge=null,noticeUntil=0,stride=0,foot=1
+// A visit ends after a real departure from the south corridor, not after a timer in the doorway.
+let south41=0,away41=0,lastLine41=-1,saying41=null
+function holdSouth41(){
+ south41=level;away41=0
+}
+function protected41(){return south41===level&&z>=3&&x<17}
+function stopWhisper41(){
+ if(saying41){saying41=null;window.speechSynthesis?.cancel()}
+}
+function whisper41(spot,at){
+ const lines=['어디 있니…','숨소리가 들려…','거기… 있지?','아직 한 명이 남았네…']
+ lastLine41=lastLine41<0?0:(lastLine41+1+Math.floor(Math.random()*(lines.length-1)))%lines.length
+ const line=lines[lastLine41]
+ notify('“'+line+'”')
+ cue17('breath',at.x,at.z)
+ // Keep the spatial breath and subtitle if there is no Korean system voice.
+ try{
+  const synth=window.speechSynthesis
+  if(!synth||synth.speaking||synth.pending||ac?.state!=='running')return
+  const voice=synth.getVoices().find(v=>v.localService&&/^ko([-_]|$)/i.test(v.lang))
+  if(!voice)return
+  const speech=new SpeechSynthesisUtterance(line)
+  speech.lang='ko-KR';speech.voice=voice;speech.pitch=spot.locker?.67:.77
+  speech.rate=.72;speech.volume=.32
+  speech.onend=speech.onerror=()=>{if(saying41===speech)saying41=null}
+  saying41=speech;synth.speak(speech)
+ }catch{ saying41=null }
+}
 function notify(msg){
  note.dataset.alert=/귀신|도망|쫓|위험|숨으|쾅|유리|깨진/.test(msg)
  if(note.textContent!==msg){note.textContent=msg;for(const a of note.getAnimations?.()||[])a.cancel();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)note.animate?.([{opacity:.28},{opacity:1}],{duration:180,easing:'ease-out'})}
@@ -3239,6 +3304,7 @@ let ac,buf
 function wake(){
  if(!window.AudioContext)return
  if(!ac){
+  try{window.speechSynthesis?.getVoices()}catch{}
   ac=new AudioContext();warmHaunt16();setTimeout(prepareCries23,0);setTimeout(prepareHallCries26,40)
   buf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
   const v=buf.getChannelData(0)
@@ -3678,11 +3744,12 @@ function use(lock=false,student=null){
  if(refuge){
   if(lock)return
   const old34=refuge,actor34=threat18()
-  hide9.reset();echoes8.cancel();yaw=old34.yaw;pitch=old34.pitch
+  if(old34.locker)holdSouth41()
+  stopWhisper41();hide9.reset();echoes8.cancel();yaw=old34.yaw;pitch=old34.pitch
   const restore30=old34.torch30??true;refuge=null
   actor34.leaveShelter34?.()
   mark(torch,restore30);beam.value=restore30?1:0;level22=-1
-  $('veil').classList.remove('inside');quiet22=elapsed+4.6
+  $('veil').classList.remove('inside');quiet22=Math.max(quiet22,elapsed+4.6)
   hit(410,.1,.25);return
  }
  if(o.switchId!=null){if(!lock)lightControl();return}
@@ -3719,8 +3786,9 @@ function use(lock=false,student=null){
  const hostile34=['rush','turn','change','listen21','shelter34','retreat19','stare37'].includes(hunter.userData.phase)
  const escaped=hunter.visible&&!['hidden','caught','ceiling30','drop','peek','locker24'].includes(hunter.userData.phase)
     &&Math.hypot(hunter.position.x-x,hunter.position.z-z)<(hostile34?19:10)
- refuge={...o,yaw,pitch,escaped,entered:elapsed,torch30:active(torch)}
- quiet22=elapsed+5
+ // One draw per entry. Only a pursuer that physically reaches the hiding spot can catch you.
+ refuge={...o,yaw,pitch,escaped,entered:elapsed,torch30:active(torch),found41:Math.random()<.10}
+ quiet22=Math.max(quiet22,elapsed+5)
  echoes8.cancel()
  if(escaped)actor34.searchShelter34?.(refuge)
  yaw=0;pitch=o.locker?-.016:-.18
@@ -3854,10 +3922,10 @@ function reset(keepStance31=false){
 }
 onblur=()=>{if(started&&!won&&!paused)showSheet()}
 // A single submitted frame at a time prevents a GPU backlog across windows.
-let fence23=null,pending23=0,waiting23=false,poll23=0,lastSubmit23=-1
+let fence23=null,pending23=0,waiting23=false,lastSubmit23=-1
 function cancel23(){
  if(pending23)cancelAnimationFrame(pending23)
- pending23=0;clearTimeout(poll23);poll23=0
+ pending23=0
  if(fence23&&!gpu6.isContextLost())gpu6.deleteSync(fence23)
  fence23=null;waiting23=false
 }
@@ -3914,12 +3982,14 @@ async function prepare23(){
    try{
     for(const [m] of flags35){m.visible=true;m.frustumCulled=false}
     gl.setRenderTarget(tiny35);gl.render(warm35,cam)
+    const layers41=cam.layers.mask
+    try{cam.layers.set(3);gl.render(warm35,cam)}finally{cam.layers.mask=layers41}
     // Upload restroom-only vertex/instance buffers before play, in small
     // batches; never do the first upload on the door threshold.
     // First-use morph texture packing and vertex uploads stay off the chase frame.
     const models40=floors[0].warm40(),unique40=new Set()
     // Prime one copy of each shared rig buffer, including hidden hands and hair.
-    floors[0].root.traverse(m=>{
+    for(const floor of floors)floor.root.traverse(m=>{
      if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||unique40.has(m.geometry))return
      unique40.add(m.geometry);models40.push(new T.Mesh(m.geometry,m.material))
     })
@@ -4000,15 +4070,15 @@ function submit23(){
  if(!fence23){schedule23();return}
  waiting23=true
  gpu6.flush()
- const check=()=>{
-  poll23=0
+ const check=now=>{
+  pending23=0
   if(!fence23||paused||won||document.hidden||gpu6.isContextLost()){cancel23();return}
-  if(gpu6.clientWaitSync(fence23,0,0)===gpu6.TIMEOUT_EXPIRED){
-   poll23=setTimeout(check,cpu6?10:3);return
-  }
-  gpu6.deleteSync(fence23);fence23=null;waiting23=false;schedule23()
+  const status=gpu6.clientWaitSync(fence23,0,0)
+  if(status===gpu6.TIMEOUT_EXPIRED){pending23=requestAnimationFrame(check);return}
+  gpu6.deleteSync(fence23);fence23=null;waiting23=false
+  frame(now)
  }
- poll23=setTimeout(check,cpu6?14:0)
+ pending23=requestAnimationFrame(check)
 }
 function park10(){
  if(!built33)return
@@ -6082,8 +6152,8 @@ function buildStudent(profile,index){
  }
  const wrap=a=>Math.atan2(sin(a),cos(a))
  const hunt19=()=>state==='rush'||state==='turn'||state==='change'||state==='stare37'
- let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,retreat29=null
- const path19=[],back19=[]
+ let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0
+ const path19=[]
  let shelter34=null,leave34=false,exposed34=0,surge35=null,retreatLost36=0,retreatStall36=0,blockedRetry36=0
  let stare37=null,doorTried37=new Set()
  function otherDoor37(o){return o.stall?null:doors.find(d=>d!==o&&!d.stall&&d.id===o.id&&Math.abs(d.z-o.z)>4)}
@@ -6108,7 +6178,7 @@ function buildStudent(profile,index){
  function stareAt37(p){
   crossing16=null;seen=0;goalX=root.position.x;goalZ=root.position.z;veil20.value=1;shade.visible=true
   stare37={hold:1.45+Math.random()*1.55,side:p.side,breath:false,heard:false}
-  path19.length=back19.length=0;back19.push(root.position.clone());replan19=0
+  path19.length=0;replan19=0
   switchTo('stare37');progress();cue17('scuff',root.position.x,root.position.z)
  }
  // An actor can leave the scene only beyond the player's view, never next to them.
@@ -6136,6 +6206,48 @@ function buildStudent(profile,index){
   }
   if(best){goalX=best.x;goalZ=best.z;p.dir=goalZ>pos.z?-1:1;p.lastTurn=elapsed;p.leg++;p.stall=0;return true}
   p.lastTurn=elapsed;return false
+ }
+ let exit41=null
+ function withdraw41(pos,dt){
+  if(!exit41)exit41={task:plan24(pos),done:false,announced:false,best:-Infinity,origin:pos.clone()}
+  const e=exit41
+  if(!e.done){
+   const t=e.task,{ix,iz,prev,seen,stamp}=t
+   const deadline=performance.now()+.68,stop=t.cursor+122
+   while(t.cursor<t.end&&t.cursor<stop&&t.end<9000){
+    if((t.cursor&15)===0&&performance.now()>deadline)break
+    const q=t.cursor++,u=t.x+ix[q]*.27,v=t.z+iz[q]*.27
+    const d=Math.hypot(u-x,v-z),lane=circuit(u,v)
+    const hall=lane>=6&&lane<=10&&v<5.8
+    const aroundCorner=hall&&d>9.1&&(Math.abs(v-z)>4||Math.abs(u-x)>5)&&!openLine22(u,v,x,z)
+    const rank=d+(hall?5:0)
+    if(rank>e.best){e.best=rank;e.pick=q}
+    if(aroundCorner){e.pick=q;e.done=true;break}
+    for(let k=0;k<4&&t.end<9000;k++){
+     const i=ix[q]+(k===0?1:k===1?-1:0),j=iz[q]+(k===2?1:k===3?-1:0)
+     const key=(i+128)*384+j+192
+     if(seen[key]===stamp)continue
+     seen[key]=stamp
+     const a=t.x+i*.27,b=t.z+j*.27
+     if(b< -27.6||!free(a,b)||!free((u+a)*.5,(v+b)*.5))continue
+     ix[t.end]=i;iz[t.end]=j;prev[t.end++]=q
+    }
+   }
+   if(!e.done&&t.cursor<t.end&&t.end<9000)return null
+   e.done=true
+   for(let k=e.pick;k>0;k=prev[k])path19.push({x:t.x+ix[k]*.27,z:t.z+iz[k]*.27})
+  }
+  if(!e.announced&&refuge&&pos.distanceTo(e.origin)>1.2&&Math.hypot(pos.x-x,pos.z-z)>3.4){
+   e.announced=true;notify('발소리가 멀어진다')
+  }
+  while(path19.length&&Math.hypot(path19.at(-1).x-pos.x,path19.at(-1).z-pos.z)<.17)path19.pop()
+  // Pick the furthest reachable bend and never steer through the desk.
+  for(let i=Math.max(0,path19.length-14);i<path19.length;i++){
+   const p=path19[i]
+   if(clear(p.x,p.z)){path19.length=i+1;return p}
+  }
+  if(path19.length){path19.length=0;exit41=null}
+  return null
  }
  function searchStops34(o){
   const points=[],cx=o.x,cz=o.z
@@ -6171,9 +6283,9 @@ function buildStudent(profile,index){
  profile.searchShelter34=o=>{
   if(!root.visible||!o||state==='caught'||shelter34?.spot===o)return
   const stops=searchStops34(o)
-  if(!stops.length)return
+  if(!stops.length){profile.safe19();return}
   profile.path18=null;bridge21.length=0;crossing16=null;guard23=null;launch22=null;fromSeat18=null
-  path19.length=back19.length=0;back19.push(root.position.clone());search22=null;replan19=0
+  path19.length=0;search22=null;replan19=0
   switchTo('shelter34');leave34=false;veil20.value=1;shade.visible=true
   shelter34={spot:o,stops,i:0,wait:0,arrived:false,reach:0,walk:0,checks:0,limit:10.4+Math.random()*5.5,side:Math.random()<.5?-1:1}
   morph=Math.max(morph,.78);o.searching34=true
@@ -6219,11 +6331,11 @@ function buildStudent(profile,index){
  profile.safe19=()=>{
   if(!(hunt19()||watch21||shelter34)||!root.visible)return
   leave34=!!(shelter34||watch21)
-  if(shelter34)shelter34.spot.searching34=false
+  if(shelter34){shelter34.spot.searching34=false;stopWhisper41()}
   if(watch21)still22(watch21.o)
   watch21=null;bridge21.length=0
   root.scale.setScalar(hall26?.size??profile.scale)
-  switchTo('retreat19');progress();notify('발소리가 멀어진다')
+  switchTo('retreat19');progress()
  }
  let search22=null,commit23=0,guard23=null
  function switchTo(next){
@@ -6244,8 +6356,7 @@ function buildStudent(profile,index){
   if(next!=='turn'&&next!=='change'&&next!=='rush')reveal23=null
   if(next==='hidden'||next==='patrol'){root.scale.setScalar(hall26?.size??profile.scale);watch21=null;bridge21.length=0;bank21=0}
   if(!hunt19()&&['turn','change','rush'].includes(next)){
-   path19.length=back19.length=0;replan19=0
-   back19.push(root.position.clone())
+   path19.length=0;replan19=0
   }
   document.body.classList.toggle('caught15',next==='caught')
   document.body.classList.toggle('pursuit16',next==='change'||next==='rush')
@@ -6254,8 +6365,8 @@ function buildStudent(profile,index){
    caughtCount++;shriek24=false;voice24.envelope=null
    hit(117,.19,.14,0,0,true)
   }
-  if(next==='retreat19'){quiet22=elapsed+8;retreat29=null;blocked29=retreatLost36=retreatStall36=0}
-  if(next==='hidden'||next==='patrol'){retreat29=null;blocked29=0}
+  if(next==='retreat19'){exit41=null;path19.length=0;quiet22=Math.max(quiet22,elapsed+8);blocked29=retreatLost36=retreatStall36=0}
+  if(next==='hidden'||next==='patrol'){blocked29=0}
   slitShadow17.value=next==='peek'?1:0
   state=next;age=0;root.userData.phase=state
   document.getElementById('dot').style.opacity=next==='rush'||next==='caught'?'0':'1'
@@ -6368,7 +6479,8 @@ function buildStudent(profile,index){
    veil20.value=Math.min(1,veil20.value+dt*3.9)
   // Do not dismiss the pursuer when the avatar enters a hiding spot.
   // It loses the exact player target, not its physical position or identity.
-  if(state==='retreat19'&&!refuge&&dist<7.6&&clear(x,z)&&(age>.85||guard23?.open>.88)){
+  if(state==='retreat19'&&!refuge&&dist<7.6&&clear(x,z)&&
+    (!leave34||dist<1.55||cos(wrap(aim-angle))>.48)&&(age>.85||guard23?.open>.88)){
    guard23=null;root.scale.setScalar(hall26?.size??profile.scale);shade.visible=true
    veil20.value=1;goalX=x;goalZ=z;switchTo('rush')
   }
@@ -6592,6 +6704,9 @@ function buildStudent(profile,index){
    targetX21=p.x;targetZ21=p.z
    const near=Math.hypot(pos.x-p.x,pos.z-p.z)<.28
    if(near){
+    if(!o.spoken41&&Math.hypot(pos.x-o.x,pos.z-o.z)<2.3){
+     o.spoken41=true;whisper41(o,pos)
+    }
     faceShelter34=true
     if(!q.arrived){
      q.arrived=true;q.checks++;q.wait=.95+Math.random()*1.05+(q.checks%2===0?.85:0)
@@ -6605,9 +6720,22 @@ function buildStudent(profile,index){
      if(o.locker){o.rattle34=elapsed;cue17('peek',o.x,o.z-.4)}
      else{cue17('inhale',pos.x,pos.z);hit(136,.095,.14,0,0,true)}
     }
+    if(o.found41&&q.touched&&q.reach>=.89&&Math.hypot(pos.x-o.x,pos.z-o.z)<2.3&&
+       (o.locker?pos.z<6.35&&pos.z>3.85:circuit(pos.x,pos.z)===circuit(o.x,o.z))){
+     stopWhisper41();hide9.reset();echoes8.cancel()
+     refuge=null;$('veil').classList.remove('inside')
+     notify('들켰다!');switchTo('caught');return
+    }
     if(q.reach>=q.wait){
      q.i++;q.arrived=false;q.touched=false;q.reach=0;path19.length=0;search22=null;replan19=0
     }
+   }
+   const remaining41=Math.hypot(pos.x-p.x,pos.z-p.z)
+   if(near||q.last41!==p||remaining41<q.best41-.14){
+    q.last41=p;q.best41=remaining41;q.stuck41=0
+   }else if((q.stuck41+=dt)>2.6){
+    q.i++;q.arrived=q.touched=false;q.last41=null;path19.length=0;search22=null;replan19=0
+    if(q.i>=q.stops.length*2){profile.safe19();return}
    }
    if(q.walk>q.limit&&q.checks>=3||q.walk>24){profile.safe19();return}
   }
@@ -6674,7 +6802,6 @@ function buildStudent(profile,index){
     }
    }
    if(routing21){
-    if(pos.distanceTo(back19[back19.length-1])>.39){back19.push(pos.clone());if(back19.length>40)back19.shift()}
     if(hunting&&state==='rush'&&!refuge&&!bridge21.length&&age>.15&&elapsed>=exposed34&&line&&dist<.84&&clear(x,z))switchTo('caught')
    }
   }
@@ -6732,23 +6859,10 @@ function buildStudent(profile,index){
   if(watch21)speed=flankTravel37?Math.min(ghostPace25,watch21.pace37??2.25):face21?(event22?2.82:1.39):Math.min(ghostPace25,.85+dist*.67)
   if(staring37){speed=0;tx=pos.x;tz=pos.z}
   if(state==='retreat19'){
-   while(back19.length&&pos.distanceTo(back19[back19.length-1])<.34)back19.pop()
-   while(back19.length&&!clear(back19[back19.length-1].x,back19[back19.length-1].z))back19.pop()
-   const p=back19[back19.length-1]
-   if(p){tx=p.x;tz=p.z;retreat29=null}
-   else{
-    if(!retreat29||Math.hypot(retreat29.x-pos.x,retreat29.z-pos.z)<.35||!clear(retreat29.x,retreat29.z)){
-     let rank=-Infinity;retreat29=null
-     for(let i=0;i<12;i++)for(const span of [2.9,1.55,.67]){
-      const a=aim+pi+i*pi/6,u=pos.x+sin(a)*span,v=pos.z+cos(a)*span
-      if(!free(u,v)||!clear(u,v)||v< -27.5)continue
-      const key=(Math.hypot(u-x,v-z)-dist)*2+span*.39+(circuit(u,v)>=6&&circuit(u,v)<=10?.45:0)
-      if(key>rank){rank=key;retreat29={x:u,z:v}}
-     }
-    }
-    tx=retreat29?.x??pos.x;tz=retreat29?.z??pos.z
-   }
-   speed=Math.hypot(tx-pos.x,tz-pos.z)>.15?2.16:0
+   const p=withdraw41(pos,dt)
+   tx=p?.x??pos.x;tz=p?.z??pos.z
+   speed=p?2.16:0
+   if(!p&&exit41?.done&&age>4&&!observed36(dist)&&dist>3.2){profile.dismiss();return}
   }
 
   if(track){tx=track.tx;tz=track.tz;speed=track.pace}
@@ -6787,7 +6901,7 @@ function buildStudent(profile,index){
   if(state==='rush')speed*=.68+.32*T.MathUtils.smoothstep(age,0,.19)
   velocity=ease(velocity,speed,state==='rush'||dash?10:14)
   const ox=pos.x,oz=pos.z
-  const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-(hunting?0:.12)))
+  const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-(hunting||state==='retreat19'?0:.12)))
   let heading19=routing21||state==='retreat19'||crossing16&&!pivoting?walkAngle21:angle
   if(routing21&&!relay21&&Math.abs(err)<1.38&&!face21&&pos.z> -27.65&&travel>.001){
    const arc=heading19-.34*err
@@ -6832,7 +6946,11 @@ function buildStudent(profile,index){
    if(blocked29>9.1&&obstructed29&&!clear(x,z)){profile.safe19();return}
   }else blocked29=blockedRetry36=0
   if(crossing16)crossing16.stall=speed>0&&distance<dt*.15?crossing16.stall+dt:0
-  if(state==='retreat19'){retreatStall36=distance<dt*.15?retreatStall36+dt:0;if(retreatStall36>.85){retreat29=null;back19.length=0;retreatStall36=0}}
+  if(state==='retreat19'){
+   retreatStall36=speed>0&&distance<dt*.15?retreatStall36+dt:0
+   if(retreatStall36>.5){exit41=null;path19.length=0;retreatStall36=0}
+  }
+  if((hiding34||state==='retreat19'||state==='rush')&&distance<dt*.12&&!relay21&&!track)velocity=0
   const run=T.MathUtils.clamp((velocity-.9)/4.1,0,1)
   const before=phase
   const stride26=hall26?hall26.stride+(hall26.run-hall26.stride)*run:1
@@ -7426,6 +7544,7 @@ function progress(){
 }
 function syncStorey(direction){
  if(level+direction<1||level+direction>4)return
+ south41=away41=0
  const prev=current(),handoff21=unlocked?null:prev.relay21(direction)
  prev.doors=doors.map(({open,goal,locked,broken35})=>({open,goal,locked,broken35:broken35||0}))
  if(flightChase18.actor?.root.userData.phase==='listen21')flightChase18.reset(.65)
@@ -7725,7 +7844,7 @@ function scareSites38(px,pz,fx,fz){
 }
 function encounter38(dt,distance){
  scareTravel38+=distance
- if(elapsed<nextScare38||elapsed<quiet22||scareTravel38<1.9||distance<.001||refuge||tap17||breach||won||unlocked||threat18().root.visible)return
+ if(protected41()||elapsed<nextScare38||elapsed<quiet22||scareTravel38<1.9||distance<.001||refuge||tap17||breach||won||unlocked||threat18().root.visible)return
  const zone=circuit(x,z),key=level+':'+zone
  if(scareSeen38.has(key))return
  // Limit candidate scans to one every 0.8 seconds, not every frame.
@@ -7735,13 +7854,17 @@ function encounter38(dt,distance){
  scareSeen38.add(key)
  if(Math.random()>.54){nextScare38=elapsed+3;return}
  const q=sites[Math.floor(Math.random()*sites.length)]
- if(current().ambush38(q)){nextScare38=elapsed+19+Math.random()*12;scareTravel38=0}
+ if(current().ambush38(q)){if(z>=3&&x<17)holdSouth41();nextScare38=elapsed+19+Math.random()*12;scareTravel38=0}
 }
 function washTick(dt,previousZ){
  shake*=Math.exp(-dt*8);tilt*=Math.exp(-dt*4)
  const f=current()
  if(breach&&breach.floor!==level)breach=null
- const safe=!unlocked&&!refuge&&!won&&!tap17&&elapsed>=quiet22
+ if(south41){
+  away41=(z<2||x>17.5)?away41+dt:0
+  if(away41>1.5||level!==south41)south41=away41=0
+ }
+ const safe=!protected41()&&!unlocked&&!refuge&&!won&&!tap17&&elapsed>=quiet22
  const ambient=!f.root.visible||['patrol','ignore','withdraw20'].includes(f.root.userData.phase)&&f.canYield36?.()
  if(!breach&&safe&&ambient){
   const site=breakSites[x>8?3:2],ahead=site.origin-z,d=Math.abs(ahead)
@@ -7755,7 +7878,7 @@ function washTick(dt,previousZ){
    cue17('peek',site.u,site.origin)
    hit(192,.18,.36);hit(1220,.14,.21,.13);hit(329,.14,.31,.34)
    notify('천장에서 먼지가 떨어진다')
-  }else if(z>7.02&&z<10.48&&x>0&&x<16&&!studentTarget()){
+  }else if(!f.root.visible&&z>7.02&&z<10.48&&x>0&&x<16&&!studentTarget()){
    const bathroom=breakSites[+(x>8)],d=Math.hypot(x-bathroom.u,z-bathroom.origin)
    // An occupied cubicle no longer permanently disables its ceiling.
    // Stay outside arm's reach of the falling actor and let taps take priority.
@@ -7777,6 +7900,7 @@ function washTick(dt,previousZ){
    if(b.revealed&&f.root.userData.phase==='ceiling30')f.dismiss()
    breach=null
   }else if(!b.revealed&&b.t>=-1.23){
+   if(!hall)holdSouth41()
    b.revealed=true;f.ceiling30(b.site.u,b.site.origin)
    cue17('inhale',b.site.u,b.site.origin)
    hit(425,.12,.24);hit(1560,.085,.21,.045);hit(105,.13,.43,.16,0,true)
@@ -7848,7 +7972,7 @@ function showSheet(){
  if(sheet5.open||won)return
  sheet5.classList.remove('mission32');$('resume').disabled=false
  paused=true;cancel23()
- if(started){reset(true);tapStart=null;ac?.suspend().catch(()=>{})}
+ if(started){stopWhisper41();reset(true);tapStart=null;ac?.suspend().catch(()=>{})}
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.add('reviewing')
  sheet5.classList.toggle('field38',started)
@@ -7927,7 +8051,7 @@ const echoes8=(()=>{
  }
  function enter(){
   cancel()
-  if(!refuge.escaped||elapsed<hideAfter||Math.random()>.53)return
+  if(refuge.searching34||!refuge.escaped||elapsed<hideAfter||Math.random()>.53)return
   const actor=threat18().root,near=actor.visible&&Math.hypot(actor.position.x-x,actor.position.z-z)<7
   const side=near?Math.sign(actor.position.x-refuge.x)||1:Math.random()<.5?-1:1
   const urgency=near?1:noise
@@ -8061,7 +8185,7 @@ const haunt7=(()=>{
    // One draw per approach, never per frame. Leave breathing room after either kind of ambush.
    nextLocker24=elapsed+9
    if(Math.random()>.33||!current().locker24(o))return false
-   nextLocker24=elapsed+39;nextShock22=elapsed+18
+   holdSouth41();nextLocker24=elapsed+39;nextShock22=elapsed+18
    quiet=walked=0;wait=7
    return true
   }
@@ -8180,7 +8304,7 @@ const haunt7=(()=>{
  return function encounter22(dt,distance,oz17){
   const dir=forward.value,phase=current().root.userData.phase
   if(level!==lastFloor){lastFloor=level;end();first16=!current().passed17;wait=rand(2.6,6);nextPeek17=elapsed+.9;consider17=null;return}
-  if(elapsed<quiet22||unlocked||won||refuge||echoes8.busy||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','ceiling30','drop','stare37'].includes(phase))){
+  if(protected41()||elapsed<quiet22||unlocked||won||refuge||echoes8.busy||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','ceiling30','drop','stare37'].includes(phase))){
    if(scene7)end()
    if(phase==='caught'){first16=false;wait=9;walked=0;nextPeek17=elapsed+5}
    return
@@ -8303,6 +8427,19 @@ function outsideFlight36(box,eye){
  return low>2.55&&eye.y<3.38&&box.max.y<3.18
 }
 const personBox35=new T.Box3()
+// A single furniture batch can span several wall segments. Project its full
+// depth range onto the door wall, retaining both door openings (including glass).
+function screened41(box,eye){
+ const lo=box.min,hi=box.max
+ if(lo.z< -23.98||hi.z>2.98||lo.y<-.01||hi.y>3.4)return false
+ const wall=lo.x>18.02?17.9:1.9
+ if(lo.x<wall+.12||hi.x>wall+7.99||eye.x>=wall-.1)return false
+ const a=(wall-eye.x)/(lo.x-eye.x),b=(wall-eye.x)/(hi.x-eye.x)
+ const p=lo.z-eye.z,q=hi.z-eye.z
+ const left=eye.z+Math.min(p*a,p*b),right=eye.z+Math.max(q*a,q*b)
+ const slot=Math.ceil((left-.97)/4.5)*4.5
+ return left> -23.96&&right<2.96&&slot-.97>right
+}
 function world25(){
  cam.updateMatrixWorld()
  clip25.setFromProjectionMatrix(vp25.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
@@ -8337,10 +8474,11 @@ function world25(){
   if(!m.visible||!m.parent.visible)continue
   if(!m.boundingBox)m.computeBoundingBox()
   const box=m.boundingBox
-  if((enclosed37&&box.max.z<6.99)||outsideWash38(box,cam.position)||!clip25.intersectsBox(box)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
+  if((enclosed37&&box.max.z<6.99)||outsideWash38(box,cam.position)||!clip25.intersectsBox(box)||screened41(box,cam.position)||(wash37&&washHidden37(box,cam.position,side37))||outsideFlight36(box,cam.position)||occluded25(box.min,box.max,cam.position)){
    m.visible=false;hidden25.push(m)
   }
  }
+ doorCull41(cam.position,clip25,hidden25)
  const mask=cam.layers.mask,clear=gl.autoClear,bg=scene.background
  try{
   cam.layers.set(9);scene.overrideMaterial=shell25
