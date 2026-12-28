@@ -398,7 +398,7 @@ const gpu6=gl.getContext(),debug6=gpu6.getExtension('WEBGL_debug_renderer_info')
 const cpu6=debug6&&/swiftshader|llvmpipe|software|softpipe/i.test(gpu6.getParameter(debug6.UNMASKED_RENDERER_WEBGL))
 const coarse6=matchMedia('(pointer:coarse)').matches
 const pixels6=cpu6?420000:coarse6?845000:1600000
-let parked10=false,scale10=cpu6?.60:1,samples10=0,cost10=0
+let parked10=false,scale10=cpu6?.42:1,samples10=0,cost10=0
 let streak33=0,changed33=0
 function adapt10(ms){
  if(ms<=0||!Number.isFinite(ms))return
@@ -2178,14 +2178,20 @@ function shadows38(dt){
  const old=scene.overrideMaterial,rt=gl.getRenderTarget()
  scene.overrideMaterial=depth10
  // On slow frames stagger the two depth passes. A changed floor or lamp always wins.
- const busy40=(cpu6||coarse6||scale10<.9)&&(breach||threat18().root.userData.phase==='rush')
+ // Reuse the projected depth map on straight approaches, but refresh immediately on turns.
+ const entry42=eye.x>0&&eye.x<16&&eye.z>5.2&&eye.z<10.2
+ const slow42=cpu6||coarse6||scale10<.9
+ const interval42=breach&&breach.t>-.95&&breach.t<1.45?(slow42?.145:.075):
+  entry42&&slow42&&beamDir22.dot(forward.value)>.994&&eye.distanceToSquared(beamOrigin22)<.14?.098:
+  cpu6||coarse6?.051:.029
+ const busy40=slow42&&(entry42||breach||threat18().root.userData.phase==='rush')
  const roof40=coverage.value>.001&&currentLamp&&(currentLamp!==lit22||lampTime22>(busy40?.098:.066)||level22!==level)
  if(roof40){
   lit22=currentLamp;lampTime22=0
   roof.camera.position.copy(currentLamp);roof.camera.position.y=3.075
   roof.camera.up.set(0,0,-1);roof.camera.lookAt(currentLamp.x,0,currentLamp.z);roof.draw()
  }
- if(beam.value>.001&&(!busy40||!roof40||level22!==level||shadowTime22>.12||beamDir22.dot(forward.value)<.99)&&(level22!==level||shadowTime22>(breach&&breach.t>-.95&&breach.t<1.45?(cpu6||coarse6?.145:.075):cpu6||coarse6?.051:.029)&&(eye.distanceToSquared(beamOrigin22)>.0036||beamDir22.dot(forward.value)<.9996||shadowTime22>.095))){
+ if(beam.value>.001&&(!busy40||!roof40||level22!==level||shadowTime22>.12||beamDir22.dot(forward.value)<.99)&&(level22!==level||shadowTime22>interval42&&(eye.distanceToSquared(beamOrigin22)>.0036||beamDir22.dot(forward.value)<.9996||shadowTime22>.095))){
   shadowTime22=0;level22=level;beamOrigin22.copy(eye);beamDir22.copy(forward.value)
   handheld.camera.position.set(.255,-.215,.025).applyQuaternion(cam.quaternion).add(eye)
   handheld.camera.lookAt(aim10.copy(eye).addScaledVector(forward.value,4));handheld.draw()
