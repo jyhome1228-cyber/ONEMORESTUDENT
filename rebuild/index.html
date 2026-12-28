@@ -615,8 +615,8 @@ function milled(w,h,d,r,segments=5){
 }
 const doorTrim=milled(.096,2.36,.148,.009),doorInlay=milled(.054,.96,.731,.009)
 const writingTop=milled(.82,.075,.54,.023),lockerFace=milled(.45,.45,.04,.012)
-function shell(back){
- const geom=back?milled(.49,.198,.032,.013,7):milled(.49,.042,.46,.018,7)
+function shell(back,segments=7){
+ const geom=back?milled(.49,.198,.032,.013,segments):milled(.49,.042,.46,.018,segments)
  const p=geom.attributes.position
  for(let i=0;i<p.count;i++){
   let x=p.getX(i),y=p.getY(i),z=p.getZ(i)
@@ -706,10 +706,33 @@ function printSurface(x,y,z,w,h,angle,width,draw,alpha=false){
  const ci=circuit(x+shift,z);if(ci>=0)printed.push([obj,ci])
  return obj
 }
+const chalkPores35=document.createElement('canvas')
+chalkPores35.width=chalkPores35.height=192
+{
+ const ctx=chalkPores35.getContext('2d')
+ ctx.fillStyle='rgba(0,0,0,.66)'
+ for(let i=0;i<4100;i++)ctx.fillRect(Math.random()*192,Math.random()*192,2,1.5)
+}
 function sign(x,y,z,w,h,str,angle=0,bg='#153f37',ink='#e6f5d9'){
  if(bg==='#102b25'){
   printSurface(x,y,z,5.29,1.37,0,1536,(g,W,H)=>{
-   for(let i=0;i<540;i++){
+   // Residual chalk sits underneath fresh writing, interrupted by broad felt arcs.
+   g.save()
+   g.strokeStyle='#b9ccb322';g.lineWidth=2.3
+   const left=58+Math.random()*95,base=216+Math.random()*90
+   g.beginPath();g.moveTo(left,base);g.lineTo(left+225,base);g.lineTo(left+63,base-151);g.closePath()
+   g.moveTo(left+63,base-151);g.lineTo(left+63,base);g.stroke()
+   g.beginPath();g.arc(left,base,44,-1.17,0);g.stroke()
+   g.fillStyle='#c4cdb026';g.font='italic 32px serif';g.fillText('A',left-29,base+12);g.fillText('B',left+233,base+12)
+   g.fillText('x² + y²',989,112)
+   for(let n=0;n<13;n++){
+    const cx=65+Math.random()*1120,cy=430+Math.random()*150,r=165+Math.random()*205
+    g.beginPath();g.arc(cx,cy,r,3.98,5.48);g.lineWidth=36;g.strokeStyle='#b9c8b207';g.stroke()
+    g.lineWidth=1;g.strokeStyle='#beceb713'
+    for(let k=0;k<6;k++){g.beginPath();g.arc(cx,cy,r-16+Math.random()*32,4.04,5.28);g.stroke()}
+   }
+   g.restore()
+   for(let i=0;i<310;i++){
     g.fillStyle='rgba(187,198,171,.013)'
     g.fillRect(Math.random()*W-130,Math.random()*H,50+Math.random()*430,1+Math.random()*13)
    }
@@ -724,7 +747,12 @@ function sign(x,y,z,w,h,str,angle=0,bg='#153f37',ink='#e6f5d9'){
    chalk(str,490,217,60);chalk('12 월 27 일',1298,70,29);chalk('주 번',1323,151,31);chalk('청 소',1323,270,31)
    g.beginPath();g.moveTo(491,244);g.quadraticCurveTo(694,228,921,236);g.stroke()
    g.globalCompositeOperation='destination-out'
-   for(let i=0;i<68000;i++){g.fillStyle='rgba(0,0,0,.66)';g.fillRect(Math.random()*W,Math.random()*H,2,1.5)}
+   // Stamp one reusable speckle mask instead of drawing 68k dots per classroom.
+   g.fillStyle=g.createPattern(chalkPores35,'repeat');g.fillRect(0,0,W,H)
+   g.globalCompositeOperation='source-over'
+   for(let i=0;i<510;i++) {
+    g.fillStyle='#dfddbc55';g.fillRect(Math.random()*W,H-20-Math.random()**4*17,1+Math.random()*3,1)
+   }
   },true);return
  }
  const dynamic=typeof str==='function'
@@ -820,11 +848,19 @@ const paneMat=new T.ShaderMaterial({uniforms:{echo7:{value:new T.Vector4(0,0,0,0
  float seed=fract(sin(dot(floor(cell),vec2(43.2,7.6)))*4711.);
  vec2 drop=fract(cell)-.5+.26*sin(vec2(32.,83.)*seed);
  float streak=pow(max(.0,mist),7.)+.86*step(.81,seed)*(1.-smoothstep(.07,.18,length(drop)))*smoothstep(-.13,.1,drop.y);
+ // Water gathers along the putty and leaves clear, broken tracks across the fog.
+ float sash35=abs(mod(pos.z+1.5,3.)-1.5);
+ float rim35=min(min(abs(sash35-1.32),sash35),min(abs(pos.y-2.38),min(pos.y-.92,2.94-pos.y)));
+ float fog35=1.-smoothstep(.02,.29+.06*mist,rim35);
+ float trace35=smoothstep(.91,.99,sin(pos.z*29.+.23*sin(pos.y*8.+pos.z*3.)))*smoothstep(.18,.58,seed);
+ float bead35=(1.-smoothstep(.04,.105,length(drop-vec2(-.04,.047))))*step(.81,seed);
  float h=pos.y;
  float k=(3.18-pos.y)/max(.003,v.y);
  vec2 ref=vec2(abs(k*v.x)-1.8,mod(pos.z+k*v.z+2.,4.5)-2.25);
  float lamp=powerAt(pos)*step(.0,v.y)*exp(-60.*ref.x*ref.x-2.*ref.y*ref.y);
  gl_FragColor=vec4(vec3(.21,.31,.37)+lamp*.55,.09+streak*.16+.12*exp(-6.*abs(h-.91))+.34*lamp);
+ gl_FragColor.a+=.17*fog35*(.8+.2*mist)-.046*trace35+.22*bead35;
+ gl_FragColor.rgb+=vec3(.21,.24,.25)*bead35;
  if(echo7.w>0.&&pos.x<0.){
   // Intersect the eye ray with a virtual figure behind this pane.
   vec2 q=pos.zy+v.zy*echo7.z/max(.06,-v.x)-echo7.xy;
@@ -856,6 +892,11 @@ function windows(x,z){
   box(a,1.666,z+side*.063,.032,1.39,.011,0x202724)
   box(a,2.344,z+side*.684,.04,.016,1.253,0x343b38)
   formed(a,.951,z,.015,.015,2.633,0x929387,barGeo)
+ }
+ for(const side of [-1,1]){
+  box(x+inward*.146,.936,z+side*.68,.035,.013,1.26,0x303630)
+  box(x+inward*.169,.931,z+side*1.17,.026,.055,.075,0x49483b)
+  box(x+inward*.135,2.416,z+side*.68,.021,.012,1.235,0x807b6e)
  }
  box(x+inward*.164,1.46,z,.025,.177,.049,0x575c58)
  formed(x+inward*.184,1.47,z,.039,.041,.041,0x9a9a8a,crossGeo)
@@ -1021,8 +1062,12 @@ for(let j=0;j<3;j++){
  sign(5.9,1.74,z-5.72,2,.36,['남은 학생  1명','뒤돌아보지 마','23 : 47','청소 당번','결석  1명','돌아가'][j+(shift?3:0)],0,'#102b25','#a3b8a5')
  sign(5.9,2.83,z-5.89,1.72,.35,['정 직','배 려','성 실','존 중','협 동','자 율'][j+(shift?3:0)],0,'#473427','#cac4ae')
  for(let n=0;n<3;n++){
-  box(4.4+.16*n,.998,z-5.61,.139,.021,.024,0xd4d5b7)
-  box(3.52+n*.45,1.03,z-5.63,.21,.09,.104,0x75643d)
+  formed(4.4+.16*n,.992,z-5.61,.135-n*.027,.021,.021,[0xd4d5b7,0xc29587,0xb3c9c4][n],crossGeo)
+  const ex=3.59+n*.35+.031*j
+  box(ex,1.007,z-5.63,.204,.052,.106,0x363c39)
+  box(ex,1.044,z-5.63,.21,.025,.11,0x89623a)
+  box(ex,1.016,z-5.575,.201,.008,.003,0x989484)
+  box(6.4+j*.23+n*.049,.988,z-5.58,.018+.007*n,.014,.016,0xccc9aa)
  }
  box(8.94,1.82,z-5.87,.55,.94,.053,wood)
  sign(8.94,2.16,z-5.83,.49,.125,'시간표',0,'#ede5c5','#191c19')
@@ -1068,6 +1113,9 @@ for(let j=0;j<3;j++){
   box(x,.68,q+.79,.39,.46,.18,cloth)
   box(x,.62,q+.898,.32,.2,.05,0x20262c)
   box(x,.73,q+.923,.3,.011,.014,0x928676)
+  box(x+.105,.706,q+.937,.013,.052,.007,0xb5a88a)
+  box(x-.067,.625,q+.925,.099,.046,.005,0x847963)
+  box(x-.067,.625,q+.929,.076,.007,.002,0x303533)
   for(let dx of [-.14,.14])formed(x+dx,0,q,1,1,1,cloth,strapLoop)
  }else if(seed%5===1){
   box(x-.23,.875,q,.08,.18,.08,0x50717b)
@@ -1089,7 +1137,8 @@ for(let j=0;j<3;j++){
   formed(x-.356,.805,q+.096,.019,.011,.011,0x623937,crossGeo)
   box(x+.32,.81,q-.023,.052,.023,.031,0xb4a993)
  }
- box(x,.76,q,.82,.075,.54,0xb6804b,true)
+ const veneer35=[0xb6804b,0xac7b49,0xbc8955,0xa77547][seed%4]
+ box(x,.76,q,.82,.075,.54,veneer35,true)
  detailTypes.set(blocks.at(-1),writingTop)
  for(let side of [-1,1]){
   formed(x+.18*side,.823,q+.689,.018,.018,.041,0x848179,barGeo)
@@ -1101,6 +1150,13 @@ for(let j=0;j<3;j++){
   box(x+.322*side,.7992,q-.202,.009,.0007,.0016,0x292622)
  }
  box(x,.749,q+.269,.788,.004,.003,0x6c4431)
+ // Chipped edge veneer, scuffed down to the lighter ply at the wrist.
+ const wrist35=.27*Math.sin(seed*71)
+ box(x+wrist35,.773,q+.269,.032+.011*(seed%6),.006,.003,0xd5ab74)
+ if(seed%4===0){
+  box(x+.168,.752,q+.271,.112,.023,.003,0xb8aa84)
+  box(x+.168,.752,q+.273,.067,.003,.001,0x554632)
+ }
  if(seed%7===0&&seed%6!==2){
   box(x-.16,.802,q+.06,.248,.008,.18,0xbaa97f)
   for(let l=0;l<5;l++)box(x-.16,.808,q+l*.021,.19,.003,.002,0x6c6252)
@@ -1122,9 +1178,10 @@ for(let j=0;j<3;j++){
   const b=blocks[i]
   if(b[1]===.823||b[2]>q+.69||detailTypes.get(b)===strapLoop){b[0]+=sideSlip;b[2]+=pull}
  }
- box(x+sideSlip,.44,q+.48+pull,.49,.042,.46,wood,true)
+ const stain35=[wood,0x754c30,0x8a603c,0x805332][(seed>>2)%4]
+ box(x+sideSlip,.44,q+.48+pull,.49,.042,.46,stain35,true)
  detailTypes.set(blocks.at(-1),seatGeo)
- box(x+sideSlip,.81,q+.7+pull,.49,.198,.032,wood)
+ box(x+sideSlip,.81,q+.7+pull,.49,.198,.032,stain35)
  detailTypes.set(blocks.at(-1),backGeo)
  formed(x+sideSlip,.27,q+.65+pull,.41,.022,.022,trim,crossGeo)
  for(let side of [-1,1]){
@@ -1137,6 +1194,10 @@ for(let j=0;j<3;j++){
    formed(post,.026,q+pull+.4925+v*.2085,.041,.052,.041,0x151715,ferrule)
   }
   formed(post,0,q+pull,1,1,1,trim,backRail)
+  // Clamp, exposed screw and a worn sleeve above the rubber foot.
+  box(post,.779,q+pull+.691,.034,.092,.018,0x4b5047)
+  box(post,.815,q+pull+.711,.026,.006,.004,0xa69c84)
+  box(post,.061,q+pull+.701,.024,.016,.024,0x716b57)
   formed(post,.805,q+pull+.661,.018,.018,.014,0x998974,barGeo)
   formed(post,.804,q+pull+.71,.017,.017,.012,0x8b8675,barGeo)
   formed(post,.462,q+pull+.575,.014,.006,.014,0x827c68,barrel)
@@ -1197,11 +1258,12 @@ const ajar34=[],openCells34=new Map([
 function swing34(dt){
  for(const o of ajar34){
   const range=Math.hypot(cam.position.x-o.door.position.x,cam.position.z-o.door.position.z)
-  o.door.visible=range<23
-  if(!o.door.visible)continue
+  // Keep the silhouette at range but skip the hinges' motion outside the aisle.
+  if(range>4.2 && Math.abs(o.door.rotation.y+o.dir*o.angle)<.001)continue
   const near=1-T.MathUtils.smoothstep(range,1.25,3.6)
   const angle=o.angle+near*(.47+.09*Math.sin(elapsed*1.85+o.key))
   o.door.rotation.y+=(-o.dir*angle-o.door.rotation.y)*(1-Math.exp(-dt*2.7))
+  o.door.updateMatrix()
  }
 }
 // One texture strip per bank, with the class and individual locker numbers.
@@ -1520,9 +1582,19 @@ for(const lane of [0,8,16]){
   }
  }
 }
+// Long views down the halls should not draw all nine flights at close-up density.
+const flightDetail35=[],flightLOD35=new Map([
+ [stairPost16,new T.CylinderGeometry(.5,.5,1,5)],
+ [railGeo,new T.CylinderGeometry(.5,.5,1,6).rotateX(Math.PI/2)],
+ [railEnd16,new T.OctahedronGeometry(.5)],[nose16,stepGeo],[tread16,stepGeo]
+])
 for(const [geo,parts] of stairBatches){
  const m=new T.InstancedMesh(geo,stairMat,parts.length)
  parts.forEach(([matrix,color],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color)})
+ if(flightLOD35.has(geo)){
+  m.computeBoundingSphere()
+  flightDetail35.push([m,geo,flightLOD35.get(geo)])
+ }
  stairsWorld.add(m)
 }
 stairsWorld.position.y=-floorY()
@@ -1953,6 +2025,13 @@ mat.onBeforeCompile=s=>{
  }
  // Mineral wash, tide lines and varying surface roughness under raking light.
  float pores=texture2D(plaster,ageUV*.51).g;
+ if(oak && p.y>.39 && p.y<.93 && p.z<3. && p.z> -24. && localX>2. && localX<9.7){
+  // Hairline scoring through the varnish; let the flashlight catch exposed grain.
+  float score35=smoothstep(.59,.76,texture2D(grainMap,vec2(uv.x*.041+uv.y*.065,uv.y*.91)).r);
+  float exposed35=score35*smoothstep(.42,.64,surface)*(1.-smoothstep(.75,3.8,length(p-cameraPosition)));
+  outgoingLight=mix(outgoingLight,vec3(.52,.325,.143),.72*exposed35);
+  lit*=1.-.31*exposed35;
+ }
  if(!wash&&abs(p.y)<.005){
   bool classFloor=localX>1.94&&localX<9.8&&p.z<3.&&p.z> -24.;
   float wax=texture2D(stone,ageUV*vec2(.37,.24)).g;
@@ -1971,7 +2050,17 @@ mat.onBeforeCompile=s=>{
   }else{
    vec2 tile14=abs(fract(p.xz/.6)-.5);
    float line=smoothstep(.49,.499,max(tile14.x,tile14.y));
-   outgoingLight*=.77+.5*wax-.27*line;
+   // Old terrazzo: mismatched replacement tiles, exposed aggregate and dark grout.
+   vec2 id35=floor(p.xz/.6);
+   float mix35=fract(sin(dot(id35,vec2(12.51,71.37))+story14)*4135.9);
+   float seam35=max(tile14.x,tile14.y);
+   float border35=smoothstep(.458,.489,seam35)*(1.-line);
+   float grit35=smoothstep(.55,.74,chips)-smoothstep(.55,.74,1.-chips);
+   float near35=1.-smoothstep(1.2,5.4,length(p-cameraPosition));
+   float pit35=smoothstep(.63,.81,pores)*border35;
+   outgoingLight*=.73+.51*wax+.084*mix35-.34*line+near35*(.175*grit35+.085*border35-.33*pit35);
+   outgoingLight*=mix(vec3(1.),vec3(.83,.895,.89),smoothstep(.942,.968,mix35));
+   shine6*=1.-.74*line-.42*pit35;
   }
   lit+=vec3(.14,.16,.18)*shine*beam*smoothstep(.92,.995,dot(-eye,forward))*smoothstep(.31,.58,wax);
  }
@@ -2125,10 +2214,14 @@ propMaterial.onBeforeCompile=s=>{
 // Cull groups outside the camera instead of drawing both wings every frame.
 // Cull small interior fittings in distant rooms. Leave structural geometry intact.
 const distant6=[],lod22=[]
+// Preserve the curved silhouette at medium range. Only simplify bevels and narrow trim.
+const mid35=new Map([[seatGeo,shell(false,3)],[backGeo,shell(true,3)],
+ [writingTop,milled(.82,.075,.54,.023,3)],[lockerFace,milled(.45,.45,.04,.012,3)]])
+const low35=new Map([[ferrule,new T.CylinderGeometry(.43,.5,1,5)],[barrel,new T.CylinderGeometry(.5,.5,1,5)]])
 let lastX22=99,lastZ22=99,lastLevel22=-1
 const cheapTrim22=milled(.096,2.36,.148,.009,3)
 function detail6(b){
- if(!(cpu6||coarse6))return ''
+ if(!(cpu6||coarse6)&&!desks14.has(b))return ''
  if(detailTypes.has(b))return 'fitting'
  return Math.max(b[3],b[4],b[5])<.24?'hardware':''
 }
@@ -2136,9 +2229,12 @@ function distance6(){
  const p=cam.position
  if(lastLevel22===level&&Math.abs(lastX22-p.x)+Math.abs(lastZ22-p.z)<.19)return
  lastLevel22=level;lastX22=p.x;lastZ22=p.z
- for(const [mesh,fine,bounds] of lod22){
+ const modest35=coarse6||cpu6
+ for(const [mesh,fine,low] of flightDetail35)mesh.geometry=p.z< -19?fine:low
+ for(const [mesh,fine,bounds,mid,far] of lod22){
+  if(!enabled(mesh.userData.mask??15))continue
   const d=bounds.distanceToPoint(p)
-  mesh.geometry=d>(coarse6||cpu6?7:10)?cube:fine
+  mesh.geometry=d>(modest35?5.4:8)?far:d>(modest35?2.55:4)?mid:fine
  }
  for(const o of doors){
   const d=(p.x-o.x)**2+(p.z-o.z)**2
@@ -2178,14 +2274,16 @@ static25.push(mesh)
 if(batch.some(b=>b[3]*b[4]+b[3]*b[5]+b[4]*b[5]>3))mesh.layers.enable(9)
 batch.forEach(([x,y,z,w,h,d,c],i)=>{mesh.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c))})
 mesh.matrixAutoUpdate=false;mesh.layers.enable(3)
-if(mesh.geometry.type==="BoxGeometry"&&mesh.geometry.index.count>36&&mesh.geometry!==slab6){
- mesh.computeBoundingBox();lod22.push([mesh,mesh.geometry,mesh.boundingBox])
+if((mesh.geometry.type==="BoxGeometry"&&mesh.geometry.index.count>36&&mesh.geometry!==slab6)||low35.has(mesh.geometry)){
+ const fine=mesh.geometry,far=low35.get(fine)||cube
+ mesh.computeBoundingBox();lod22.push([mesh,fine,mesh.boundingBox,mid35.get(fine)||fine,far])
 }
 const category6=detail6(batch[0])
 if(category6){
- mesh.computeBoundingBox()
+ if(!mesh.boundingBox)mesh.computeBoundingBox()
  const tiny=category6==='hardware'
- distant6.push([mesh,mesh.boundingBox,(tiny?5:9)*(cpu6?1:1.65),batch[0][7]])
+ const furniture35=desks14.has(batch[0])
+ distant6.push([mesh,mesh.boundingBox,(tiny?(furniture35?4.25:5):9)*(cpu6?1:1.65),batch[0][7]])
  if(tiny||cpu6)mesh.layers.disable(3)
 }
 if(desks14.has(batch[0])){
@@ -2274,6 +2372,7 @@ for(const o of ajar34){
   door.setColorAt(i,new T.Color(c))
  })
  door.name='Pressed steel locker '+o.key
+ door.updateMatrix();door.matrixAutoUpdate=false
  scene.add(door);o.door=door;delete o.parts
 }
 // Recessed timber school doors with inset glass and brushed metal pulls.
@@ -6440,12 +6539,17 @@ function breakPose(site,t){
  const parted=t<0?T.MathUtils.smoothstep(t,-1.64,-.59):t>0?1:0
  for(const {panel,sx,sz,i} of plates){
   panel.visible=true
-  const a=Math.max(0,t-i*.036),fall=Math.min(.81,a),rest=Math.min(1,Math.max(0,(a-.65)/.21))
+  const a=Math.max(0,t-i*.036),fall=Math.min(.81,a),rest=T.MathUtils.smoothstep(a,.58,.81)
+  const drift35=Math.sin((site.side+1)*13+i*2.3)
+  const slide35=T.MathUtils.smoothstep(a,.73,1.13)
   const bounce=a>.81?.15*Math.abs(Math.sin((a-.81)*18))*Math.exp(-6*(a-.81)):0
   panel.position.set(u+sx*(.4+.26*parted+(site.hall?.73:.94)*fall),Math.max((i===0||i===3)?.033:.044,3.31-.026*parted-4.96*fall*fall)+bounce,origin+sz*((site.hall?.398:.375)+.17*parted+.55*fall))
   panel.rotation.set(sx*(1-rest)*(a*2.1-.19*parted),sz*fall*.53,sz*(1-rest)*(a*2.9+.23*parted))
   // Two grilles tumble face-up. Their screw heads stay clear of the floor.
-  if(i===0||i===3)panel.rotation.x+=sx*Math.PI*T.MathUtils.smoothstep(a,.08,.78)
+  if(i===0||i===3)panel.rotation.x+=sx*Math.PI*T.MathUtils.smoothstep(a,.16,.76)
+  panel.position.x+=sx*(.19*drift35*fall-.055*slide35)
+  panel.position.z+=sz*(.18*Math.cos(5*site.side+i*1.67)*fall+.09*slide35)
+  panel.rotation.y+=drift35*(.67*fall+.08*slide35)
   if(t<0)panel.rotation.z+=Math.sin(t*52+i)*.024*(.28+.72*parted)
  }
  dust.visible=t>0
@@ -6454,9 +6558,10 @@ function breakPose(site,t){
    const age=Math.max(0,t-delay),a=Math.min(.812,age),after=age-a
    const skip=Math.max(0,1-after/.38),h=.005+size*.26
    const radius=v*(a+.12*(1-skip*skip))
+   // Settle the flat side before the first ground contact.
+   const spin=1-T.MathUtils.smoothstep(age,.64,.812)
    const bounce=.086*skip*skip*Math.abs(Math.sin(after*24))
    scatter.position.set(u+Math.cos(r)*radius,h*.5+.002+Math.max(0,3.23-4.91*a*a)+bounce,origin+Math.sin(r)*radius)
-   const spin=1-T.MathUtils.smoothstep(age,.69,1.04)
    scatter.rotation.set(age*7*spin,r+a*3,age*4*spin);scatter.scale.set(size,h,size*(.45+.13*(i%4)))
    scatter.updateMatrix();dust.setMatrixAt(i,scatter.matrix)
   });dust.instanceMatrix.needsUpdate=true
@@ -7017,9 +7122,20 @@ function occluded25(min,max,eye){
  }
  return false
 }
+const personBox35=new T.Box3()
 function world25(){
  cam.updateMatrixWorld()
  clip25.setFromProjectionMatrix(vp25.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ // Only skip the color pass for stationary students entirely behind a solid wall.
+ // Restore visibility before input, mirrors, and the next simulation update.
+ for(const h of helpers){
+  if(!h.root.visible||h.person.stall18||tap17?.person===h.person)continue
+  personBox35.min.set(h.x-.86,.02,h.z-.86)
+  personBox35.max.set(h.x+.86,2.35,h.z+.86)
+  if(occluded25(personBox35.min,personBox35.max,cam.position)){
+   h.root.visible=false;hidden25.push(h.root)
+  }
+ }
  for(const m of static25){
   if(!m.visible||!m.parent.visible)continue
   if(!m.boundingBox)m.computeBoundingBox()
