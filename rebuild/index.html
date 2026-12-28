@@ -183,12 +183,75 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 .touch #actions:has(#student11:not([hidden])){display:grid;grid-template-columns:auto auto;max-width:96vw}
 .touch #actions #student11{grid-column:1/-1;justify-self:center}
 @media(max-width:500px){.touch #actions button{padding:0 9px;font-size:12px}}
+/* Pause31: mission, controls and map are independent of the opening screen. */
+#sheet:not(.opening17){width:min(850px,94vw);background:linear-gradient(145deg,#182122fb,#0b1113fd);border-color:#71817a51;box-shadow:0 24px 100px #000c}
+#sheet:not(.opening17)::before{display:none}
+#sheet:not(.opening17) .filebar{padding:16px 26px;background:#090e1180}
+#sheet:not(.opening17) .filebar strong{font-size:11px;letter-spacing:.19em}
+#sheet:not(.opening17) .filegrid{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);align-items:stretch;gap:25px;padding:24px 26px}
+#sheet:not(.opening17) .brief{min-width:0}
+#sheet:not(.opening17) h1{font-size:clamp(25px,3vw,32px);margin:0 0 15px;line-height:1.15}
+#sheet:not(.opening17) #chapter{font-size:11px;color:#a9b8b1;letter-spacing:0;text-align:right;font-variant-numeric:tabular-nums;margin-left:auto}
+#sheet:not(.opening17) #goal{font-weight:600;color:#e7ebe1;font-size:15px;line-height:1.5}
+#sheet:not(.opening17) #guideText{margin:7px 0 15px;color:#bac6c0;font-size:12px;line-height:1.65}
+#sheet:not(.opening17) #keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 11px;padding:13px 0;margin-top:auto;border-top-color:#a3b7ac32;color:#cbd5ce;font-size:12px}
+#sheet:not(.opening17) #keys span{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.5}
+#sheet:not(.opening17) #keys kbd{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;margin:0;background:#9fb6a712;border:1px solid #b4c6b245;font-size:11px;white-space:nowrap}
+#sheet:not(.opening17) #keys .touchGuide31{display:block;grid-column:1/-1;line-height:1.65}
+#sheet:not(.opening17) .mapcard{padding:14px 16px 12px;border-color:#a8bdb347;background-color:#070e10;background-size:18px 18px;justify-content:space-between}
+#sheet:not(.opening17) .planhead{font-family:inherit;font-size:12px;color:#c8d6ce;letter-spacing:0}
+#sheet:not(.opening17) #mapFloor{color:#e7e9dd;font:600 15px ui-monospace,monospace}
+#sheet:not(.opening17) #plan{display:block;flex:none;width:100%;min-height:0;height:252px;max-height:none;margin:2px auto}
+#sheet:not(.opening17) #plan text{font-size:12px;font-weight:500;fill:#c8d4cf}
+#sheet:not(.opening17) #here{border-top:1px solid #a4baad29;padding-top:10px;text-align:left;font-size:12px;color:#dbe3da}
+#sheet:not(.opening17) .footbar{background:#090e1180;padding:13px 26px;gap:16px;flex-wrap:wrap}
+#sheet:not(.opening17) .footbar .settings31{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#sheet:not(.opening17) #exposure{min-height:40px;border:1px solid #acbfb052;padding:0 11px;font-size:12px}
+#sheet:not(.opening17) .footbar a{min-height:32px;font-size:12px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#sheet:not(.opening17) #resume{width:auto;min-width:190px;min-height:43px;padding:0 15px;justify-content:space-between;gap:22px;font-size:14px}
+#sheet:not(.opening17) #resume kbd{background:#0b151119;padding:2px 5px;font:10px ui-monospace,monospace}
+#sheet:not(.opening17) .brief>#resume{display:none}
+#sheet.opening17 .footbar{display:none}
+#sheet:not(.opening17) #resume:focus-visible{outline:1px solid #d8e6d966;outline-offset:3px}
+#stance31{position:fixed;left:var(--edge);bottom:var(--edge);color:#e1e6dc;background:#080e11b0;border-left:2px solid #a1b7a0;padding:6px 10px;font-size:12px;pointer-events:none}
+#stance31[hidden],body.reviewing #stance31,body.caught15 #stance31,.touch #stance31{display:none}
+#duck.on{color:#101717;background:#cdd9cecc}
+@media(max-width:650px) and (orientation:portrait){
+ #sheet:not(.opening17){width:94vw;max-height:96dvh}
+ #sheet:not(.opening17) .filebar{padding:11px 16px}
+ #sheet:not(.opening17) .filegrid{display:flex;flex-direction:column;gap:13px;padding:15px 16px}
+ #sheet:not(.opening17) h1{font-size:24px;margin:0 0 10px}
+ #sheet:not(.opening17) #guideText{margin:5px 0 10px}
+ #sheet:not(.opening17) #keys{padding:9px 0 0}
+ #sheet:not(.opening17) .mapcard{padding:10px 12px}
+ #sheet:not(.opening17) #plan{min-height:0;height:clamp(110px,26dvh,215px);flex:none}
+ #sheet:not(.opening17) #here{padding-top:6px;font-size:11px}
+ #sheet:not(.opening17) .footbar{padding:10px 16px;gap:10px}
+ #sheet:not(.opening17) #resume{width:100%;min-height:40px;justify-content:center}
+ #sheet:not(.opening17) .settings31{width:100%;justify-content:space-between}
+ #sheet:not(.opening17) #exposure{min-height:32px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #sheet:not(.opening17){width:min(820px,96vw);max-height:98dvh}
+ #sheet:not(.opening17) .filebar{padding:8px 15px}
+ #sheet:not(.opening17) .filegrid{gap:14px;padding:10px 15px;grid-template-columns:1.15fr 1fr}
+ #sheet:not(.opening17) h1{font-size:22px;margin:0 0 5px}
+ #sheet:not(.opening17) #goal{font-size:13px}
+ #sheet:not(.opening17) #guideText{margin:3px 0 6px;line-height:1.4;font-size:11px}
+ #sheet:not(.opening17) #keys{padding:7px 0;gap:3px 8px;font-size:11px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #sheet:not(.opening17) #keys kbd{height:18px;font-size:10px;padding:0 3px}
+ #sheet:not(.opening17) .mapcard{padding:7px 10px}
+ #sheet:not(.opening17) #plan{height:clamp(86px,49dvh,195px);min-height:0;flex:none}
+ #sheet:not(.opening17) #here{padding-top:5px;font-size:11px}
+ #sheet:not(.opening17) .footbar{padding:7px 15px}
+ #sheet:not(.opening17) #resume,#sheet:not(.opening17) #exposure{min-height:33px}
+}
 </style>
-<dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span>23:47</span></div>
-<div class=filegrid><section class=brief><div id=chapter></div><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
+<dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span id=chapter></span></div>
+<div class=filegrid><section class=brief><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
 <section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
-<div class=footbar><button id=exposure aria-pressed=false>밝기 · 기본</button><a href="./rescue.html">특별실 구조 모드</a></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
-<button id=rear>뒤보기</button><button id=duck>앉기</button><button id=torch>손전등</button>
+<div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button><a href="./rescue.html">특별실 구조 모드</a></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
+<button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
 <div id=count>학생 1명 찾기</div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button><a href="./rescue.html">특별실 구조 모드</a></dialog>
 <button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
@@ -2036,8 +2099,13 @@ let paused=true,started=false,elapsed=0,caughtCount=0
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
 const active=el=>el.classList.contains('on')
-function mark(el,on){el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))}
+function mark(el,on){
+ el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))
+ if(el===duck){el.textContent=on?'일어서기':'앉기';$('stance31').hidden=!on}
+}
+const crouched31=()=>active(duck)
 function toggle(el){
+ if(refuge&&(el===duck||el===run))return
  mark(el,!active(el))
  if(el===run)mark(duck,false)
  if(el===duck)mark(run,false)
@@ -2736,6 +2804,7 @@ function updateUse(dt){
   if(student11.textContent!==label)student11.textContent=label
  }
  $('veil').classList.toggle('inside',!!refuge)
+ $('stance31').hidden=!!refuge||!crouched31()
  action.hidden=!o||(!touch&&!!person);latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
   const msg=o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'비상등 2초 켜기'):refuge?'나오기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
@@ -2751,8 +2820,19 @@ function updateUse(dt){
 }
 
 onkeydown=e=>{
- if(won||paused)return
- if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();showSheet();return}
+ if(won)return
+ if(paused){
+  if(started&&sheet5.open&&!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){
+   e.preventDefault();if(!$('resume').disabled)$('resume').click()
+  }
+  return
+ }
+ if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(!e.repeat)showSheet();return}
+ if(e.code==='KeyC'){
+  e.preventDefault()
+  if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!refuge)toggle(duck)
+  return
+ }
  if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['KeyE','KeyL','KeyR'].includes(e.code)){e.preventDefault();use(e.code==='KeyL',e.code==='KeyR'?true:e.code==='KeyE'?null:false)}
 
  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggle(torch)
@@ -2822,10 +2902,11 @@ document.onmousemove=e=>{
   edge=mouseFallback?(e.clientX<14?1:e.clientX>innerWidth-14?-1:0):0
  }
 }
-function reset(){
+function reset(keepStance31=false){
  for(const k in keys)keys[k]=false
  pad.onlostpointercapture();look=null;edge=0;mouseFallback=false
- for(const el of [rear,duck,run])mark(el,false)
+ for(const el of [rear,run])mark(el,false)
+ if(!keepStance31)mark(duck,false)
 }
 onblur=()=>{if(started&&!won&&!paused)showSheet()}
 // A single submitted frame at a time prevents a GPU backlog across windows.
@@ -5930,25 +6011,30 @@ function drawPlan(){
 function showSheet(){
  if(sheet5.open||won)return
  paused=true;cancel23()
- if(started){reset();tapStart=null;ac?.suspend().catch(()=>{})}
+ if(started){reset(true);tapStart=null;ac?.suspend().catch(()=>{})}
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.add('reviewing')
  sheet5.classList.toggle('opening17',!started&&!fiveMode)
  if(!started&&!fiveMode){
+  sheet5.querySelector('.brief').append($('resume'))
   $('title5').innerHTML='<img src="../assets/brand/logo-title.svg" width="440" height="183" alt="마지막 출석 · ONE MORE STUDENT">'
   $('goal').textContent='귀신을 피해 학생을 찾아 1층으로 탈출하세요.'
   $('guideText').textContent=''
   $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>가까이 다가가 터치 · 우측 상단 일시정지':[
-   ['WASD','이동'],['마우스','둘러보기'],['Shift','달리기'],['C','앉기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
+   ['WASD','이동'],['마우스','둘러보기'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
   $('resume').textContent='수색 시작';sheet5.showModal();return
  }
- $('chapter').textContent=(fiveMode?'특별실 구조':'실루엣 수색')+(started?'　·　'+duration5():'')
+ $('chapter').textContent=(started?'수색 시간  '+duration5():fiveMode?'특별실 구조':'수색 준비')
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':fiveMode?'특별실 다섯 곳에서 학생을 구하세요.':'숨어 있는 학생 한 명을 찾으세요.'
- $('guideText').textContent=unlocked?guide():fiveMode?'남은 장소　'+rooms.filter(r=>!r.safe).map(r=>r.floor+'층 '+r.title).join(' · ')+'　어깨를 두드려 말을 건 뒤 구조하고 1층 운동장으로 나가세요.':'층마다 네 명이 웅크리고 있어요. 그중 진짜 학생은 학교 전체에 한 명뿐입니다. 교실과 화장실 칸을 열어 확인하세요. 가까이 다가가 어깨를 두드리면 정체가 드러납니다. 귀신이면 달아나세요. 학생을 찾으면 1층 운동장으로 나가세요.'
- $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 화면을 밀어 둘러보기<br>학생에게 다가가 어깨 두드리기 · 우측 상단 일시정지':['WASD 이동','Shift 달리기','C 앉기','Q 뒤보기','F 손전등','G 조명','E 문·학생·사물','L 잠금','P 지도'].map(k=>'<span><kbd>'+k.replace(' ','</kbd>')+'</span>').join('')
- $('resume').textContent=started?'계속 수색하기':'수색 시작'
+ $('guideText').textContent=unlocked?guide():fiveMode?'남은 장소　'+rooms.filter(r=>!r.safe).map(r=>r.floor+'층 '+r.title).join(' · ')+'　어깨를 두드려 말을 건 뒤 구조하고 1층 운동장으로 나가세요.':'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
+ $('keys').innerHTML=touch?'<span class="touchGuide31">왼쪽 조이스틱: 이동<br>오른쪽 화면: 시점 전환<br>앉기 / 일어서기: 버튼 한 번씩 터치</span>':[
+  ['WASD','이동'],['마우스','시점 전환'],['Shift','달리기'],['C','앉기 / 일어서기'],
+  ['Q','뒤보기'],['F','손전등'],['E','문 · 학생 · 사물'],['L','잠금'],['G','조명'],['P','지도']
+ ].map(([k,label])=>'<span><kbd>'+k+'</kbd>'+label+'</span>').join('')
+ sheet5.querySelector('.footbar').append($('resume'))
+ $('resume').innerHTML=(started?'계속 수색':'수색 시작')+(!touch&&started?'<kbd>Esc / P</kbd>':'')
  drawPlan();sheet5.showModal()
 }
 sheet5.oncancel=e=>e.preventDefault()
@@ -6126,7 +6212,7 @@ const haunt7=(()=>{
  const lockerBays24=spots.filter(o=>o.locker)
  function lockerOpportunity24(distance){
   if(distance<.003||elapsed<nextLocker24||elapsed<nextShock22||quiet<1.6||walked<2.1||
-     z<3.7||z>5.82||keys.KeyC||keys.ControlLeft||keys.ControlRight||active(duck))return false
+     z<3.7||z>5.82||crouched31())return false
   for(const o of lockerBays24){
    const dx=o.x-x,dz=6.28-z
    if(Math.abs(dx)<3.75||Math.abs(dx)>6.65||dx*forward.value.x+dz*forward.value.z<.58*Math.hypot(dx,dz))continue
@@ -6142,7 +6228,7 @@ const haunt7=(()=>{
  }
  function flank22(distance,oz,opening){
   if(distance<.002||elapsed<nextShock22||quiet<2.48||walked<3.4||
-     keys.KeyC||keys.ControlLeft||keys.ControlRight||active(duck))return false
+     crouched31())return false
   const lane=x>8?16:0,dir=Math.sign(z-oz)
   if(!dir||Math.abs(x-lane)>1.55||forward.value.z*dir<.47)return false
   const end=dir<0?-26:5.2
@@ -6797,13 +6883,13 @@ function frame(now){
  wake10();adapt10(now-last)
  const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
  const back=keys.KeyQ||active(rear)
- const crouch=keys.ControlLeft||keys.ControlRight||keys.KeyC||active(duck)
+ const crouch=crouched31()
  const running=!crouch&&(keys.ShiftLeft||keys.ShiftRight||active(run))
  const ease=(v,target,k)=>v+(target-v)*(1-Math.exp(-dt*k))
  turn(dt*2*(held('ArrowRight')-held('ArrowLeft')-edge),0)
  if(!back)offset=ease(offset,0,20)
  glance=ease(glance,back?Math.PI:0,19)
- low=ease(low,crouch?1:0,13)
+ low=ease(low,crouch?1:0,crouch?10.5:9.0)
  beam.value=ease(beam.value,active(torch)?1:0,22)
  pitch=T.MathUtils.clamp(pitch+dt*(held('ArrowUp')-held('ArrowDown')),-1.35,1.35)
  const a=ax+held('KeyD')-held('KeyA'),b=az+held('KeyS')-held('KeyW')
