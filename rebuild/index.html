@@ -246,6 +246,28 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
  #sheet:not(.opening17) .footbar{padding:7px 15px}
  #sheet:not(.opening17) #resume,#sheet:not(.opening17) #exposure{min-height:33px}
 }
+/* Mission32: a clear, one-time briefing before movement and enemy timers. */
+#sheet.mission32:not(.opening17){width:min(500px,92vw);background:linear-gradient(140deg,#1a2425,#0b1113);max-height:96dvh}
+#sheet.mission32:not(.opening17) .filegrid{display:block;padding:23px 26px 14px}
+#sheet.mission32:not(.opening17) .mapcard,#sheet.mission32:not(.opening17) .settings31{display:none}
+#sheet.mission32:not(.opening17) #goal{font-size:15px;line-height:1.55}
+#sheet.mission32:not(.opening17) #guideText{display:grid;gap:12px;margin:14px 0 12px;font-size:13px;line-height:1.55}
+#sheet.mission32 .missionStep32{display:grid;grid-template-columns:24px 1fr;gap:9px;align-items:start}
+#sheet.mission32 .missionStep32 b{font:600 12px ui-monospace,monospace;color:#dfac94;border:1px solid #aab9ae40;display:grid;place-items:center;height:24px}
+#sheet.mission32 .missionStep32 strong{color:#e2e9df;display:block;font-size:13px;font-weight:650}
+#sheet.mission32:not(.opening17) #keys{display:block;font-size:12px;line-height:1.6;margin:0;padding:10px 0 0}
+#sheet.mission32:not(.opening17) .footbar{display:block;padding:13px 26px}
+#sheet.mission32:not(.opening17) #resume{width:100%;justify-content:center}
+@media(max-height:530px) and (orientation:landscape){
+ #sheet.mission32:not(.opening17){width:min(680px,94vw)}
+ #sheet.mission32:not(.opening17) .filegrid{padding:10px 16px}
+ #sheet.mission32:not(.opening17) #guideText{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+ #sheet.mission32:not(.opening17) .footbar{padding:8px 16px}
+}
+@media(max-width:650px) and (orientation:portrait){
+ #sheet.mission32:not(.opening17) .filegrid{padding:19px 17px 12px}
+ #sheet.mission32:not(.opening17) .footbar{padding:11px 17px}
+}
 </style>
 <dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span id=chapter></span></div>
 <div class=filegrid><section class=brief><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
@@ -2931,7 +2953,7 @@ async function prepare23(){
    })
    // Include the first transforming face even though the pursuer starts hidden.
    floors[0].root.traverse(m=>{
-    if(m.isMesh&&m.geometry.morphAttributes.position?.length===2)stage.children.push(m)
+    if(m.isMesh&&(m.geometry.morphAttributes.position?.length===2||m.name==='tall-tailored-bodice32'||m.name==='headless-collapsed-jacket32'||m.name==='tall-pleated-garment28'||m.name==='tall-independent-hair32'))stage.children.push(m)
    })
    const jobs=stage.children.splice(0)
    for(let k=0;k<jobs.length;k+=18){
@@ -3399,8 +3421,8 @@ const hallStyles26=[
  {name:'한 발을 끄는 학생',face:9,portrait:4,size:.95,width:1.02,depth:1.09,head:[1.13,.97,1.01],coat:0x4b4740,pants:0x34362e,tie:0x513f35,hair:0x28201b,base:.046,length:.067,part:.13,skull:[-.22,.84,-.71,.88],tone:[.82,.94,.95,1.01],walk:.79,stride:.75,run:.91,stance:.033,lean:.21,tilt:.31,side:1,limp:.72,arm:.84,hold:.33,drag:.83,cry:.32},
  {name:'비틀린 턱',face:13,portrait:1,size:1.09,width:.88,depth:1.01,head:[.83,1.24,1.02],coat:0x343648,pants:0x2b2e39,tie:0x553a4b,hair:0x181c1d,base:.12,length:.213,part:.43,skull:[.98,-.76,.92,.98],tone:[1.03,.84,1.06,.92],walk:1.28,stride:1.01,run:1.13,stance:-.016,lean:.09,tilt:-.49,side:-1,limp:.19,arm:1.34,hold:.12,drag:.20,cry:.07}
 ,
- {name:'팔척귀신',kind:'tall',atlas:5,face:7,portrait:3,size:1.355,width:.77,depth:.85,head:[.81,1.015,.86],coat:0xa6a398,pants:0x202226,tie:0x514c4a,hair:0x100f12,base:.30,length:.395,part:.13,skull:[-.64,.42,.53,.82],tone:[.93,.91,.92,.98],walk:.76,stride:1.38,run:1.15,stance:.035,lean:.07,tilt:.12,side:-1,limp:.10,arm:.71,hold:.28,drag:.14,cry:.21},
- {name:'목 없는 귀신',kind:'headless',atlas:0,face:12,portrait:4,size:1.065,width:1.09,depth:1.03,head:[1,1,1],coat:0x302c38,pants:0x242329,tie:0x514246,hair:0x18171d,base:.01,length:.02,part:0,skull:[.02,.62,-.37,.71],tone:[.89,.80,.85,1],walk:.87,stride:1.14,run:1.08,stance:.021,lean:.31,tilt:0,side:1,limp:.28,arm:1.12,hold:.70,drag:.31,cry:.12}
+ {name:'팔척귀신',kind:'tall',atlas:5,face:7,portrait:3,size:1.395,width:.94,depth:.98,head:[.92,.97,.97],coat:0xa6a398,pants:0x202226,tie:0x514c4a,hair:0x100f12,base:0,length:0,part:.13,skull:[-.64,.42,.53,.82],tone:[.93,.91,.92,.98],walk:.76,stride:1.38,run:1.15,stance:.035,lean:.07,tilt:.12,side:-1,limp:.10,arm:.71,hold:.28,drag:.14,cry:.21},
+ {name:'목 없는 귀신',kind:'headless',atlas:0,face:12,portrait:4,size:1.065,width:1.0,depth:1.0,head:[1,1,1],coat:0x302c38,pants:0x242329,tie:0x514246,hair:0x18171d,base:.01,length:.02,part:0,skull:[.02,.62,-.37,.71],tone:[.89,.80,.85,1],walk:.87,stride:1.14,run:1.08,stance:.021,lean:.17,tilt:0,side:1,limp:.28,arm:1.12,hold:.70,drag:.31,cry:.12}
 ]
 // Cosmetic anatomy and locomotion. Socket relief, jaw tension, cheek tone,
  // recoil lift, leg recovery, arm drive, elbow response, hair inertia.
@@ -3457,6 +3479,123 @@ function plan24(pos){
  t.prev[0]=-1;t.cursor=0;t.end=1
  t.x=pos.x;t.z=pos.z
  return t
+}
+const anatomyCache32=new Map()
+let tallFace32=null
+function geometry32(key,make){
+ if(!anatomyCache32.has(key))anatomyCache32.set(key,make())
+ return anatomyCache32.get(key)
+}
+// Each row follows the actual garment cross-section: y, half-width, depth,
+// centre z, centre x. Cloth is cut into uneven alternating folds rather than
+// an inflated capsule. The optional hem shape is a real morph target.
+function drape32(rows,kind){
+ const p=[],colors=[],idx=[],uv=[],n=48,sub=3
+ const ring=[]
+ for(let i=0;i<rows.length-1;i++){
+  const a=rows[i],b=rows[i+1]
+  for(let j=0;j<sub;j++){
+   const f=j/sub
+   ring.push(a.map((v,k)=>v+(b[k]-v)*f))
+  }
+ }
+ ring.push(rows.at(-1))
+ const skirt=kind==='skirt',tall=kind==='tall'||skirt,dark=kind==='dark'
+ for(let i=0;i<ring.length;i++){
+  const [y,w,d,z,x]=ring[i],v=i/(ring.length-1)
+  for(let j=0;j<n;j++){
+   const a=2*Math.PI*j/n,k=i*n+j,front=Math.cos(a),side=Math.sin(a)
+   const wrinkle=.46*Math.sin(a*7+y*33)+.29*Math.sin(a*13-y*58)+.25*Math.cos(a*4+y*71)
+   const fall=skirt?1-v:Math.sin(Math.PI*v)
+   const pleat=skirt?(.009+.024*fall)*(.63*Math.cos(a*12+.35*Math.sin(v*7))+.27*Math.sin(a*7+v*4.4)+.1*Math.cos(a*19-v*7)):.008*wrinkle*fall
+   const ribs=dark?.012*Math.cos(a*3+.9)*Math.sin(Math.PI*v):0
+   const shoulder=dark?.035*side*Math.pow(T.MathUtils.smoothstep(v,.62,1),2):0
+   const rag=skirt?(.023*Math.sin(a*3+.6)+.012*Math.sin(a*11)+.007*Math.cos(a*19))*(1-v)**5:dark?.006*Math.sin(a*5)*(v**9):0
+   p.push(x+side*(w+pleat+ribs),y+rag+shoulder,z+front*(d+pleat+.004*wrinkle))
+   const stain=.93-.11*(.5+.5*Math.sin(a*5+v*8.4))-.10*(.5+.5*Math.cos(a*4-v*12.8))-(skirt?.17*(1-v)**2:0)
+   const thread=.035*Math.sin(a*17+v*20)*Math.sin(a*29-v*5)
+   const c=T.MathUtils.clamp(stain+thread,.52,1.08)
+   colors.push(c,c*(tall?.98:.97),c*(tall?.91:1.025));uv.push(j/n,v)
+   if(i){const r=i*n+(j+1)%n;idx.push(k-n,r-n,k,r-n,r,k)}
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(idx);g.computeVertexNormals()
+ if(skirt){
+  const base=g.attributes.position,spread=base.clone()
+  for(let i=0;i<base.count;i++){
+   const x=base.getX(i),y=base.getY(i),z=base.getZ(i),u=1-T.MathUtils.smoothstep(y,-.64,.09)
+   spread.setXYZ(i,x*(1+.15*u),y+.058*u*u,z*(1+.98*u)+.024*u*Math.sin(14*x))
+  }
+  const morph=new T.BufferGeometry();morph.setIndex(g.index);morph.setAttribute('position',spread);morph.computeVertexNormals()
+  g.morphAttributes.position=[spread];g.morphAttributes.normal=[morph.attributes.normal]
+ }
+ g.computeBoundingSphere()
+ return g
+}
+// Long, tapered three-dimensional hair locks. Open face at the brow and
+// irregular side locks below the shoulders, no billboard or cutout.
+function longHair32(){
+ const p=[],color=[],attr=[],idx=[]
+ function point(x,y,z,t,seed,side,shade){
+  p.push(x,y,z);attr.push(t*t,seed,0,side);color.push(shade,shade*.94,shade*.90)
+ }
+ const pi=Math.PI,n=72,rings=16
+ // Hair cap follows the skull; the part is broken rather than a solid helmet.
+ for(let r=0;r<=rings;r++)for(let j=0;j<=n;j++){
+  const t=r/rings,a=2*pi*j/n,k=p.length/3
+  const theta=.035+t*(1.94-.78*T.MathUtils.smoothstep(Math.cos(a),.28,.89))
+  const rib=.0022*Math.cos(a*24+t*2.7)+.0011*Math.sin(a*39-t*3.1)
+  const h=.014+.135*Math.cos(theta)+.0017*Math.sin(a*15+t*3)*Math.sin(theta)
+  const rx=(.105+rib)*Math.sin(theta),rz=(.113+rib)*Math.sin(theta)
+  point(rx*Math.sin(a),h,.004+rz*Math.cos(a),t,.5+.32*Math.cos(a*19),Math.cos(a*22+t),.43+.13*Math.sin(a*21+t*2)+.05*Math.sin(a*39))
+  if(r&&j<n)idx.push(k-n-1,k,k+1,k+1,k-n,k-n-1)
+ }
+ for(let j=0;j<82;j++){
+  const a=(j+.21*Math.sin(j*7.21))*2*pi/82-pi,front=Math.cos(a),side=Math.sin(a)<0?-1:1
+  const seed=.5+.5*Math.sin(j*6.348+Math.sin(j*2.21)*2.1)
+  const f=T.MathUtils.smoothstep(front,.16,.89)
+  const isFringe=f>.89
+  if(isFringe&&Math.abs(Math.sin(a))<.32)continue
+  const length=isFringe?.075+.067*seed:.39+.19*seed+.065*(1-f)
+  const baseY=.135-.045*f
+  const offset=.014+.024*seed
+  const w=.0047+.0063*seed
+  const segments=20
+  for(let k=0;k<=segments;k++){
+   const t=k/segments,fall=t**1.31,y=baseY-length*fall
+   // Begin on the cranial contour, then drape on the front/side or rear
+   // of the shoulder. The strand keeps width until the pointed end.
+   const theta=.32+Math.min(1,t*3.5)*(1.23-.43*f)
+   let x=.105*Math.sin(theta)*Math.sin(a),z=.111*Math.sin(theta)*Math.cos(a)+.003
+   x+=side*(offset*t+.018*Math.sin(t*4.9+seed*6)*t)
+   if(!isFringe){
+    const flare=T.MathUtils.smoothstep(t,.27,.80)
+    x+=side*.032*flare*(.42+.58*Math.abs(Math.sin(a)))
+    z+=Math.sign(front)*.030*flare+.014*Math.sin(t*6.1+seed*12)*t
+   }else{
+    x+=side*.012*t+.021*Math.sin(a*3)*t
+    z+=.015*t
+   }
+   const taper=(1-.97*t**3.8)*(.60+.40*Math.sin(pi*Math.min(.99,t+.065)))
+   const edgeX=Math.cos(a),edgeZ=-Math.sin(a)
+   const start=p.length/3
+   for(let e=0;e<4;e++){
+    const u=e/3*2-1,curve=(1-u*u)*.004*(1-t)
+    point(x+edgeX*w*taper*u+Math.sin(a)*curve,y+.003*u*Math.sin(t*pi),z+edgeZ*w*taper*u+front*curve,t,seed,u,
+     .40+.24*seed+.16*(1-u*u))
+   }
+   if(k)for(let e=0;e<3;e++){const q=start+e;idx.push(q-4,q,q+1,q+1,q-3,q-4)}
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ g.setAttribute('fiber16',new T.Float32BufferAttribute(attr,4));g.setIndex(idx);g.computeVertexNormals()
+ g.computeBoundingSphere();g.boundingSphere.radius+=.58
+ return g
 }
 function buildStudent(profile,index){
  const pi=Math.PI,sin=Math.sin,cos=Math.cos
@@ -3544,41 +3683,6 @@ function buildStudent(profile,index){
  ordinaryNeck28.name='neck-skin28';ordinaryCollar28.name='ordinary-collar28'
  neck.name='head-and-neck28';head.name='head28'
  let skirt28=null,hollow28=null,bow28=0
- if(!profile.helper){
-  // Open folded collar, facing up, with an actual concave dark interior.
-  // No exposed wound, stump, detached head, or fake face floating above it.
-  hollow28=joint(body);hollow28.name='empty-collar28';hollow28.visible=false
-  const lining28=new T.MeshStandardMaterial({color:0x242126,roughness:1,side:T.DoubleSide})
-  const inner28=new T.MeshStandardMaterial({color:0x090b0e,roughness:.94,side:T.DoubleSide})
-  const outer28=section(hollow28,white,[[.46,.09,.083],[.493,.089,.076],[.513,.084,.071],[.531,.074,.063],[.5315,.069,.057]],36)
-  outer28.material=white
-  section(hollow28,lining28,[[.458,.024,.024],[.477,.050,.043],[.511,.060,.05],[.529,.070,.057]],36)
-  const recessed28=part(hollow28,new T.SphereGeometry(1,24,12),inner28,0,.476,0);recessed28.scale.set(.053,.022,.046)
-  // The rolled fabric rim casts a dark silhouette around the opening.
-  const rim28=part(hollow28,new T.TorusGeometry(1,.058,8,40),lining28,0,.53,0)
-  rim28.rotation.x=-pi/2;rim28.scale.set(.071,.058,.045)
-  // Long layered school garment: actually modeled as an open pleated skirt.
-  const v28=[],ix28=[],n28=48,m28=16
-  for(let row=0;row<=m28;row++){
-   const f=row/m28,y=-.54+f*.63
-   const w=.245-.090*f+.008*sin(pi*f),d=.238-.115*f
-   for(let col=0;col<n28;col++){
-    const a=2*pi*col/n28,k=v28.length/3
-    const pleat=.019*(1-.62*f)*cos(12*a+.35*sin(f*6))+.004*sin(5*a+f*17)
-    v28.push(sin(a)*(w+pleat),y+.010*(1-f)**2*cos(6*a),cos(a)*(d+pleat))
-    if(row){const r=row*n28+(col+1)%n28;ix28.push(k-n28,r-n28,k,r-n28,r,k)}
-   }
-  }
-  const g28=new T.BufferGeometry();g28.setAttribute('position',new T.Float32BufferAttribute(v28,3));g28.setIndex(ix28);g28.computeVertexNormals()
-  const billow28=g28.attributes.position.clone()
-  for(let i=0;i<billow28.count;i++){
-   const x=billow28.getX(i),y=billow28.getY(i),z=billow28.getZ(i)
-   const fall=1-T.MathUtils.smoothstep(y,-.53,.08)
-   billow28.setXYZ(i,x*(1+.12*fall),y+.048*fall*fall,z*(1+.63*fall))
-  }
-  g28.morphAttributes.position=[billow28]
-  skirt28=part(hips,g28,cloth);skirt28.name='tall-pleated-garment28';skirt28.visible=false;skirt28.updateMorphTargets()
- }
  const throat18=section(neck,skin,[[-.083,.066,.059],[-.047,.058,.051],[-.013,.048,.046],[.002,.046,.044],[.015,.045,.043],[.026,.044,.042],[.034,.043,.043],[.043,.043,.045],[.057,.044,.045],[.07,.046,.047],[.092,.055,.051],[.122,.059,.056],[.143,.061,.057]],36)
  const tp18=throat18.geometry.attributes.position
  for(let j=0;j<tp18.count;j++){
@@ -3742,7 +3846,7 @@ function buildStudent(profile,index){
    outgoingLight+=vec3(.010,.014,.020)*rim24*rim24*(.22+.78*strand24);
    #include <opaque_fragment>`)
  }
- part(head,fibers16,hair)
+ const ordinaryHair32=part(head,fibers16,hair)
  // Mid-lengths follow the head first. The tips overtake them as the head stops.
  let lastHair16=0,hairVel16=0,baseLen16=0
  let tipV24=0,lastPitch24=0
@@ -4250,11 +4354,113 @@ function buildStudent(profile,index){
   part(foot,upper20,shoe);part(foot,tread20,sole20)
   const cap=section(shoulder,cloth,[[-.048,.068,.069],[-.026,.09,.082],[.017,.085,.079],[.04,.064,.062],[.051,.028,.029],[.052,.001,.002]],22)
   cap.position.x=s*.068;cap.rotation.z=-s*.13
-  section(arm,cloth,[[-.341,.047,.054],[-.306,.062,.069],[-.246,.057,.062],[-.224,.065,.067],[-.085,.061,.067],[-.034,.068,.076],[.004,.069,.079],[.034,.063,.065],[.047,.039,.041],[.052,.008,.009],[.052,.001,.002]])
-  section(elbow,cloth,[[-.26,.051,.055],[-.223,.054,.06],[-.128,.056,.064],[-.04,.065,.066],[.027,.057,.057]])
-  section(hand,white,[[-.013,.042,.045],[.006,.045,.047],[.024,.046,.048]])
+  const upperSleeve32=section(arm,cloth,[[-.341,.047,.054],[-.306,.062,.069],[-.246,.057,.062],[-.224,.065,.067],[-.085,.061,.067],[-.034,.068,.076],[.004,.069,.079],[.034,.063,.065],[.047,.039,.041],[.052,.008,.009],[.052,.001,.002]])
+  const lowerSleeve32=section(elbow,cloth,[[-.26,.051,.055],[-.223,.054,.06],[-.128,.056,.064],[-.04,.065,.066],[.027,.057,.057]])
+  const cuff32=section(hand,white,[[-.013,.042,.045],[.006,.045,.047],[.024,.046,.048]])
   const flex=fingers(hand,s)
-  limbs.push({s,hip,knee,foot,shoulder,arm,elbow,hand,flex,grip:.21,thighMesh28,shinMesh28})
+  limbs.push({s,hip,knee,foot,shoulder,arm,elbow,hand,flex,grip:.21,thighMesh28,shinMesh28,sleeve32:[cap,upperSleeve32,lowerSleeve32,cuff32]})
+ }
+ // Two purpose-built silhouettes use the existing animated joints, but do not
+ // reuse the ordinary student's jacket, sleeves, collar, skirt or hairstyle.
+ let tall32=null,headless32=null
+ const standard32=body.children.filter(o=>o!==neck&&!limbs.some(l=>l.shoulder===o))
+ if(!profile.helper){
+  const dress=new T.MeshStandardMaterial({color:0xaaa99e,roughness:.94,vertexColors:true,side:T.DoubleSide})
+  const dressSeam=new T.MeshStandardMaterial({color:0x797b74,roughness:.96})
+  const charcoal=new T.MeshStandardMaterial({color:0x383a40,roughness:.94,vertexColors:true,side:T.DoubleSide})
+  const lining=new T.MeshStandardMaterial({color:0x0b0e10,roughness:1,side:T.DoubleSide})
+  const collarCloth=new T.MeshStandardMaterial({color:0x7c7973,roughness:.91,side:T.DoubleSide})
+  const darkEdge=new T.MeshStandardMaterial({color:0x25272c,roughness:.95,side:T.DoubleSide})
+  for(const m of [dress,dressSeam,charcoal,collarCloth,darkEdge])m.userData.woven=true
+  dress.userData.costume32='dress'
+  const make=(parent,key,rows,kind,mat)=>part(parent,geometry32(key,()=>drape32(rows,kind)),mat)
+  function line(parent,key,coords,r,mat){
+   return part(parent,geometry32(key,()=>new T.TubeGeometry(new T.CatmullRomCurve3(coords.map(v=>new T.Vector3(...v))),13,r,6,false)),mat)
+  }
+  tall32=joint(body);tall32.name='tall-body32';tall32.visible=false
+  headless32=joint(body);headless32.name='headless-body32';headless32.visible=false
+  const dressBody=make(tall32,'dress-body32',[
+   [-.145,.150,.117,-.004,0],[-.095,.143,.111,-.004,0],[-.045,.139,.107,-.004,0],[.02,.123,.093,0,0],[.09,.113,.087,0,0],[.16,.118,.085,.001,0],
+   [.235,.135,.094,.011,0],[.30,.147,.107,.013,0],[.36,.147,.102,.006,0],[.41,.154,.094,0,0],[.456,.172,.077,-.008,0],
+   [.482,.153,.066,-.008,0],[.505,.119,.056,-.007,0],[.523,.064,.053,-.003,0]],'tall',dress)
+  dressBody.name='tall-tailored-bodice32'
+  // Thin rolled neckline, waist dart and seams authored onto the new garment.
+  make(tall32,'dress-neck-binding32',[[.511,.068,.058,-.003,0],[.515,.071,.059,-.003,0],[.525,.065,.053,-.003,0]],'plain',dressSeam)
+  for(const s of [-1,1]){
+   line(tall32,'dress-dart32'+s,[[s*.035,-.072,.112],[s*.043,.05,.083],[s*.047,.15,.084],[s*.074,.26,.101],[s*.083,.37,.092]],.00135,dressSeam)
+   line(tall32,'dress-shoulder32'+s,[[s*.064,.521,.025],[s*.104,.5,.038],[s*.161,.456,.022]],.0018,dressSeam)
+  }
+  // A ragged long hem and actual folds. The running morph opens the skirt
+  // about the planted legs rather than letting them pierce a solid tube.
+  skirt28=make(hips,'long-dress32',[
+   [-.700,.26,.265,-.013,0],[-.655,.263,.267,-.011,0],[-.565,.243,.259,-.006,0],[-.47,.221,.242,-.003,0],
+   [-.35,.197,.206,-.002,0],[-.245,.178,.174,-.001,0],[-.13,.156,.135,0,0],[-.035,.143,.117,0,0],[.065,.123,.099,0,0],[.145,.119,.092,0,0]],'skirt',dress)
+  skirt28.name='tall-pleated-garment28';skirt28.visible=false;skirt28.updateMorphTargets()
+  const hair32=part(head,geometry32('long-hair32',longHair32),hair);hair32.name='tall-independent-hair32';hair32.visible=false
+  tall32.userData.hair=hair32
+  // The headless figure has a lifted right shoulder, a collapsed left
+  // shoulder and a hollow open collar. The collar is cloth, not a wound.
+  const emptyTorso=make(headless32,'headless-torso32',[
+   [-.105,.163,.12,-.005,.013],[-.078,.179,.125,-.01,.009],[-.025,.171,.118,-.005,0],[.065,.167,.123,.002,0],
+   [.13,.156,.108,.004,0],[.19,.161,.108,.009,-.004],[.28,.176,.126,.010,-.008],[.36,.192,.118,.006,-.007],
+   [.422,.214,.105,-.005,-.004],[.456,.216,.09,-.011,.003],[.482,.188,.077,-.007,.015],[.507,.124,.065,-.004,.019],[.526,.077,.058,0,.011]],'dark',charcoal)
+  emptyTorso.name='headless-collapsed-jacket32'
+  hollow28=joint(headless32);hollow28.name='empty-collar28';hollow28.visible=true
+  make(hollow28,'collar-outer32',[[.466,.102,.073,0,.012],[.487,.095,.073,0,.012],[.511,.084,.066,0,.012],[.54,.077,.059,0,.012]],'plain',collarCloth)
+  // Concave lining whose top remains open from every angle.
+  make(hollow28,'collar-interior32',[[.451,.001,.001,0,.012],[.463,.035,.028,0,.012],[.489,.056,.038,0,.012],[.525,.070,.05,0,.012],[.542,.071,.051,0,.012]],'plain',lining)
+  make(hollow28,'collar-fold32',[[.535,.076,.060,0,.012],[.542,.082,.062,0,.012],[.546,.073,.053,0,.012]],'plain',darkEdge)
+  // Folded shirt points and asymmetrical lapels physically overlap the coat.
+  patch(headless32,collarCloth,[[-.08,.519,.064],[-.012,.50,.084],[-.047,.365,.115],[-.132,.45,.099]])
+  patch(headless32,collarCloth,[[.041,.525,.065],[.112,.498,.072],[.1,.389,.121],[.026,.431,.128]])
+  patch(headless32,darkEdge,[[-.145,.476,.076],[-.092,.495,.096],[-.013,.245,.144],[-.142,.361,.112]])
+  patch(headless32,darkEdge,[[.106,.493,.079],[.162,.46,.079],[.119,.336,.127],[-.005,.229,.145]])
+  const looseTie=new T.MeshStandardMaterial({color:0x42383a,roughness:.93,side:T.DoubleSide})
+  looseTie.userData.woven=true
+  patch(headless32,looseTie,[[.003,.45,.127],[.033,.451,.131],[.095,.165,.135],[.035,.184,.142]])
+  for(const a of [-1,1]){
+   line(headless32,'torn-seam32'+a,[[a*.178,.402,.071],[a*.148,.365,.103],[a*.108,.302,.119],[a*.073,.27,.132]],.002,darkEdge)
+   line(headless32,'pocket32'+a,[[a*.145,.139,.075],[a*.119,.116,.099],[a*.046,.111,.117]],.004,darkEdge)
+  }
+  // Matching but different sleeve cuts: the pale figure wears a narrow
+  // cuff-free dress; the headless figure's jacket hangs off the shoulders.
+  for(const l of limbs){
+   const {s,shoulder,arm,elbow,hand}=l
+   const gSet=(parent,key,rows,kind,mat)=>{const m=make(parent,key,rows,kind,mat);m.visible=false;return m}
+   const cap=gSet(shoulder,'dress-scapula32'+s,[[-.064,.054,.055,0,s*.063],[-.039,.078,.064,0,s*.07],[.015,.074,.065,0,s*.066],[.047,.056,.053,0,s*.058],[.061,.011,.012,0,s*.052]],'tall',dress)
+   const upper=gSet(arm,'dress-sleeve32',[[-.22,.033,.035,0,0],[-.211,.036,.039,0,0],[-.168,.040,.044,0,0],[-.07,.043,.047,0,0],[-.012,.055,.061,0,0],[.035,.041,.046,0,0],[.052,.006,.008,0,0]],'tall',dress)
+   const bicep=gSet(arm,'tall-bicep32',[[-.329,.034,.034,0,0],[-.296,.035,.039,0,0],[-.248,.032,.036,0,0],[-.185,.029,.034,0,0]],'plain',skin)
+   // Long bony forearm tapers into an articulated five-finger hand.
+   const longarm=gSet(elbow,'tall-forearm32',[[-.269,.024,.026,0,0],[-.239,.025,.027,0,0],[-.194,.027,.030,.002,0],[-.128,.034,.034,.006,0],[-.058,.036,.041,.004,0],[.015,.037,.039,0,0],[.042,.026,.028,0,0]],'plain',skin)
+   const sCap=gSet(shoulder,'collapsed-shoulder32'+s,[[-.065,.074,.067,0,s*.066],[-.025,.096,.085,0,s*.071],[.018,.098,.075,0,s*.071],[.052,.075,.053,0,s*.059],[.071,.008,.01,0,s*.050]],'dark',charcoal)
+   const sUp=gSet(arm,'torn-upper32'+s,[[-.345,.049,.055,0,0],[-.312,.065,.066,0,0],[-.246,.067,.069,0,0],[-.17,.059,.065,0,0],[-.062,.068,.082,0,0],[.003,.077,.083,0,0],[.043,.05,.054,0,0],[.062,.005,.007,0,0]],'dark',charcoal)
+   const sLow=gSet(elbow,'torn-forearm32'+s,[[-.275,.046,.05,0,0],[-.252,.049,.056,0,0],[-.219,.052,.059,0,0],[-.154,.054,.061,0,0],[-.078,.062,.066,0,0],[.018,.066,.064,0,0]],'dark',charcoal)
+   const sCuff=gSet(hand,'dirty-cuff32'+s,[[-.034,.038,.041,0,0],[-.026,.043,.045,0,0],[-.002,.042,.044,0,0],[.020,.049,.048,0,0]],'plain',collarCloth)
+   const ankle=gSet(l.knee,'dress-ankle32',[[-.436,.041,.042,0,0],[-.402,.037,.036,0,0],[-.354,.032,.032,-.002,0],[-.285,.039,.038,0,0]],'plain',skin)
+   l.ankle32=ankle;l.tall32=[cap,upper,bicep,longarm,ankle];l.headless32=[sCap,sUp,sLow,sCuff]
+  }
+ }
+ function model32(kind){
+  const tall=kind==='tall',headless=kind==='headless',normal=!tall&&!headless
+  if(!tall32)return
+  for(const m of standard32)m.visible=normal
+  // Tall uses only exposed throat geometry, no school collar; headless
+  // never reveals a hidden face or neck when the rig changes phase.
+  ordinaryCollar28.visible=normal;ordinaryNeck28.visible=normal
+  neck.visible=!headless;ordinaryHair32.visible=!tall
+  tall32.visible=tall;headless32.visible=headless
+  tall32.userData.hair.visible=tall;skirt28.visible=tall;hollow28.visible=headless
+  for(const l of limbs){
+   for(const m of l.sleeve32)m.visible=normal
+   for(const m of l.tall32)m.visible=tall
+   for(const m of l.headless32)m.visible=headless
+   l.thighMesh28.visible=l.shinMesh28.visible=!tall
+   for(const shoe of l.foot.children)if(shoe.isMesh){shoe.visible=true;shoe.scale.set(tall?.86:1,1,tall?.89:1)}
+   l.shinMesh28.scale.set(tall?.82:1,1,tall?.84:1)
+   l.thighMesh28.scale.set(tall?.82:1,1,tall?.86:1)
+   l.shoulder.position.set(l.s*(tall?.076:headless?.093:.085),tall?.443:headless?.453+(l.s>0?.035:-.018):.453,0)
+  }
+  root.userData.anatomy32=kind??'student'
  }
  const shade=part(root,new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x030607,transparent:true,opacity:.55,depthWrite:false}),0,.011,0)
  const gradient=document.createElement('canvas');gradient.width=gradient.height=64
@@ -4273,7 +4479,8 @@ function buildStudent(profile,index){
   const original=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey()
   const fabric=m===cloth||m===pants||m===white||m===tie||m.userData.woven
   const skinSurface30=m===skin||m===handSkin16
-  m.customProgramCacheKey=()=>key+'-student12-'+fabric+'-skin30-'+skinSurface30
+  const paleDress32=m.userData.costume32==='dress'
+  m.customProgramCacheKey=()=>key+'-student12-'+fabric+'-skin30-'+skinSurface30+'-dress32-'+paleDress32
   m.onBeforeCompile=(s,r)=>{
    original(s,r);Object.assign(s.uniforms,{actorLight,slitShadow17,veil20,flash12:beam,aim12:forward,cloth12:{value:surfaces[1]}})
    s.vertexShader='varying vec3 local12;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocal12=position;')
@@ -4297,7 +4504,7 @@ function buildStudent(profile,index){
     // Vary the rough, rain-darkened fabric where it folds under the arms.
     float stain18=texture2D(cloth12,bias*1.83+vec2(.43,.14)).g;
     float wick18=smoothstep(.34,.66,stain18*.47+dust*.53);
-    outgoingLight*=(.71+.51*dust+.062*weave)*mix(vec3(.46,.49,.51),vec3(.99,.98,.92),wick18);
+    outgoingLight*=${paleDress32?'(.87+.22*dust+.026*weave)*mix(vec3(.72,.74,.74),vec3(.99,.98,.92),wick18)':'(.71+.51*dust+.062*weave)*mix(vec3(.46,.49,.51),vec3(.99,.98,.92),wick18)'};
     outgoingLight+=vec3(.021,.026,.025)*pow(lambert12,27.)*fall12*(1.-wick18);
     float fold27=sin(stitch.y*94.+2.1*sin(stitch.x*28.)+2.4*sin(stitch.y*9.));
     float folded27=.5+.5*fold27;
@@ -4482,15 +4689,16 @@ function buildStudent(profile,index){
   skull24.value.fromArray(skulls24[id]);twitch24.value.set(0,0,0,0)
   const tile=id>>2,source=skins24[tile]
   tileId24.value=tile
-  face.geometry=source.geo
+  face.geometry=source.geo;face.updateMorphTargets()
   sockets16.value.copy(source.sockets)
  }
  function clearHall26(){
   hall26=null;root.userData.hall26=-1;root.userData.hallName26=''
   hallVoice26.envelope=null;hallVoice26.called=false
-  hairShape27.value.set(0,0,1);hallFace27.value.set(-1,0,0,1);hallTone26.value.set(1,1,1,0);hair.color.setHex(0x171619);pants.color.setHex(0x353337)
+  hairShape27.value.set(0,0,1);hallFace27.value.set(-1,0,0,1);hallTone26.value.set(1,1,1,0);hair.color.setHex(0x171619);hair.roughness=.51;pants.color.setHex(0x353337)
   shoe.color.setHex(0x222127);skin.color.setHex(0x494344);handSkin16.color.setRGB(1,1,1);tie.color.setHex(0x502631)
   body.scale.set(1,1,1)
+  model32(null)
   neck.visible=ordinaryNeck28.visible=ordinaryCollar28.visible=true
   if(hollow28)hollow28.visible=false
   if(skirt28){skirt28.visible=false;skirt28.morphTargetInfluences[0]=0;skirt28.rotation.set(0,0,0)}
@@ -4506,19 +4714,40 @@ function buildStudent(profile,index){
   hallFace27.value.set(h.atlas??id,d[0],d[1],d[2])
   hairShape27.value.set(1,[.81,.025,.95,.82,.72,.045,.88,.32,.012,.92][id],[.96,1.07,.91,.94,1.06,1.02,.97,.94,1.01,.91][id])
   root.userData.shape28=h.kind??'student'
-  if(h.kind==='headless'){
-   neck.visible=ordinaryNeck28.visible=ordinaryCollar28.visible=false
-   hollow28.visible=true
-  }
+  model32(h.kind)
   if(h.kind==='tall'){
-   skirt28.visible=true
-   for(const l of limbs){l.thighMesh28.visible=false;l.shinMesh28.scale.set(.82,1,.84)}
+   if(!tallFace32){
+    tallFace32=face.geometry.clone()
+    // Distinct temporal hollow, stronger brow ridge and smaller pointed
+    // chin with a real orbital depression; apply the sculpt consistently
+    // to all jaw morphs so the sockets do not float during the grab.
+    const sculpt=a=>{
+     for(let j=0;j<a.count;j++){
+      const x=a.getX(j),y=a.getY(j),z=a.getZ(j),u=Math.abs(x)/.094,v=y/.133
+      const f=T.MathUtils.smoothstep(z,.006,.07)
+      const g=(a,b,c,d)=>Math.exp(-(((u-a)/c)**2+((v-b)/d)**2))
+      const socket=g(.39,.13,.28,.17),temple=g(.79,.24,.27,.29),cheek=g(.55,-.13,.22,.19)
+      const chin=T.MathUtils.smoothstep(-v,.24,1.12)
+      a.setXYZ(j,x*(1-.08*temple-.073*chin+.047*f*cheek),y+.008*chin+.003*f*g(.42,.30,.24,.12),
+         z+f*(-.021*socket+.006*g(.44,.34,.25,.12)+.009*cheek-.009*g(.54,-.41,.24,.22)))
+     }
+    }
+    sculpt(tallFace32.attributes.position);tallFace32.computeVertexNormals()
+    tallFace32.morphAttributes.position.forEach((attr,i)=>{
+     const neutral=face.geometry.attributes.position
+     for(let j=0;j<attr.count;j++)attr.setXYZ(j,neutral.getX(j)+(attr.getX(j)-neutral.getX(j))*.64,neutral.getY(j)+(attr.getY(j)-neutral.getY(j))*.64,neutral.getZ(j)+(attr.getZ(j)-neutral.getZ(j))*.64)
+     sculpt(attr);const g=new T.BufferGeometry();g.setIndex(tallFace32.index);g.setAttribute('position',attr);g.computeVertexNormals()
+     tallFace32.morphAttributes.normal[i]=g.attributes.normal
+    })
+    tallFace32.computeBoundingSphere()
+   }
+   face.geometry=tallFace32;face.updateMorphTargets()
   }
   baseLen16=hairLen16.value=h.base
   specs.visible=false // no artificial glints from spectacles on empty sockets
   head.scale.set(...h.head)
   root.scale.setScalar(h.size)
-  uniform24(h.coat,h.tie);pants.color.setHex(h.pants);hair.color.setHex(h.hair)
+  uniform24(h.coat,h.tie);pants.color.setHex(h.pants);hair.color.setHex(h.hair);hair.roughness=h.kind==='tall'?.78:.51
   skin.color.setHex(id===3?0x56504b:id===6?0x403c41:0x494344)
   handSkin16.color.setRGB(1.01,1.23,1.35)
   shoe.color.setHex(id===6?0x34322b:0x222127)
@@ -4901,7 +5130,7 @@ function buildStudent(profile,index){
     l.hip.rotation.set(-knee*.48,0,l.s*.055);l.knee.rotation.x=knee;l.foot.rotation.x=-knee*.52
     // Fingers curl over the widening panel first; the wrist recoils when it falls.
     const lift=pre?(-2.49+.28*(1-grip)):T.MathUtils.lerp(-2.32,-.42,rotate)-.25*absorb
-    l.arm.scale.set(.94,1.065,.94);l.hand.scale.set(1,1.14,1)
+    l.arm.scale.set(hall26?.kind==='tall'?.88:.94,1.065*(hall26?.kind==='tall'?1.12:1),hall26?.kind==='tall'?.87:.94);l.hand.scale.set(1,1.14,1)
     articulate(l,dt,clock,lift,l.s===q.hand?.28:.39,pre?-.67-.33*grip:-.9+.44*rotate,-.15,pre?.21+.53*grip:.13+.42*gather,.48+.32*(1-grip),.13*grip)
    }
    if(!pre&&age>=1.43){
@@ -5238,8 +5467,9 @@ function buildStudent(profile,index){
   head.position.set(0,.148+.017*morph,.025+.016*morph)
   for(const l of limbs){
    const giant28=hall26?.kind==='tall'
-   l.arm.scale.set((1-.075*morph)*(giant28?.82:1),(1+.085*morph)*(giant28?1.105:1),(1-.075*morph)*(giant28?.84:1))
-   l.hand.scale.set(giant28?.89:1,(1+.19*morph)*(giant28?1.07:1),giant28?.90:1)
+   const headless32=hall26?.kind==='headless'
+   l.arm.scale.set((1-.075*morph)*(giant28?.92:1),(1+.085*morph)*(giant28?1.12:headless32?1.04:1),(1-.075*morph)*(giant28?.91:1))
+   l.hand.scale.set(giant28?.92:headless32?1.08:1,(1+.19*morph)*(giant28?1.12:headless32?1.06:1),giant28?.93:1)
   }
   const drive=Math.min(1,distance/Math.max(.001,dt)/.65)
   // Ground contact starts on each integral half-cycle, exactly at the shoe sound.
@@ -5479,12 +5709,12 @@ function buildStudent(profile,index){
    body.rotation.x+=.48*bow28
    neck.rotation.x+=.17*bow28
    neck.rotation.z*=1-.43*bow28
-   skirt28.morphTargetInfluences[0]=T.MathUtils.clamp(.13+.73*run+.15*beat,0,1)
+   skirt28.morphTargetInfluences[0]=T.MathUtils.clamp(.33+.58*run+.18*beat,0,1)
    skirt28.rotation.x=-.055*swing-.06*run
    skirt28.rotation.z=.055*strideWave23
   }else if(hall26?.kind==='headless'){
    // Search by touch: shoulders lead, both arms feel in opposing phases.
-   body.rotation.x+=.12+.09*run
+   body.rotation.x=Math.min(.44,body.rotation.x+.055+.055*run)
    body.rotation.y+=.080*sin(clock*4.3)*drive
    body.rotation.z+=.048*sin(phase*.5+.7)*drive
    if(state==='caught'){body.rotation.x+=.17*approach24;hips.position.y-=.07*impact24}
@@ -5548,6 +5778,14 @@ function buildStudent(profile,index){
     knee.rotation.x=bend
     foot.rotation.y=s*(.052+.037*lift)-.57*hips.rotation.y
     foot.rotation.x=-hip.rotation.x-bend+toe18*drive*(.38+.46*run)-lift*(.137+.09*climb20)
+   }
+   if(hall26?.kind==='tall'){
+    // Foot remains occluded by the opaque dress when lifted above its
+    // hem. The supporting ankle and foot still emerge below it normally.
+    const ankleY=(-.435*cos(hip.rotation.x)-.425*cos(hip.rotation.x+knee.rotation.x))*cos(hip.rotation.z)
+    const show=ankleY<-.625
+    for(const m of foot.children)if(m.isMesh)m.visible=show
+    l.ankle32.visible=show
    }
    if(state==='caught'){
     const q=attacks24[identity24],g=q.gesture
@@ -5741,7 +5979,7 @@ floors.forEach((f,i)=>{
 function progress(){
  if(unlocked){$('count').textContent='탈출   ·   '+guide();return}
  const people=current().hidden,n=people.filter(p=>p.checked).length
- $('count').textContent=current().root.visible&&current().root.userData.phase!=='retreat19'?'교실 문을 닫거나 숨으세요':n===people.length?'이 층 수색 완료':'교실·화장실 수색 · 이 층 '+n+'/'+people.length+' 확인'
+ $('count').textContent=current().root.visible&&current().root.userData.phase!=='retreat19'?'교실 문을 닫거나 숨으세요':n===people.length?'이 층 수색 완료':'학생 찾기 0/1 · 이 층 '+n+'/'+people.length+' 확인'
 }
 function syncStorey(direction){
  if(level+direction<1||level+direction>4)return
@@ -5994,6 +6232,7 @@ $('veil').onanimationend=()=>$('veil').classList.remove('impact')
 progress()
 
 const sheet5=$('sheet'),fiveMode=false
+let briefed32=false
 function duration5(){return [Math.floor(elapsed/60),Math.floor(elapsed%60)].map(n=>String(n).padStart(2,'0')).join(':')}
 function drawPlan(){
  let svg='<rect x="16" y="51" width="224" height="187" fill="#202c30" stroke="#536365"/>'
@@ -6008,8 +6247,20 @@ function drawPlan(){
  $('mapFloor').textContent=level+'F'
  $('here').textContent='현재 위치　'+locationName(x,z)
 }
+function showMission32(){
+ briefed32=true
+ sheet5.classList.remove('opening17');sheet5.classList.add('mission32')
+ $('chapter').textContent='게임 목표'
+ $('title5').textContent='학생 한 명을 찾아 탈출하세요.'
+ $('goal').textContent='학교에 숨어 있는 학생들 중 진짜 학생은 단 한 명입니다.'
+ $('guideText').innerHTML='<div class="missionStep32"><b>1</b><div><strong>교실과 화장실 수색</strong>문을 열고 웅크린 학생을 찾으세요.</div></div><div class="missionStep32"><b>2</b><div><strong>정체 확인</strong>가까이에서 '+(touch?'어깨 두드리기 버튼을 터치하세요.':'E키로 어깨를 두드리세요.')+' 귀신이라면 달아나세요.</div></div><div class="missionStep32"><b>3</b><div><strong>학생 구조 후 탈출</strong>진짜 학생을 찾으면 1층 운동장으로 가세요.</div></div>'
+ $('keys').textContent=touch?'왼쪽 이동 · 오른쪽 시점 전환 · 손전등 / 앉기 버튼':'WASD 이동 · 마우스 시점 · Shift 달리기 · C 앉기 · F 손전등 · P 지도'
+ sheet5.querySelector('.footbar').append($('resume'))
+ $('resume').textContent='수색 시작';$('resume').focus()
+}
 function showSheet(){
  if(sheet5.open||won)return
+ sheet5.classList.remove('mission32')
  paused=true;cancel23()
  if(started){reset(true);tapStart=null;ac?.suspend().catch(()=>{})}
  if(document.pointerLockElement)document.exitPointerLock()
@@ -6023,7 +6274,7 @@ function showSheet(){
   $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>가까이 다가가 터치 · 우측 상단 일시정지':[
    ['WASD','이동'],['마우스','둘러보기'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
-  $('resume').textContent='수색 시작';sheet5.showModal();return
+  $('resume').textContent='게임 시작';sheet5.showModal();return
  }
  $('chapter').textContent=(started?'수색 시간  '+duration5():fiveMode?'특별실 구조':'수색 준비')
  $('title5').textContent=started?'일시정지':'마지막 하교'
@@ -6045,7 +6296,9 @@ $('exposure').onclick=e=>{
  document.body.style.setProperty('--screen',v?'brightness(1.32)':'none')
 }
 $('resume').onclick=()=>{
- sheet5.close();document.body.classList.remove('reviewing')
+ if(!started&&!fiveMode&&!briefed32){showMission32();return}
+ if(!started)quiet22=Math.max(quiet22,elapsed+6)
+ sheet5.close();sheet5.classList.remove('mission32');document.body.classList.remove('reviewing')
  started=true;paused=false;wake10();last=performance.now();wake();schedule23()
  if(!touch){try{view.requestPointerLock()?.catch(fallback)}catch{fallback()}}
 }
