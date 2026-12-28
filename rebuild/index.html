@@ -1926,7 +1926,60 @@ const coverage={value:0},aim10=new T.Vector3()
 let currentLamp
 let shadowTime22=0,lampTime22=0,lit22=null,level22=0
 const beamOrigin22=new T.Vector3(99,99,99),beamDir22=new T.Vector3()
+// A depth map cannot resolve facial morphs, individual lashes or shirt seams.
+// Fit one instanced silhouette to the live skeleton for both restroom lights.
+const silhouette38=new T.InstancedMesh(new T.SphereGeometry(1,9,7),depth10,16)
+silhouette38.layers.set(3);silhouette38.visible=false;silhouette38.frustumCulled=false
+silhouette38.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(silhouette38)
+const local38=new T.Matrix4(),pose38=new T.Matrix4(),hidden38=[]
+function limb38(node,y,z,w,h,d){
+ local38.makeScale(w,h,d).setPosition(0,y,z)
+ silhouette38.setMatrixAt(silhouette38.count++,pose38.multiplyMatrices(node.matrixWorld,local38))
+}
+function shadowRig38(f){
+ const {hips,body,neck,head}=f.pose18
+ silhouette38.count=0
+ limb38(hips,0,0,.169,.142,.113)
+ limb38(body,.27,0,.202,.323,.121)
+ if(neck.visible)limb38(head,0,0,.111,.165,.125)
+ if(f.root.userData.anatomy32==='tall')limb38(hips,-.327,0,.208,.49,.155)
+ for(const l of f.arms){
+  limb38(l.arm,-.14,0,.066,.214,.071)
+  limb38(l.elbow,-.13,0,.055,.174,.058)
+  limb38(l.hand,-.069,0,.045,.11,.033)
+  limb38(l.hip,-.2,0,.09,.267,.10)
+  limb38(l.knee,-.2,0,.072,.253,.08)
+  limb38(l.foot,0,.056,.061,.059,.14)
+ }
+ silhouette38.instanceMatrix.needsUpdate=true;silhouette38.visible=true
+}
 function cast10(dt){
+ const eye=cam.position
+ if(eye.z<=7.1||eye.z>13||eye.x<0||eye.x>=16)return shadows38(dt)
+ const side=eye.x<8?0:8,f=current()
+ try{
+  for(const m of static25){
+   if(!m.visible||!m.parent.visible||!m.layers.isEnabled(3))continue
+   if(!m.boundingBox)m.computeBoundingBox()
+   const box=m.boundingBox
+   // Keep the doorway and all corridor casters. Exclude the sealed adjacent room.
+   if(box.min.z>7.1&&(box.max.x<side-.08||box.min.x>side+8.08)){hidden38.push(m);m.visible=false}
+  }
+  for(const h of helpers)if(h.root.visible&&h.z>7.1&&(h.x<side||h.x>side+8)){
+   hidden38.push(h.root);h.root.visible=false
+  }
+  if(f.root.visible&&(cpu6||coarse6||scale10<.9||breach)&&
+     ['ceiling30','drop','rush'].includes(f.root.userData.phase)){
+   shadowRig38(f);hidden38.push(f.root);f.root.visible=false
+  }
+  shadows38(dt)
+ }finally{
+  silhouette38.visible=false
+  for(const m of hidden38)m.visible=true
+  hidden38.length=0
+ }
+}
+function shadows38(dt){
  shadowTime22+=dt;lampTime22+=dt
  const eye=cam.position,zone=circuit(eye.x,eye.z)
  let target,dist=Infinity
@@ -2004,26 +2057,34 @@ function fabric37(isPaper,wing){
     float gust=draft37(tick,base.z)*amount37;
     st37=uv;
     #ifdef SHEET37
-     float lift=smoothstep(.19,.91,gust);
-     float yaw=id*2.7+gust*.71;
+     // Edges peel up first. The centre of mass lags the gust and settles last.
+     float lag=draft37(tick-.29-.065*sin(id),base.z)*amount37;
+     float lift=smoothstep(.16,.86,mix(gust,lag,.66)+.061*sin(id));
+     float edge=smoothstep(.09,.79,gust);
+     float flutter=sin(tick*6.7+id*4.+uv.x*2.-uv.y*3.);
+     float yaw=id*2.7+lag*(.51+.23*sin(id))+.16*lift*sin(tick*3.+id);
      vec2 q=position.xy*vec2(.216,.297);
-     float curl=.5+.5*sin(uv.y*4.2+tick*5.+id);
+     float curl=.5+.5*flutter*max(edge,lift);
      float ridge=abs(uv.x-.54);
-     float arc=lift*(.185+.13*curl)+.009*ridge;
-     vec2 drift=vec2(.16*gust,.56*gust+.046*sin(tick*3.+id)*lift);
+     float arc=lift*(.235+.048*curl)+.009*ridge+.028*edge*ridge;
+     vec2 drift=vec2((.13+.09*cos(id))*lag,.54*lag+.065*sin(tick*3.+id)*lift)*smoothstep(.015,.45,max(lift,edge));
      world37=base+vec3(mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw))*q+drift,0.).xzy;
-     world37.y+=arc+.18*lift*uv.y*uv.y+.008*uv.y*uv.y;
+     world37.y+=arc+(.008+.118*edge+.045*lift*flutter)*uv.y*uv.y+.052*lift*(1.-uv.y);
      fold37=.77+.2*curl+.12*step(.54,uv.x);
     #else
      float hem=1.-uv.y;
      float dir=base.x<0.?1.:-1.;
-     float wave=draft37(tick-hem*.43,base.z)*amount37;
+     float delay=hem*(.49+.10*sin(id))+.12*uv.x;
+     float primary=draft37(tick-delay,base.z);
+     float trailing=draft37(tick-delay-.41,base.z);
+     float wave=(primary+.35*(primary-trailing)*hem)*amount37;
+     float ripple=sin(4.1*tick-hem*5.8+uv.x*3.6+id)*amount37;
      float f=uv.x*24.1+id+hem*(wave*1.38+.18*sin(tick*2.+id)*amount37);
      float pleat=sin(f)+.23*sin(f*2.+.6);
      float width=.49+.105*sin(id*3.);
-     float billow=hem*hem*(.07+.32*wave+.033*sin(tick*3.+uv.x*4.+id)*amount37);
-     world37=base+vec3(dir*(pleat*.046+billow),-hem*(2.018+.052*sin(id))+.14*billow*billow+.012*hem*pleat,
-       position.x*width*(1.+.21*hem)+.115*wave*hem);
+     float billow=hem*hem*(.07+.32*wave+.042*ripple);
+     world37=base+vec3(dir*(pleat*.046+billow),-hem*(2.018+.052*sin(id))+.28*billow*billow+.012*hem*pleat+.014*hem*hem*ripple,
+       position.x*width*(1.+.21*hem)+.115*trailing*amount37*hem);
      fold37=.59+.26*pleat+.11*cos(f*2.2);
     #endif
     gl_Position=projectionMatrix*viewMatrix*vec4(world37,1.);
@@ -2117,20 +2178,25 @@ function leaks6(){
  for(let i=0;i<3;i++){
   const u=(i===1?12:i*8)+.53,v=-2.4-1.2*((level+i*2)%4)
   if((x-u)**2+(z-v)**2>100||(beam.value<=.06&&levels[circuit(u,v)]<=.05))continue
-  const age=(elapsed+i*.71+level*.39)%2.71
-  const t=age-2.71+Math.sqrt(3.38/4.906)
+  // The same alternating intervals drive the floor shader below.
+  const span=4.91+.27*i,split=1.86+.28*i
+  const clock=(elapsed+i*.71+level*.39)%span
+  const age=clock<split?clock:clock-split
+  const t=clock-(clock<split?split:span)+Math.sqrt(3.38/4.906)
   if(t>=-.31){
-   const size=.013*T.MathUtils.smoothstep(t,-.31,-.02)
+   const stretch=1.13+1.06*Math.exp(-Math.abs(t)*11)+.57*Math.max(0,t)
+   const size=.016*T.MathUtils.smoothstep(t,-.31,-.02)/Math.sqrt(stretch)
    const h=3.38-4.906*Math.max(t,0)**2
-   dropMatrix6.makeScale(size,size*(1.26+2.2*Math.max(0,t)),size).setPosition(u,Math.max(size,h),v)
+   dropMatrix6.makeScale(size,size*stretch,size).setPosition(u,Math.max(size,h),v)
    dropGroup6.setMatrixAt(count++,dropMatrix6)
   }else if(age<.19&&!calm){
    // Secondary droplets share the same impact time as the two expanding rings.
    for(let k=0;k<5;k++){
     const h=age*(.63+k*.066-4.906*age)
     if(h<=0)continue
-    const theta=k*2.4+i+level,r=age*(.43+.09*k)
-    dropMatrix6.makeScale(.005,.008,.005).setPosition(u+r*Math.cos(theta),h,v+r*Math.sin(theta))
+    const theta=k*2.4+i+level+(clock<split?.8:0),r=age*(.43+.09*k)
+    const radius=.005*(1-T.MathUtils.smoothstep(age,.089,.19))
+    dropMatrix6.makeScale(radius,radius*1.53,radius).setPosition(u+r*Math.cos(theta),h,v+r*Math.sin(theta))
     dropGroup6.setMatrixAt(count++,dropMatrix6)
    }
   }
@@ -2352,10 +2418,12 @@ mat.onBeforeCompile=s=>{
     outgoingLight*=mix(vec3(1.),vec3(.46,.33,.19),pool6)*(1.-.28*tide6);
     damp6=pool6;
    }else{
-    float age6=mod(rain6+lane6*.71+floor6*.39,2.71);
+    float split38=1.86+.28*lane6;
+    float clock38=mod(rain6+lane6*.71+floor6*.39,4.91+.27*lane6);
+    float age6=clock38<split38?clock38:clock38-split38;
     float dist6=length(delta6);
-    float front6=dist6-.63*age6;
-    float ring37=exp(-abs(front6)*37.)+.48*exp(-abs(front6+.079)*45.);
+    float front6=dist6-age6*(.82-.21*min(1.,age6));
+    float ring37=exp(-abs(front6)*37.)+.48*smoothstep(.08,.21,age6)*exp(-abs(front6+.093)*45.);
     wave6=cos(front6*82.)*ring37*(1.-smoothstep(.06,.95,age6))*pool6;
     damp6=max(pool6,smoothstep(.56,.76,mottled6.g+.23*grit6)*.52);
     outgoingLight*=1.-.39*damp6;
@@ -3687,7 +3755,7 @@ async function prepare23(){
    // geometry upload on the frame that a ceiling or window breaks.
    const warm35=new T.Scene(),tiny35=new T.WebGLRenderTarget(2,2),prior35=gl.getRenderTarget()
    warm35.matrixWorldAutoUpdate=false;warm35.fog=scene.fog
-   warm35.children=[...breakSites.map(s=>s.dust),splinters35,...doors.flatMap(o=>o.glass35?.map(p=>p.edge)||[])]
+   warm35.children=[silhouette38,...breakSites.flatMap(s=>[s.dust,s.cracks]),splinters35,...doors.flatMap(o=>o.glass35?.map(p=>p.edge)||[])]
    const flags35=warm35.children.map(m=>[m,m.visible,m.frustumCulled])
    try{
     for(const [m] of flags35){m.visible=true;m.frustumCulled=false}
@@ -5297,7 +5365,7 @@ function buildStudent(profile,index){
  }
 
  profile.arms=limbs
- profile.pose18={hips,body,neck,knot,shade}
+ profile.pose18={hips,body,neck,head,knot,shade}
  if(profile.helper){
   const role=profile.role
   hips.position.y=.935
