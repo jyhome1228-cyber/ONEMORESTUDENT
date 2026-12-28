@@ -1,17 +1,20 @@
 <!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>마지막 출석 · ONE MORE STUDENT · 본관</title>
-<meta name="description" content="불 꺼진 학교, 진짜 학생은 단 한 명. 귀신을 피해 학생을 찾아 1층 운동장으로 탈출하세요.">
+<meta name="description" content="불 꺼진 학교에 남은 진짜 학생은 단 한 명. 귀신을 피해 학생을 찾아 1층 운동장으로 탈출하세요.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="ONE MORE STUDENT">
 <meta property="og:title" content="마지막 출석 | ONE MORE STUDENT">
-<meta property="og:description" content="불 꺼진 학교, 진짜 학생은 단 한 명. 귀신을 피해 학생을 찾아 1층 운동장으로 탈출하세요.">
-<meta property="og:url" content="https://jyhome1228-cyber.github.io/ONEMORESTUDENT/rebuild/">
-<meta property="og:image" content="https://jyhome1228-cyber.github.io/ONEMORESTUDENT/assets/backgrounds/hall.webp">
-<meta property="og:image:type" content="image/webp">
-<meta property="og:image:width" content="1672">
-<meta property="og:image:height" content="941">
-<meta property="og:image:alt" content="형광등이 켜진 늦은 밤의 학교 복도">
+<meta property="og:description" content="불 꺼진 학교에 남은 진짜 학생은 단 한 명. 귀신을 피해 학생을 찾아 1층 운동장으로 탈출하세요.">
+<meta property="og:url" content="http://onemorestudent.site/rebuild/">
+<meta property="og:image" content="https://raw.githubusercontent.com/jyhome1228-cyber/ONEMORESTUDENT/main/assets/brand/last-roll-call-48.jpg">
+<meta property="og:image:secure_url" content="https://raw.githubusercontent.com/jyhome1228-cyber/ONEMORESTUDENT/main/assets/brand/last-roll-call-48.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="어두운 학교 복도 위 마지막 출석 · ONE MORE STUDENT 로고">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/jyhome1228-cyber/ONEMORESTUDENT/main/assets/brand/last-roll-call-48.jpg">
+<meta name="twitter:image:alt" content="어두운 학교 복도 위 마지막 출석 · ONE MORE STUDENT 로고">
 <link rel="icon" type="image/svg+xml" sizes="any" href="../assets/brand/roll-call.svg">
 
 <link rel="preload" as="image" href="../assets/brand/logo-title.svg"><link rel="preload" as="image" href="../assets/backgrounds/hall.webp">
@@ -978,7 +981,14 @@ const paneMat=new T.ShaderMaterial({uniforms:{rain6,echo7:{value:new T.Vector4(0
  float bead37=1.-smoothstep(.45,1.,length(vec2(dx37*12.,dy37*44.)));
  float fade37=smoothstep(.055,.14,age37)*(1.-smoothstep(.82,.96,age37));
  gl_FragColor.a+=fade37*(.42*bead37+.17*tail37);
- gl_FragColor.rgb+=fade37*(.22*bead37+.06*tail37);
+ // Keep the moving meniscus attached to the drop, not the camera.
+ vec2 grad48=vec2(dx37*12.,dy37*44.);
+ float rim48=bead37*smoothstep(.16,.62,length(grad48));
+ float glint48=rim48*clamp(.43+.8*grad48.y-.57*grad48.x,0.,1.);
+ float field48=smoothstep(.75,1.48,abs(pos.z-cameraPosition.z)+abs(pos.x-cameraPosition.x));
+ gl_FragColor.rgb+=fade37*(vec3(.1,.16,.19)*bead37+vec3(.62,.72,.74)*glint48);
+ gl_FragColor.a+=fade37*(.23*rim48-.19*tail37)*(1.-.64*field48);
+ gl_FragColor.a=clamp(gl_FragColor.a+.055*fog35*(.55+.45*mist),.038,.91);
  if(echo7.w>0.&&pos.x<0.){
   // Intersect the eye ray with a virtual figure behind this pane.
   vec2 q=pos.zy+v.zy*echo7.z/max(.06,-v.x)-echo7.xy;
@@ -1836,6 +1846,16 @@ stairMat.onBeforeCompile=shader=>{
     float scuff36=smoothstep(.29,.477,edge36)*path36;
     outgoingLight*=.84+.21*path36+.54*scuff36*(.36+pits);
    }
+   // Foot traffic polishes the tread but leaves dirt along the riser.
+   if(stairN.y>.98 && stairP.z< -28. && stairP.z> -31.22){
+    float depth48=fract((-stairP.z-28.)/.32);
+    if(lane36<.21)depth48=1.-depth48;
+    float dust48=smoothstep(.63,.99,depth48)*(1.-.57*path36);
+    float rub48=path36*(1.-smoothstep(.06,.32,depth48));
+    float grit48=clamp(1.+2.1*(grit-.5)+.62*(pits-.5),.59,1.49);
+    outgoingLight*=grit48*mix(vec3(1.),vec3(.46,.40,.32),dust48);
+    outgoingLight+=vec3(.085,.076,.059)*rub48*(.16+torch)*smoothstep(.34,.56,pits);
+   }
    if(wallSide>.5){
     float rust36=smoothstep(.56,.73,.72*pits+.28*grit);
     float drip36=texture2D(riserWall,faceUV*vec2(1.79,.106)).r;
@@ -2261,7 +2281,7 @@ float draft37(float t,float z){
  float a=t-.115*z;
  return .19*sin(1.84*a)+.12*sin(3.21*a+.7)+.82*pow(.5+.5*sin(.94*a-3.64),3.);
 }`
-const shared37={clock37:rain6,amount37:{value:1},zonePower:{value:levels},beam,forward}
+const shared37={cloth48:{value:surfaces[1]},clock37:rain6,amount37:{value:1},zonePower:{value:levels},beam,forward}
 const banks37=[]
 function fabric37(isPaper,wing){
  const geometry=isPaper?new T.PlaneGeometry(1,1,5,4):new T.PlaneGeometry(1,1,24,7)
@@ -2311,7 +2331,7 @@ function fabric37(isPaper,wing){
     gl_Position=projectionMatrix*viewMatrix*vec4(world37,1.);
    }`,
   fragmentShader:powerGLSL+`
-   varying vec3 world37;varying vec2 st37;varying float fold37;
+   varying vec3 world37;varying vec2 st37;varying float fold37;uniform sampler2D cloth48;
    uniform vec3 forward;uniform float beam;
    void main(){
     vec3 ray=world37-cameraPosition;
@@ -2324,9 +2344,20 @@ function fabric37(isPaper,wing){
     #else
      vec2 edge=min(st37,1.-st37);
      float seam=step(edge.x,.028)+step(edge.y,.023);
-     float thread=sin(st37.x*403.)*sin(st37.y*636.);
+     // Surface coordinates follow the moving curtain. Filter subpixel threads.
+     vec2 yarn48=st37*vec2(73.,262.);
+     vec2 filter48=1.-smoothstep(vec2(.17),vec2(.54),fwidth(yarn48));
+     vec2 weave48=sin(yarn48*6.283185)*filter48;
+     float thread=dot(weave48,vec2(.55,.45));
+     vec2 clothUV48=st37*vec2(.64,1.86);
+     float fibers48=texture2D(cloth48,clothUV48).g;
+     float fold48=abs(edge.x-.046);
+     float stitch48=(1.-smoothstep(.001,.004+fwidth(st37.x),fold48))*(.6+.4*weave48.y);
+     float age48=smoothstep(.51,.65,fibers48+.06*(1.-st37.y));
      float dirt=1.-smoothstep(.015,.19+.026*sin(st37.x*32.),st37.y);
-     vec3 ink=mix(vec3(.173,.253,.229),vec3(.097,.099,.066),dirt)*(.96-.18*seam+.049*thread);
+     vec3 ink=mix(vec3(.173,.253,.229),vec3(.097,.099,.066),dirt)*(.96-.18*seam+.13*thread);
+     ink*=clamp(.98+1.33*(fibers48-.5)-.27*stitch48,.56,1.29);
+     ink*=mix(vec3(1.),vec3(.86,.75,.61),age48*.76);
     #endif
     gl_FragColor=vec4(ink*light*fold37,1.);
     #include <colorspace_fragment>
@@ -2755,7 +2786,8 @@ mat.onBeforeCompile=s=>{
    float wet47=smoothstep(.423,.616,.48*wax+.28*aggregate47+.24*pores+.12*mix35);
    float window47=abs(fract((p.z+.27*(aggregate47-.5))/3.)-.5);
    float ribbon47=exp(-3.3*abs(localX+.59+.49*(wax-.5)+.08*(pores-.5)));
-   float gloss47=(.19+.81*wet47)*(.29+.71*ribbon47)*(1.-smoothstep(.29,.485,window47));
+   float end47=smoothstep(-25.,-22.,p.z)*(1.-smoothstep(2.,4.4,p.z));
+   float gloss47=end47*(.19+.81*wet47)*(.29+.71*ribbon47)*(1.-smoothstep(.29,.485,window47));
    shine6+=vec3(.034,.054,.073)*gloss47*lane47*(1.-line)*smoothstep(.1,.81,1.-eye.y);
    outgoingLight*=clamp(.98+1.72*(aggregate47-.5)+.1*(mix35-.5),.66,1.3);
   }
@@ -3229,9 +3261,9 @@ function timberDoor(g,dir){
 const shoePlate=new T.MeshStandardMaterial({color:0x1c201f,roughness:.48})
 for(const material of [joinery,inset,brass,smoked,shoePlate])interiorMaterial(material)
 // Use door-local coordinates so the grain and worn finish travel with the leaf.
-function finish47(material,wood47){
+function finish47(material,wood47,locker48=false){
  const base=material.onBeforeCompile
- material.customProgramCacheKey=()=>wood47?'varnish47':'enamel47'
+ material.customProgramCacheKey=()=>wood47?'varnish47':locker48?'locker48':'enamel47'
  material.onBeforeCompile=s=>{
   base(s)
   s.uniforms.finish47={value:surfaces[wood47?0:1]}
@@ -3242,6 +3274,18 @@ function finish47(material,wood47){
    float rub47=exp(-7.*abs(door47.y-1.03)-13.*abs(abs(door47.z)-.78));
    outgoingLight*=clamp(1.12+2.21*(grain47-.5),.61,1.66);
    outgoingLight+=vec3(.061,.035,.014)*rub47*(.2+spot);
+  `:locker48?`
+   // Local enamel wear stays on the pivoting door while it swings.
+   vec2 steel48=door47.xy;
+   float coat48=texture2D(finish47,steel48*vec2(1.22,.63)).r;
+   float grain48=texture2D(finish47,steel48*vec2(4.1,.36)).g;
+   float pull48=1.-smoothstep(.035,.165,length((steel48-vec2(.71,.99))*vec2(1.,.64)));
+   float edge48=1.-smoothstep(.0,.05,min(abs(steel48.x-.81),abs(steel48.x-.01)));
+   float base48=1.-smoothstep(.065,.42,steel48.y+.32*(coat48-.49));
+   float oxide48=smoothstep(.586,.71,coat48*.6+grain48*.4+.084*base48+.07*edge48);
+   outgoingLight*=clamp(.91+1.58*(coat48-.45)+.71*(grain48-.5),.42,1.48);
+   outgoingLight=mix(outgoingLight,vec3(.077,.032,.012)*(.18+spot),oxide48*.79);
+   outgoingLight+=vec3(.047,.049,.042)*(.25+spot)*(pull48+.28*edge48)*smoothstep(.36,.62,grain48);
   `:`
    float age47=texture2D(finish47,door47.xy*vec2(1.42,.47)).r;
    float low47=1.-smoothstep(.16,.67,door47.y+.36*(age47-.5));
@@ -3445,6 +3489,7 @@ for(let u of [4.1,11.9]){
  for(const node of [g,door10]){
   const pieces=node.children.filter(m=>m.geometry===bevel)
   const batch=new T.InstancedMesh(bevel,interiorMaterial(new T.MeshStandardMaterial({roughness:.61})),pieces.length)
+  finish47(batch.material,false,true)
   pieces.forEach((m,i)=>{
    m.updateMatrix();batch.setMatrixAt(i,m.matrix);batch.setColorAt(i,m.material.color)
    node.remove(m);m.material.dispose()
