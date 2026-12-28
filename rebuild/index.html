@@ -5575,6 +5575,10 @@ function buildStudent(profile,index){
    float gleam49=band49*(.23+.77*strand24)*flash12*smoothstep(.84,.985,view49.z);
    outgoingLight*=.68+.42*strand24;
    outgoingLight+=vec3(.053,.067,.076)*gleam49;
+   float clots51=.5+.5*sin(4.4*filament24.x+9.*filament24.y+.63*fibre49);
+   outgoingLight*=1.-haunt51*(.24+.44*clots51);
+   outgoingLight+=haunt51*vec3(.036,.047,.059)*gleam49*(1.-clots51)*strand24;
+
    outgoingLight+=vec3(.010,.014,.020)*rim24*rim24*(.22+.78*strand24);
    #include <opaque_fragment>`)
  }
@@ -5958,6 +5962,28 @@ function buildStudent(profile,index){
     float pallor49=smoothstep(.39,.67,patch49*.62+pore49*.38);
     float bruise49=smoothstep(.41,.71,cheekUV49.y)*(1.-smoothstep(.69,.89,cheekUV49.y));
     float skin49=close30*change;
+    // Bleeding pigment follows each atlas's own sockets. Taper the tracks before the jaw.
+    vec2 socket51=mix(eye16,portrait27-vec2(irisX27,.309),useHall27);
+    float side51=step(.5,cheekUV49.x);
+    float wetY51=socket51.y;
+    float r51=length(socket51/vec2(.154,.096));
+    float orbit51=(1.-smoothstep(.63,1.72,r51))*(.84+.36*patch49);
+    float grit51=(pore49-.5)*.038+(patch49-.5)*.072;
+    float bleed51=socket51.x+grit51+(.5-side51)*(.062-.17*wetY51)+.012*sin(44.*wetY51+skull24.z*6.);
+    float trail51=smoothstep(.012,.058,wetY51)*(1.-smoothstep(.18,.39+.10*skull24.x-.073*side51,wetY51));
+    float taper51=clamp(.044-.11*wetY51,.007,.043);
+    float tear51=trail51*((1.-smoothstep(.002,taper51,abs(bleed51)))+
+      .64*(1.-smoothstep(.003,.021,abs(bleed51+.078*(side51-.5)*2.+.083*wetY51))));
+    float split51=abs(pore49-.51+(patch49-.5)*.64);
+    float veins51=(1.-smoothstep(.003,.035+fwidth(split51),split51))*smoothstep(.49,.66,patch49)*bruise49;
+    float lip51=length((cheekUV49-vec2(.50,.746+grit51))/vec2(.228,.103));
+    float mouth51=(1.-smoothstep(.69,1.24,lip51))*(1.-smoothstep(.032,.128,skinHeight30));
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.88,.97,1.02),skin49);
+    diffuseColor.rgb*=1.-skin49*orbit51*vec3(.45,.69,.54);
+    diffuseColor.rgb*=1.-skin49*min(1.,tear51+.52*veins51)*vec3(.67,.87,.81);
+    diffuseColor.rgb*=1.-skin49*mouth51*vec3(.39,.70,.61);
+    diffuseColor.rgb*=1.+skin49*.32*smoothstep(.068,.17,skinHeight30);
+
     diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.62,.69,.78),vec3(1.15,1.1,1.02),pallor49),skin49);
     diffuseColor.rgb*=1.-skin49*bruise49*(1.-pallor49)*vec3(.21,.32,.18);
     vec2 pores49=clamp(vec2(dFdx(pore49),dFdy(pore49)),vec2(-.13),vec2(.13));
@@ -6013,7 +6039,8 @@ function buildStudent(profile,index){
     uv[2*a+1]=radius*v*(fold?1.046:k>11?.92:1)
     if(nail){
      const tint=(k===15?.157:k===11?.053:.108+.014*sin(j*8+i))*(.96-.24*Math.abs(v))
-     rgb.push(tint,tint*.85,tint*.84)
+     const chipped51=profile.helper?1:(k===15?.64+.32*sin(i*11+j*3):k<=12?.29:.74)
+     rgb.push(tint*chipped51,tint*chipped51*.85,tint*chipped51*.84)
     }else rgb.push(.167*c,.114*c,.111*c+(bruise?.013:0))
    }
    // Calculate local normals once from the actual tapered cross sections.
@@ -6259,9 +6286,9 @@ function buildStudent(profile,index){
   const paleDress32=m.userData.costume32==='dress'
   m.customProgramCacheKey=()=>key+'-student12-'+fabric+'-skin30-'+skinSurface30+'-dress32-'+paleDress32
   m.onBeforeCompile=(s,r)=>{
-   original(s,r);Object.assign(s.uniforms,{actorLight,slitShadow17,veil20,flash12:beam,aim12:forward,cloth12:{value:surfaces[1]}})
+   original(s,r);Object.assign(s.uniforms,{haunt51:change,actorLight,slitShadow17,veil20,flash12:beam,aim12:forward,cloth12:{value:surfaces[1]}})
    s.vertexShader='varying vec3 local12;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocal12=position;')
-   s.fragmentShader='varying vec3 local12;uniform float actorLight,slitShadow17,veil20,flash12;uniform vec3 aim12;uniform sampler2D cloth12;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   s.fragmentShader='varying vec3 local12;uniform float haunt51,actorLight,slitShadow17,veil20,flash12;uniform vec3 aim12;uniform sampler2D cloth12;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 dir12=normalize(vViewPosition);
     float cone12=smoothstep(.884,.993,dot(-dir12,mat3(viewMatrix)*aim12));
     float fall12=flash12*cone12/(1.+.09*dot(vViewPosition,vViewPosition));
@@ -6296,6 +6323,13 @@ function buildStudent(profile,index){
     outgoingLight*=1.+closeWeave27*(.69*(lint27-.5)+.18*weave)-.28*water49;
     outgoingLight+=diffuseColor.rgb*folded27*closeWeave27*fall12*(.042+.106*nap);
     outgoingLight+=vec3(.012,.017,.019)*water49*fall12*pow(lambert12,15.);
+    // Stains sit in the fabric coordinate system so they bend with the sleeves.
+    float grime51=.45*stain18+.24*lint27+.31*dust+.054*hem49;
+    float soak51=smoothstep(.51,.68,grime51);
+    float rim51=1.-smoothstep(.006,.046,abs(grime51-.573));
+    outgoingLight*=1.-haunt51*closeWeave27*(vec3(.38,.64,.60)*soak51+vec3(.12,.19,.18)*rim51);
+    outgoingLight+=haunt51*vec3(.009,.012,.016)*nap*actorLight*(1.-soak51);
+
     `:''}
     ${skinSurface30?`
     // Uneven skin pigment follows the actual hand/neck surface. A matte
@@ -6308,6 +6342,9 @@ function buildStudent(profile,index){
     float chill49=near30*smoothstep(.37,.64,tone30+.075*tendon30);
     outgoingLight*=mix(vec3(.86,.88,.93),vec3(1.05,.99,.94),chill49);
     outgoingLight+=diffuseColor.rgb*fall12*near30*tendon30*.073;
+    float pooling51=1.-smoothstep(.31,.58,tone30+.065*tendon30);
+    outgoingLight*=mix(vec3(1.),vec3(.92,1.01,1.04)-vec3(.41,.60,.37)*pooling51,haunt51*near30);
+
     `:''}
     // Let the coat disappear in the shadows a little ahead of the face.
     // Screen coverage preserves depth order between hair, skin and uniform.
