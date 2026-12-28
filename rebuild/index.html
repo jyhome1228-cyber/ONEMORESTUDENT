@@ -2615,18 +2615,25 @@ function react17(dt){
 }
 const student11=$('student11')
 function studentTarget(){
- if(tap17||refuge||won||z< -28)return null
- if(!unlocked&&(!current().root.visible||['peek','patrol','ignore','heelturn','dash','withdraw20'].includes(current().root.userData.phase)))for(const h of helpers){
+ if(tap17||refuge||won||z< -28||unlocked)return null
+ if(current().root.visible&&!['peek','patrol','ignore','heelturn','dash','withdraw20','retreat19'].includes(current().root.userData.phase))return null
+ let best=null,score=-Infinity
+ const look=yaw+glance+offset
+ for(const h of helpers){
   const dx=h.x-x,dz=h.z-z,d=Math.hypot(dx,dz)
-  if(!h.root.visible||circuit(x,z)!==circuit(h.x,h.z)||-(dx*Math.sin(yaw)+dz*Math.cos(yaw))<=.24*d)continue
+  if(!h.root.visible||h.person.checked||circuit(x,z)!==circuit(h.x,h.z))continue
+  const facing=-(dx*Math.sin(look)+dz*Math.cos(look))/Math.max(.01,d)
+  if(facing<.30&&d>.82)continue
   if(h.person.stall18){
-   if(Math.abs(dx)>.57||d>=1.76)continue
-   const panel=doors.find(o=>o.stall&&o.x===h.x)
-   if(!panel||panel.open!==1||panel.goal!==1||panel.locked)continue
-  }else if(d>=1.58)continue
-  return {person:h.person}
+   if(Math.abs(dx)>.79||d>2.02)continue
+   const panel=doors.find(o=>o.stall&&Math.abs(o.x-h.x)<.015)
+   // Do not interact through a shut or partly closed cubicle.
+   if(!panel||panel.open<.96||panel.goal!==1||panel.locked)continue
+  }else if(d>1.82)continue
+  const rank=1.35*facing-d
+  if(rank>score){score=rank;best={person:h.person}}
  }
- return null
+ return best
 }
 function target(){
  if(tap17)return null
@@ -2656,10 +2663,10 @@ function target(){
  }
  return best
 }
-function use(lock=false,student=false){
+function use(lock=false,student=null){
  if(paused)return
  if(won||threat18().root.userData.phase==='caught')return
- const o=student?studentTarget():target()
+ const o=lock||student===false?target():student===true?studentTarget():studentTarget()||target()
  if(!o)return
  if(refuge){
   if(lock)return
@@ -2723,11 +2730,11 @@ function updateUse(dt){
  const o=target(),person=studentTarget()?.person
  student11.hidden=!person
  if(person){
-  const label=(touch?'':'R  ')+'어깨 두드리기'
+  const label=(touch?'':'E  ')+'어깨 두드리기'
   if(student11.textContent!==label)student11.textContent=label
  }
  $('veil').classList.toggle('inside',!!refuge)
- action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
+ action.hidden=!o||(!touch&&!!person);latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
   const msg=o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'비상등 2초 켜기'):refuge?'나오기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
   const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
@@ -2744,7 +2751,7 @@ function updateUse(dt){
 onkeydown=e=>{
  if(won||paused)return
  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();showSheet();return}
- if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['KeyE','KeyL','KeyR'].includes(e.code))use(e.code==='KeyL',e.code==='KeyR')
+ if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['KeyE','KeyL','KeyR'].includes(e.code)){e.preventDefault();use(e.code==='KeyL',e.code==='KeyR'?true:e.code==='KeyE'?null:false)}
 
  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)toggle(torch)
  if(e.code==='KeyQ'||e.code.startsWith('Arrow'))e.preventDefault()
@@ -4615,7 +4622,7 @@ function buildStudent(profile,index){
  }
  const wrap=a=>Math.atan2(sin(a),cos(a))
  const hunt19=()=>state==='rush'||state==='turn'||state==='change'
- let replan19=0,watch21=null,bridge21=[],bank21=0
+ let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,retreat29=null
  const path19=[],back19=[]
  // Samples are stored at absolute building height, even over several landings.
  profile.relay21=direction=>{
@@ -4654,7 +4661,7 @@ function buildStudent(profile,index){
  function switchTo(next){
   if(next!=='locker24')closeBay24()
   search22=null
-  if(next==='rush')commit23=elapsed+10
+  if(next==='rush'){commit23=elapsed+10;blocked29=0}
   if(next==='hidden'||next==='patrol'){guard23=null;commit23=0}
   if(next!=='listen21'&&watch21){still22(watch21.o);watch21=null}
   if(next!=='change')launch22=null
@@ -4671,7 +4678,8 @@ function buildStudent(profile,index){
    caughtCount++;shriek24=false;voice24.envelope=null
    hit(117,.19,.14,0,0,true)
   }
-  if(next==='retreat19')quiet22=elapsed+5.4
+  if(next==='retreat19'){quiet22=elapsed+8;retreat29=null;blocked29=0}
+  if(next==='hidden'||next==='patrol'){retreat29=null;blocked29=0}
   slitShadow17.value=next==='peek'?1:0
   state=next;age=0;root.userData.phase=state
   document.getElementById('dot').style.opacity=next==='rush'||next==='caught'?'0':'1'
@@ -4726,8 +4734,10 @@ function buildStudent(profile,index){
   if((!track&&!bridge21.length&&hunt19())||state==='retreat19'){
    pos.y=stairHeight(pos.x,pos.z)-floorY()
    if(state==='retreat19'){
-    veil20.value=1-T.MathUtils.smoothstep(age,.98,1.84)
-    if(age>1.84){profile.dismiss();return}
+    // Leave the doorway instead of idling/fading in the player's face.
+    const leaveAt=dist>9||!clear(x,z)?2.15:3.3
+    veil20.value=1-T.MathUtils.smoothstep(age,leaveAt,leaveAt+.74)
+    if(age>leaveAt+.76){profile.dismiss();return}
    }
   }
   const eyes16=gaze16.value,fix16=state==='caught'
@@ -4754,6 +4764,7 @@ function buildStudent(profile,index){
    hips.position.set(0,.935-.86*(1-cos(bend*.5)),0)
    body.rotation.set(.17+.51*bend,0,.065*sin(age*17))
    neck.rotation.set(-.5*bend,0,.82*(1-compression))
+   if(skirt28.visible)skirt28.morphTargetInfluences[0]=.58*bend/1.32
    change.value=morph=Math.min(1,age*3.1);face.morphTargetInfluences[0]=morph
    actorLight.value=.48+.32*beam.value+.31*morph
    hair16(dt,clock,1-compression,sin(compression*pi),morph)
@@ -4874,15 +4885,17 @@ function buildStudent(profile,index){
      targetX21+=(approach-targetX21)*e.blend
      targetZ21+=(cz+e.z-targetZ21)*e.blend
     }
-    if(t>w.hold||w.walk>12){profile.safe19();return}
+    if(t>w.hold||(!w.t&&w.walk>6.3)||w.walk>9.4){profile.safe19();return}
    }
   }
   const hunting=hunt19()
   const routing21=hunting||!!watch21
+  let obstructed29=false
   if(routing21&&!track){
    const last=path19[path19.length-1]
 
    const line=clear(targetX21,targetZ21)
+   obstructed29=!line
    if(line){search22=null;path19.length=0;goalX=targetX21;goalZ=targetZ21}
    else{
     if(!last||(last.x-targetX21)**2+(last.z-targetZ21)**2>.009025)path19.push({x:targetX21,z:targetZ21})
@@ -4976,8 +4989,22 @@ function buildStudent(profile,index){
   if(watch21)speed=face21?(event22?2.82:1.39):Math.min(ghostPace25,.85+dist*.67)
   if(state==='retreat19'){
    while(back19.length&&pos.distanceTo(back19[back19.length-1])<.34)back19.pop()
+   while(back19.length&&!clear(back19[back19.length-1].x,back19[back19.length-1].z))back19.pop()
    const p=back19[back19.length-1]
-   tx=p?p.x:pos.x+sin(angle)*.07;tz=p?p.z:pos.z+cos(angle)*.07;speed=p?2.16:0
+   if(p){tx=p.x;tz=p.z;retreat29=null}
+   else{
+    if(!retreat29||Math.hypot(retreat29.x-pos.x,retreat29.z-pos.z)<.35||!clear(retreat29.x,retreat29.z)){
+     let rank=-Infinity;retreat29=null
+     for(let i=0;i<12;i++)for(const span of [2.9,1.55,.67]){
+      const a=aim+pi+i*pi/6,u=pos.x+sin(a)*span,v=pos.z+cos(a)*span
+      if(!free(u,v)||!clear(u,v)||v< -27.5)continue
+      const key=(Math.hypot(u-x,v-z)-dist)*2+span*.39+(circuit(u,v)>=6&&circuit(u,v)<=10?.45:0)
+      if(key>rank){rank=key;retreat29={x:u,z:v}}
+     }
+    }
+    tx=retreat29?.x??pos.x;tz=retreat29?.z??pos.z
+   }
+   speed=Math.hypot(tx-pos.x,tz-pos.z)>.15?2.16:0
   }
   const visit8=echoes8.visit
   if(!departing&&state!=='retreat19'&&visit8&&!visit8.away&&state!=='caught'&&Math.hypot(pos.x-visit8.spot.x,pos.z-5.6)<5.3&&clear(visit8.spot.x,5.6)){
@@ -5024,7 +5051,7 @@ function buildStudent(profile,index){
   velocity=ease(velocity,speed,state==='rush'||dash?10:14)
   const ox=pos.x,oz=pos.z
   const travel=state==='caught'?0:Math.min(velocity*dt,Math.max(0,Math.hypot(tx-ox,tz-oz)-(hunting?0:.12)))
-  let heading19=routing21?walkAngle21:angle
+  let heading19=routing21||state==='retreat19'?walkAngle21:angle
   if(routing21&&!relay21&&Math.abs(err)<1.38&&!face21&&pos.z> -27.65&&travel>.001){
    const arc=heading19-.34*err
    const ax=ox+sin(arc)*travel,az=oz+cos(arc)*travel
@@ -5044,6 +5071,12 @@ function buildStudent(profile,index){
   else if((routing21||state==='retreat19'||nz>=-27.6)&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
   if(routing21&&!relay21&&!track)pos.y=stairHeight(pos.x,pos.z)-floorY()
   const distance=Math.hypot(pos.x-ox,pos.z-oz)
+  // If a shut door or furniture genuinely blocks all navigation, give up
+  // after investigating. Visible or moving pursuers never time out.
+  if(state==='rush'&&!track&&!relay21&&!watch21){
+   blocked29=obstructed29&&distance<dt*.19?blocked29+dt:Math.max(0,blocked29-dt*2.5)
+   if(blocked29>3.65){profile.safe19();return}
+  }else blocked29=0
   if(crossing16)crossing16.stall=speed>0&&distance<.001?crossing16.stall+dt:0
   const run=T.MathUtils.clamp((velocity-.9)/4.1,0,1)
   const before=phase
@@ -5515,7 +5548,8 @@ function buildStudent(profile,index){
  }
  profile.drop=(u,v)=>{
   resetGhost()
-  styleFace(index);body.scale.set(1,1,1);neck.position.set(0,.57,0);head.position.set(0,.148,.025)
+  applyHall26(nextHall26());body.scale.set(1,1,1);neck.position.set(0,.57,0);head.position.set(0,.148,.025)
+  root.userData.encounter='ceiling'
   root.visible=true
   root.position.set(u,3.38,v);angle=Math.atan2(x-u,z-v);root.rotation.y=angle
   goalX=x;goalZ=z;seen=0
@@ -5710,14 +5744,22 @@ const breakSites=[2.4,13.6,0,16].map((u,side)=>{
  }
  const dust=new T.InstancedMesh(new T.TetrahedronGeometry(1),porcelain,24)
  dust.frustumCulled=false;scene.add(dust)
- for(let i=0;i<24;i++)shards.push([Math.random()*6.28,.27+Math.random()*1.08,.017+Math.random()*.062,Math.random()*.27])
- return {u,side,origin,plates,dust,shards,last:-1,hall,onFloor:hall?hatchFloors18[side-2]:0}
+ for(let i=0;i<24;i++)shards.push([Math.random()*6.28,.27+Math.random()*1.08,i<8?.085+Math.random()*.13:.017+Math.random()*.062,Math.random()*.15])
+ const fracture=[]
+ for(let i=0;i<5;i++){
+  const a=i*1.257+.18,points=[[0,0],[Math.cos(a)*.18,Math.sin(a)*.18],[Math.cos(a+.18)*.38,Math.sin(a+.18)*.38],[Math.cos(a-.09)*.68,Math.sin(a-.09)*.68]]
+  for(let k=1;k<points.length;k++)for(const q of [points[k-1],points[k]])fracture.push(u+q[0],hall?3.272:3.266,origin+q[1])
+ }
+ const cracks=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(fracture,3)),new T.LineBasicMaterial({color:0x151411,transparent:true,opacity:.87}))
+ cracks.visible=false;scene.add(cracks)
+ return {u,side,origin,plates,dust,shards,cracks,last:-1,hall,onFloor:hall?hatchFloors18[side-2]:0}
 })
 const scatter=new T.Object3D()
 function breakPose(site,t){
  if(t===site.last)return
  site.last=t
- const {u,origin,plates,dust,shards}=site
+ const {u,origin,plates,dust,shards,cracks}=site
+ cracks.visible=t<0
  for(const {panel,sx,sz,i} of plates){
   const a=Math.max(0,t-i*.036),fall=Math.min(.81,a),rest=Math.min(1,Math.max(0,(a-.65)/.21))
   const bounce=a>.81?.15*Math.abs(Math.sin((a-.81)*18))*Math.exp(-6*(a-.81)):0
@@ -5725,12 +5767,12 @@ function breakPose(site,t){
   panel.rotation.set(sx*(1-rest)*a*2.1,sz*fall*.53,sz*(1-rest)*a*2.9)
   if(t<0)panel.rotation.z=Math.sin(t*52+i)*.028*(1+t)
  }
- dust.visible=t>0&&t<1.32
+ dust.visible=t>0
  if(dust.visible){
   shards.forEach(([r,v,size,delay],i)=>{
-   const a=Math.max(0,t-delay)
-   scatter.position.set(u+Math.cos(r)*a*v,Math.max(.02,3.24-4.91*a*a),origin+Math.sin(r)*a*v)
-   scatter.rotation.set(a*7,r,a*4);scatter.scale.setScalar(size*Math.min(1,Math.max(0,1.32-t)*4))
+   const a=Math.min(.83,Math.max(0,t-delay)),rest=i<8,fade=rest?1:Math.min(1,Math.max(0,1.32-t)*4)
+   scatter.position.set(u+Math.cos(r)*a*v,Math.max(rest?.035:.02,3.24-4.91*a*a),origin+Math.sin(r)*a*v)
+   scatter.rotation.set(a*7,r,a*4);scatter.scale.set(size*fade,(rest?.42:1)*size*fade,size*fade)
    scatter.updateMatrix();dust.setMatrixAt(i,scatter.matrix)
   });dust.instanceMatrix.needsUpdate=true
  }
@@ -5741,38 +5783,44 @@ function washTick(dt,previousZ){
  shake*=Math.exp(-dt*8);tilt*=Math.exp(-dt*4)
  const f=current()
  if(breach&&breach.floor!==level)breach=null
- if(elapsed>=quiet22&&!breach&&!unlocked&&!refuge&&!won&&!keys.ControlLeft&&!keys.ControlRight&&!keys.KeyC&&!active(duck)&&!tap17&&!f.root.visible&&z>=-23&&z<2){
-  const site=breakSites[x>8?3:2]
-  const ahead=site.origin-z
-  if(site.onFloor===level&&!(f.damage&(1<<site.side))&&Math.abs(x-site.u)<1.56&&
-     Math.abs(ahead)>4.62&&Math.abs(ahead)<5.94&&ahead*(z-previousZ)>.001&&
-     forward.value.z*Math.sign(ahead)>.62){
-   const lead=.53+Math.random()*.23
+ const safe=!unlocked&&!refuge&&!won&&!tap17&&elapsed>=quiet22
+ const ambient=!f.root.visible||['patrol','ignore','withdraw20'].includes(f.root.userData.phase)&&
+     Math.hypot(f.root.position.x-x,f.root.position.z-z)>10
+ if(!breach&&safe&&ambient){
+  const site=breakSites[x>8?3:2],ahead=site.origin-z,d=Math.abs(ahead)
+  // Reserve the real overhead opening on one floor of each pair. Let
+  // players approach slowly, backwards or while looking around.
+  if(site.onFloor===level&&!(f.damage&(1<<site.side))&&Math.abs(x-site.u)<1.68&&
+     d>=2.75&&d<=8.1&&(d<5.55||forward.value.z*Math.sign(ahead)>.26||ahead*(z-previousZ)>.0002)){
+   if(f.root.visible)f.dismiss()
+   const lead=.66+Math.random()*.31
    breach={floor:level,site,t:-lead,lead}
    cue17('peek',site.u,site.origin)
-   hit(192,.144,.28);hit(1220,.116,.17,.18);hit(329,.12,.29,.36)
+   hit(192,.18,.36);hit(1220,.14,.21,.13);hit(329,.14,.31,.34)
    notify('천장에서 먼지가 떨어진다')
-  }
- }
- if(elapsed>=quiet22&&!tap17&&!unlocked&&!breach&&z>7.03&&z<10.5&&x>0&&x<16&&!refuge&&['patrol','hidden'].includes(f.root.userData.phase)){
-  const site=breakSites[+(x>8)]
-  // A first visit must give the player time to open and inspect occupied stalls.
-  const occupied18=f.hidden.some(p=>p.stall18&&+(p.x>8)===site.side)
-  if(!occupied18&&!(f.damage&(1<<site.side))){
-   breach={floor:level,site,t:-.52-Math.random()*.31}
-   hit(230,.13,.2);hit(1650,.067,.19,.17);hit(490,.08,.21,.3)
-   notify('천장 안에서 무언가 긁히고 있다')
+  }else if(z>7.02&&z<10.48&&x>0&&x<16&&!studentTarget()){
+   const bathroom=breakSites[+(x>8)],d=Math.hypot(x-bathroom.u,z-bathroom.origin)
+   // An occupied cubicle no longer permanently disables its ceiling.
+   // Stay outside arm's reach of the falling actor and let taps take priority.
+   if(!(f.damage&(1<<bathroom.side))&&d>=1.95&&d<6.4){
+    if(f.root.visible)f.dismiss()
+    const lead=.61+Math.random()*.36
+    breach={floor:level,site:bathroom,t:-lead,lead}
+    cue17('peek',bathroom.u,bathroom.origin)
+    hit(230,.17,.26);hit(1650,.09,.24,.17);hit(490,.11,.24,.3)
+    notify('천장 안에서 무언가 긁히고 있다')
+   }
   }
  }
  if(breach){
   const b=breach,old=b.t;b.t+=dt
   const hall=b.site.hall
   if(old<0&&(unlocked||refuge||tap17||won||
-      (hall?(f.root.visible||Math.abs(x-b.site.u)>1.86||Math.abs(z-b.site.origin)>7.25):z<6.4))){breach=null}
+      (f.root.visible||(hall?(Math.abs(x-b.site.u)>2.12||Math.abs(z-b.site.origin)>10):z<6.4||z>12.6)))){breach=null}
   else if(old<0&&b.t>=0){
    f.damage=(f.damage||0)|(1<<b.site.side)
    const pan=Math.max(-.8,Math.min(.8,(b.site.u-x)*.3))
-   hit(103,.32,.62,0,pan,true);hit(375,.29,.4,0,pan);hit(1980,.19,.42,.047,pan)
+   hit(103,.35,.66,0,pan,true);hit(375,.32,.43,0,pan);hit(1980,.23,.47,.028,pan);hit(2890,.13,.26,.075,pan)
    for(let k=0;k<6;k++)hit(540+k*312,.075,.19,.74+.046*k,pan)
    $('veil').classList.add('impact');shake=.064
    f.drop(b.site.u,b.site.origin)
@@ -5820,7 +5868,7 @@ function showSheet(){
   $('goal').textContent='귀신을 피해 학생을 찾아 1층으로 탈출하세요.'
   $('guideText').textContent=''
   $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>가까이 다가가 터치 · 우측 상단 일시정지':[
-   ['WASD','이동'],['마우스','둘러보기'],['Shift','달리기'],['C','앉기'],['Q','뒤보기'],['E','문·사물'],['R','어깨 두드리기'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
+   ['WASD','이동'],['마우스','둘러보기'],['Shift','달리기'],['C','앉기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
   $('resume').textContent='수색 시작';sheet5.showModal();return
  }
@@ -5828,7 +5876,7 @@ function showSheet(){
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':fiveMode?'특별실 다섯 곳에서 학생을 구하세요.':'숨어 있는 학생 한 명을 찾으세요.'
  $('guideText').textContent=unlocked?guide():fiveMode?'남은 장소　'+rooms.filter(r=>!r.safe).map(r=>r.floor+'층 '+r.title).join(' · ')+'　어깨를 두드려 말을 건 뒤 구조하고 1층 운동장으로 나가세요.':'층마다 네 명이 웅크리고 있어요. 그중 진짜 학생은 학교 전체에 한 명뿐입니다. 교실과 화장실 칸을 열어 확인하세요. 가까이 다가가 어깨를 두드리면 정체가 드러납니다. 귀신이면 달아나세요. 학생을 찾으면 1층 운동장으로 나가세요.'
- $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 화면을 밀어 둘러보기<br>학생에게 다가가 어깨 두드리기 · 우측 상단 일시정지':['WASD 이동','Shift 달리기','C 앉기','Q 뒤보기','F 손전등','G 조명','E 문·사물','R 어깨 두드리기·구조','L 잠금','P 지도'].map(k=>'<span><kbd>'+k.replace(' ','</kbd>')+'</span>').join('')
+ $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 화면을 밀어 둘러보기<br>학생에게 다가가 어깨 두드리기 · 우측 상단 일시정지':['WASD 이동','Shift 달리기','C 앉기','Q 뒤보기','F 손전등','G 조명','E 문·학생·사물','L 잠금','P 지도'].map(k=>'<span><kbd>'+k.replace(' ','</kbd>')+'</span>').join('')
  $('resume').textContent=started?'계속 수색하기':'수색 시작'
  drawPlan();sheet5.showModal()
 }
@@ -6151,7 +6199,7 @@ const haunt7=(()=>{
    const hatch18=breakSites[x>8?3:2]
    const toPanel18=(hatch18.origin-z)*dir.z
    if(!unlocked&&hatch18.onFloor===level&&!(current().damage&(1<<hatch18.side))&&
-      Math.abs(x-hatch18.u)<1.6&&Math.abs(dir.z)>.76&&toPanel18>4&&toPanel18<17)return
+      Math.abs(x-hatch18.u)<1.72&&(Math.abs(hatch18.origin-z)<9.1||Math.abs(dir.z)>.45&&toPanel18>3&&toPanel18<17))return
    if(lockerOpportunity24(distance))return
    if(flank22(distance,oz17,surpriseFirst)){
     first16=false;f.passed17=true;return
