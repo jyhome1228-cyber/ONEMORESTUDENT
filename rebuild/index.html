@@ -1,4 +1,19 @@
 <!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>마지막 출석 · ONE MORE STUDENT · 본관</title>
+<meta name="description" content="불 꺼진 학교, 진짜 학생은 단 한 명. 귀신을 피해 학생을 찾아 1층 운동장으로 탈출하세요.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="ONE MORE STUDENT">
+<meta property="og:title" content="마지막 출석 | ONE MORE STUDENT">
+<meta property="og:description" content="불 꺼진 학교, 진짜 학생은 단 한 명. 귀신을 피해 학생을 찾아 1층 운동장으로 탈출하세요.">
+<meta property="og:url" content="https://jyhome1228-cyber.github.io/ONEMORESTUDENT/rebuild/">
+<meta property="og:image" content="https://jyhome1228-cyber.github.io/ONEMORESTUDENT/assets/backgrounds/hall.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="1672">
+<meta property="og:image:height" content="941">
+<meta property="og:image:alt" content="형광등이 켜진 늦은 밤의 학교 복도">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" sizes="any" href="../assets/brand/roll-call.svg">
+
 <link rel="preload" as="image" href="../assets/brand/logo-title.svg"><link rel="preload" as="image" href="../assets/backgrounds/hall.webp">
 <link rel="preload" as="script" href="./vendor/three-160.min.js">
 <style>
@@ -328,14 +343,26 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
  #finish.lost38 .record{margin:12px 0;padding:8px 0;gap:3px}
  #finish.lost38 a{margin:0}
 }
+/* Primary title and briefing actions */
+#sheet.opening17 #resume,#sheet.mission32:not(.opening17) .brief>#resume{
+ width:min(240px,76vw);min-height:52px;justify-content:center;gap:12px;padding:0 15px;
+ background:linear-gradient(105deg,#f2ebdc,#d6d1be);color:#151915;text-shadow:none;
+ font:700 16px system-ui;letter-spacing:-.035em;box-shadow:0 6px 24px #000b,inset 4px 0 #a43d32;border:1px solid #ece8d5}
+#sheet.opening17 #resume::before,#sheet.mission32:not(.opening17) .brief>#resume::before{content:"";width:0;height:0;border:7px solid transparent;border-right:0;border-left:10px solid #872b23;background:none;opacity:1;transition:none}
+#sheet.opening17 #resume::after,#sheet.mission32:not(.opening17) .brief>#resume::after{display:none}
+#sheet:is(.opening17,.mission32) #resume:is(:hover,:focus-visible):enabled{background:#fff9eb;color:#111;outline:1px solid #ece6d8;outline-offset:4px}
+#sheet.mission32:not(.opening17) .brief>#resume:disabled{background:#222a27;color:#dddcd4;border-color:#879089;box-shadow:none;font-size:14px}
+#sheet.mission32:not(.opening17) .brief>#resume:disabled::before{border:0;width:8px;height:8px;background:#e79278}
+#finish.lost38{padding-bottom:24px}
+@media(max-width:650px) and (orientation:portrait){#sheet.field38 .footbar{flex-wrap:nowrap;gap:12px}#sheet.field38 .footbar .settings31{width:auto}#sheet.field38 #resume{min-width:0;flex:1;order:0}#sheet.field38 #exposure{white-space:nowrap;min-height:44px}}
 </style>
 <div id="boot33" role="status"><img src="../assets/brand/logo-title.svg" alt="마지막 출석"><span>학교에 들어가는 중…</span></div>
 <dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span id=chapter></span></div>
 <div class=filegrid><section class=brief><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
 <section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
-<div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button><a href="./rescue.html">특별실 구조 모드</a></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
+<div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
-<div id=count>학생 1명 찾기</div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button><a href="./rescue.html">특별실 구조 모드</a></dialog>
+<div id=count>학생 1명 찾기</div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
 <button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
@@ -368,7 +395,7 @@ let parked10=false,scale10=cpu6?.78:1,samples10=0,cost10=0
 let streak33=0,changed33=0
 function adapt10(ms){
  if(ms<=0||!Number.isFinite(ms))return
- const now=performance.now(),minimum=cpu6?.52:coarse6?.64:.7,maximum=cpu6?.9:1
+ const now=performance.now(),minimum=cpu6?.42:coarse6?.64:.7,maximum=cpu6?.9:1
  // A fence can take hundreds of milliseconds on an overloaded GPU.
  // Do not discard those very frames from the adaptive renderer.
  streak33=ms>100?streak33+1:Math.max(0,streak33-1)
@@ -1460,7 +1487,7 @@ const reflection=new T.WebGLRenderTarget(cpu6||coarse6?192:320,cpu6||coarse6?80:
 const washScenes39=[0,8].map(side=>{
  const room=new T.Scene();room.matrixWorldAutoUpdate=false;room.background=new T.Color(0x10191a)
  const pieces=[[4,-.05,10,8,.1,6,0x313937],[4,1.7,13,8,3.4,.13,0x182124],[.05,1.7,10,.1,3.4,6,0x212b2a],[4,3.35,10,8,.1,6,0x1a2425],
- [4,1.65,7,8,3.3,.1,0x192022],[side?6.08:1.92,1.7,8.44,2.32,3.4,.16,0x27312f]]
+ [4,1.65,7,8,3.3,.1,0x192022],[side?6.32:1.68,.875,8.44,1.84,1.75,.16,0x27312f]]
  for(let i=0;i<4;i++)pieces.push([.5+i*1.78,1.08,11.75,.09,2.13,2.4,0x253739])
  const shell=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),pieces.length)
  pieces.forEach(([x,y,z,w,h,d,c],i)=>{shell.setMatrixAt(i,new T.Matrix4().makeScale(w,h,d).setPosition(x+side,y,z));shell.setColorAt(i,new T.Color(c))})
@@ -1532,16 +1559,16 @@ function washHidden37(box,eye,side){
  if(hi.z>=6.96||eye.z<=7.1)return false
  const a=(eye.z-7)/(eye.z-lo.z),b=(eye.z-7)/(eye.z-hi.z)
  const left=lo.x-eye.x,right=hi.x-eye.x,door=side===0?2:14
- return eye.x+Math.max(right*a,right*b)<door-1.06||eye.x+Math.min(left*a,left*b)>door+1.06
+ return eye.x+Math.max(right*a,right*b)<door-1.26||eye.x+Math.min(left*a,left*b)>door+1.26
 }
 function outsideWash38(box,eye){
  if(eye.z>=6.9||box.min.z<=7.1||box.max.x<=0||box.min.x>=16)return false
  const a=(7-eye.z)/(box.min.z-eye.z),b=(7-eye.z)/(box.max.z-eye.z)
  const l=box.min.x-eye.x,r=box.max.x-eye.x
  const lo=eye.x+Math.min(l*a,l*b),hi=eye.x+Math.max(r*a,r*b)
- return ![2,14].some(u=>hi>=u-1.08&&lo<=u+1.08)
+ return ![2,14].some(u=>hi>=u-1.28&&lo<=u+1.28)
 }
-const openings37=[2,14].map(cx=>new T.Box3(new T.Vector3(cx-1.09,-.05,6.89),new T.Vector3(cx+1.09,2.64,7.11)))
+const openings37=[2,14].map(cx=>new T.Box3(new T.Vector3(cx-1.29,-.05,6.89),new T.Vector3(cx+1.29,2.96,7.11)))
 const mirrorHidden37=[],mirrorBounds37=new T.Frustum(),mirrorBox37=new T.Box3()
 function hideMirror37(m){mirrorHidden37.push(m);m.visible=false}
 function reflectRoom(){
@@ -1654,7 +1681,7 @@ for(const u of [5.98,10.02]){
 
 partition(8,13,16,.16)
 for(let x of [0,8,16])partition(x,10,.16,6)
-for(let [x,w] of [[-.45,2.9],[8,10],[17.4,4.8],[24.1,3.8]])partition(x,7,w,.16)
+for(let [x,w] of [[-.55,2.7],[8,9.6],[17.5,4.6],[24.1,3.8]])partition(x,7,w,.16)
 mask=14;partition(21,7,2.4,.16);mask=1
 box(21,2.99,7,2.4,.82,.18,wall)
 for(const side of [-1,1]){
@@ -1667,16 +1694,18 @@ sign(21,2.87,6.87,2.23,.395,()=>level===1?'비상구   ·   운동장':'운동�
 sign(17.25,2.24,6.87,1.92,.31,()=>level===1?'←   운동장 출구':'운동장 출구   1F',Math.PI)
 for(let j=0;j<2;j++){
  const x=j*8,door=j?14:2
- // Full-height tiled privacy return blocks the direct view of the stalls
- // from the corridor; the wide inner aisle remains open on the centre side.
- const privacyX=door+(j? .08:-.08)
- partition(privacyX,8.44,2.32,.16)
+ // Low return: keep the stalls screened without blocking the overhead hatch.
+ // Use a real collider, but never register it as a floor-to-ceiling occluder.
+ const privacyX=door+(j?.32:-.32)
+ box(privacyX,.855,8.44,1.84,1.71,.16,0x515f5a,true)
+ box(privacyX,1.73,8.44,1.89,.04,.21,0x889089)
+ box(privacyX,.065,8.44,1.86,.13,.19,trim)
  for(const side of [-1,1]){
-  for(let k=0;k<7;k++)box(privacyX,.24+k*.27,8.44+side*.085,2.28,.009,.006,0x536460)
-  for(let k=0;k<8;k++)box(privacyX-1.07+k*.305,.95,8.44+side*.086,.009,1.86,.006,0x52615e)
+  for(let k=1;k<6;k++)box(privacyX,.285*k,8.44+side*.082,1.84,.009,.006,0x343f3b)
+  for(let k=-2;k<=2;k++)box(privacyX+k*.307,.915,8.44+side*.082,.009,1.57,.006,0x343f3b)
  }
- box(door,2.97,7,2,.86,.16,green)
- sign(door,2.81,6.89,1.65,.4,j?'여자 화장실':'남자 화장실',Math.PI,j?'#67383e':'#264862')
+ box(door,3.13,7,2.4,.54,.16,green)
+ sign(door,3.11,6.89,1.65,.4,j?'여자 화장실':'남자 화장실',Math.PI,j?'#67383e':'#264862')
  for(let dz of [8.6,11.7])lamp(x+4,dz)
  // Recessed floor drain, slotted steel grate and fasteners.
  box(x+5.85,.002,9.62,.277,.004,.277,0x454541)
@@ -2069,22 +2098,23 @@ function shadowRig38(f){
 }
 function cast10(dt){
  const eye=cam.position
- if(eye.z<5.2||eye.z>13||eye.x<0||eye.x>=16)return shadows38(dt)
- const side=eye.x<8?0:8,f=current()
+ const side=eye.x<8?0:8,f=threat18()
+ const wash=eye.z>=5.2&&eye.z<=13&&eye.x>=0&&eye.x<16
+ const action=f.root.visible&&['rush','drop','ceiling30','change'].includes(f.root.userData.phase)
+ if(!wash&&!action)return shadows38(dt)
  try{
-  for(const m of static25){
+  if(wash)for(const m of static25){
    if(!m.visible||!m.parent.visible||!m.layers.isEnabled(3))continue
    if(!m.boundingBox)m.computeBoundingBox()
    const box=m.boundingBox
    // Keep the doorway and all corridor casters. Exclude the sealed adjacent room.
    if((eye.z>7.1&&washHidden37(box,eye,side))||outsideWash38(box,eye)){hidden38.push(m);m.visible=false}
   }
-  for(const h of helpers)if(h.root.visible&&h.z>7.1&&((eye.z>7.1&&(h.x<side||h.x>side+8))||
+  if(wash)for(const h of helpers)if(h.root.visible&&h.z>7.1&&((eye.z>7.1&&(h.x<side||h.x>side+8))||
     (eye.z<9.9&&h.person.stall18&&stalls23.some(o=>Math.abs(h.x-o.x)<.25&&o.open===0)))){
    hidden38.push(h.root);h.root.visible=false
   }
-  if(f.root.visible&&(cpu6||coarse6||scale10<.9||breach)&&
-     ['ceiling30','drop','rush'].includes(f.root.userData.phase)){
+  if(action){
    shadowRig38(f);hidden38.push(f.root);f.root.visible=false
   }
   shadows38(dt)
@@ -2109,12 +2139,15 @@ function shadows38(dt){
  coverage.value+=(strength-coverage.value)*(1-Math.exp(-dt*16))
  const old=scene.overrideMaterial,rt=gl.getRenderTarget()
  scene.overrideMaterial=depth10
- if(coverage.value>.001&&currentLamp&&(currentLamp!==lit22||lampTime22>.066||level22!==level)){
+ // On slow frames stagger the two depth passes. A changed floor or lamp always wins.
+ const busy40=(cpu6||coarse6||scale10<.9)&&(breach||threat18().root.userData.phase==='rush')
+ const roof40=coverage.value>.001&&currentLamp&&(currentLamp!==lit22||lampTime22>(busy40?.098:.066)||level22!==level)
+ if(roof40){
   lit22=currentLamp;lampTime22=0
   roof.camera.position.copy(currentLamp);roof.camera.position.y=3.075
   roof.camera.up.set(0,0,-1);roof.camera.lookAt(currentLamp.x,0,currentLamp.z);roof.draw()
  }
- if(beam.value>.001&&(level22!==level||shadowTime22>(cpu6||coarse6?.051:.029)&&(eye.distanceToSquared(beamOrigin22)>.0036||beamDir22.dot(forward.value)<.9996||shadowTime22>.095))){
+ if(beam.value>.001&&(!busy40||!roof40||level22!==level||shadowTime22>.12||beamDir22.dot(forward.value)<.99)&&(level22!==level||shadowTime22>(cpu6||coarse6?.051:.029)&&(eye.distanceToSquared(beamOrigin22)>.0036||beamDir22.dot(forward.value)<.9996||shadowTime22>.095))){
   shadowTime22=0;level22=level;beamOrigin22.copy(eye);beamDir22.copy(forward.value)
   handheld.camera.position.set(.255,-.215,.025).applyQuaternion(cam.quaternion).add(eye)
   handheld.camera.lookAt(aim10.copy(eye).addScaledVector(forward.value,4));handheld.draw()
@@ -3883,6 +3916,20 @@ async function prepare23(){
     gl.setRenderTarget(tiny35);gl.render(warm35,cam)
     // Upload restroom-only vertex/instance buffers before play, in small
     // batches; never do the first upload on the door threshold.
+    // First-use morph texture packing and vertex uploads stay off the chase frame.
+    const models40=floors[0].warm40(),unique40=new Set()
+    // Prime one copy of each shared rig buffer, including hidden hands and hair.
+    floors[0].root.traverse(m=>{
+     if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||unique40.has(m.geometry))return
+     unique40.add(m.geometry);models40.push(new T.Mesh(m.geometry,m.material))
+    })
+    for(let i=0;i<models40.length;i+=4){
+     if(document.hidden||gpu6.isContextLost())return
+     warm35.children=models40.slice(i,i+4)
+     for(const m of warm35.children)m.frustumCulled=false
+     gl.render(warm35,cam);gl.setRenderTarget(prior35)
+     await yield33();gl.setRenderTarget(tiny35)
+    }
     const washMeshes=static25.filter(m=>m.userData.wash38)
     for(let i=0;i<washMeshes.length;i+=16){
      if(document.hidden||gpu6.isContextLost())return
@@ -4367,7 +4414,7 @@ const reveals23=[
  [ 1,.38,.59,.15,.39,.35,.58,3,.81],[-1,.46,.56,.10,.55,.18,.91,2,.72],
  [-1,.61,.51,.13,-.47,-.20,.79,0,.95],[ 1,.41,.45,.07,-.27,.44,.69,1,.86]
 ].map(([side,turn,span,onset,roll,fold,grasp,tone,rate])=>({side,turn,span,onset,roll,fold,grasp,tone,rate}))
-const ball23=new T.SphereGeometry(1,24,18)
+const ball23=new T.SphereGeometry(1,24,18),farBall40=new T.SphereGeometry(1,10,8)
 // Share immutable neutral face buffers. Morph targets remain local to each hunter.
 // Anticipation, strike, follow-up, release (seconds), lateral sweep,
 // starting height, neck roll, chin, hand gesture, and sound cue.
@@ -5590,6 +5637,15 @@ function buildStudent(profile,index){
   }
  }
 
+ const rounds40=[]
+ root.traverse(m=>{if(m.geometry===ball23)rounds40.push(m)})
+ let distant40=false
+ profile.detail40=()=>{
+  const far=root.position.distanceToSquared(cam.position)>(distant40?8:12)
+  if(far===distant40)return
+  distant40=far
+  for(const m of rounds40)m.geometry=far?farBall40:ball23
+ }
  profile.arms=limbs
  profile.pose18={hips,body,neck,head,knot,shade}
  if(profile.helper){
@@ -5757,6 +5813,40 @@ function buildStudent(profile,index){
   for(const l of limbs){l.thighMesh28.visible=true;l.thighMesh28.scale.set(1,1,1);l.shinMesh28.scale.set(1,1,1)}
   bow28=0;root.userData.shape28='student'
  }
+ function prepareTall40(source){
+   if(!tallFace32){
+    tallFace32=source.clone()
+    // Distinct temporal hollow, stronger brow ridge and smaller pointed
+    // chin with a real orbital depression; apply the sculpt consistently
+    // to all jaw morphs so the sockets do not float during the grab.
+    const sculpt=a=>{
+     for(let j=0;j<a.count;j++){
+      const x=a.getX(j),y=a.getY(j),z=a.getZ(j),u=Math.abs(x)/.094,v=y/.133
+      const f=T.MathUtils.smoothstep(z,.006,.07)
+      const g=(a,b,c,d)=>Math.exp(-(((u-a)/c)**2+((v-b)/d)**2))
+      const socket=g(.39,.13,.28,.17),temple=g(.79,.24,.27,.29),cheek=g(.55,-.13,.22,.19)
+      const chin=T.MathUtils.smoothstep(-v,.24,1.12)
+      a.setXYZ(j,x*(1-.08*temple-.073*chin+.047*f*cheek),y+.008*chin+.003*f*g(.42,.30,.24,.12),
+         z+f*(-.021*socket+.006*g(.44,.34,.25,.12)+.009*cheek-.009*g(.54,-.41,.24,.22)))
+     }
+    }
+    sculpt(tallFace32.attributes.position);tallFace32.computeVertexNormals()
+    tallFace32.morphAttributes.position.forEach((attr,i)=>{
+     const neutral=source.attributes.position
+     for(let j=0;j<attr.count;j++)attr.setXYZ(j,neutral.getX(j)+(attr.getX(j)-neutral.getX(j))*.64,neutral.getY(j)+(attr.getY(j)-neutral.getY(j))*.64,neutral.getZ(j)+(attr.getZ(j)-neutral.getZ(j))*.64)
+     sculpt(attr);const g=new T.BufferGeometry();g.setIndex(tallFace32.index);g.setAttribute('position',attr);g.computeVertexNormals()
+     tallFace32.morphAttributes.normal[i]=g.attributes.normal
+    })
+    tallFace32.computeBoundingSphere()
+   }
+   return tallFace32
+ }
+ if(!profile.helper)profile.warm40=()=>{
+  const list=[]
+  for(const form of forms39)list.push(new T.Mesh(form.face,face.material),new T.Mesh(form.coat,jacket.material))
+  list.push(new T.Mesh(prepareTall40(skins24[hallStyles26[8].face>>2].geo),face.material))
+  return list
+ }
  function applyHall26(id){
   const h=hall26=hallStyles26[id]
   root.userData.hall26=id;root.userData.hallName26=h.name
@@ -5775,31 +5865,7 @@ function buildStudent(profile,index){
   }
   root.userData.model39=id
   if(h.kind==='tall'){
-   if(!tallFace32){
-    tallFace32=face.geometry.clone()
-    // Distinct temporal hollow, stronger brow ridge and smaller pointed
-    // chin with a real orbital depression; apply the sculpt consistently
-    // to all jaw morphs so the sockets do not float during the grab.
-    const sculpt=a=>{
-     for(let j=0;j<a.count;j++){
-      const x=a.getX(j),y=a.getY(j),z=a.getZ(j),u=Math.abs(x)/.094,v=y/.133
-      const f=T.MathUtils.smoothstep(z,.006,.07)
-      const g=(a,b,c,d)=>Math.exp(-(((u-a)/c)**2+((v-b)/d)**2))
-      const socket=g(.39,.13,.28,.17),temple=g(.79,.24,.27,.29),cheek=g(.55,-.13,.22,.19)
-      const chin=T.MathUtils.smoothstep(-v,.24,1.12)
-      a.setXYZ(j,x*(1-.08*temple-.073*chin+.047*f*cheek),y+.008*chin+.003*f*g(.42,.30,.24,.12),
-         z+f*(-.021*socket+.006*g(.44,.34,.25,.12)+.009*cheek-.009*g(.54,-.41,.24,.22)))
-     }
-    }
-    sculpt(tallFace32.attributes.position);tallFace32.computeVertexNormals()
-    tallFace32.morphAttributes.position.forEach((attr,i)=>{
-     const neutral=face.geometry.attributes.position
-     for(let j=0;j<attr.count;j++)attr.setXYZ(j,neutral.getX(j)+(attr.getX(j)-neutral.getX(j))*.64,neutral.getY(j)+(attr.getY(j)-neutral.getY(j))*.64,neutral.getZ(j)+(attr.getZ(j)-neutral.getZ(j))*.64)
-     sculpt(attr);const g=new T.BufferGeometry();g.setIndex(tallFace32.index);g.setAttribute('position',attr);g.computeVertexNormals()
-     tallFace32.morphAttributes.normal[i]=g.attributes.normal
-    })
-    tallFace32.computeBoundingSphere()
-   }
+   prepareTall40(face.geometry)
    face.geometry=tallFace32;face.updateMorphTargets()
   }
   baseLen16=hairLen16.value=h.base
@@ -7576,6 +7642,10 @@ function breakPose(site,t){
   if(i===0||i===3)panel.rotation.x+=sx*Math.PI*T.MathUtils.smoothstep(a,.16,.76)
   panel.position.x+=sx*(.109*drift35*fall-.038*slide35)
   panel.position.z+=sz*(.18*Math.cos(5*site.side+i*1.67)*fall+.09*slide35)*(site.hall||sz<0?1:.24)
+  if(!site.hall&&sz<0){
+   // Clear the top cap while airborne and settle on the entry side of the screen.
+   panel.position.z=T.MathUtils.lerp(panel.position.z,7.72+.065*sx,T.MathUtils.smoothstep(a,0,.44))
+  }
   panel.rotation.y+=drift35*(.67*fall+.08*slide35)
   if(t<0)panel.rotation.z+=Math.sin(t*52+i)*.024*(.28+.72*parted)
   if(site.sheet37){
@@ -7596,6 +7666,10 @@ function breakPose(site,t){
    const spin=1-T.MathUtils.smoothstep(age,.64,.812)
    const bounce=.086*skip*skip*Math.abs(Math.sin(after*24))
    scatter.position.set(u+Math.cos(r)*radius,h*.5+.002+Math.max(0,3.23-4.91*a*a)+bounce,origin+Math.sin(r)*radius)
+   if(!site.hall&&scatter.position.y<1.91&&Math.abs(scatter.position.z-8.44)<.1+size*.6){
+    const cx=site.side?14.32:1.68
+    if(Math.abs(scatter.position.x-cx)<.94+size*.6)scatter.position.z=8.55+size*.6
+   }
    scatter.rotation.set(age*7*spin,r+a*3,age*4*spin);scatter.scale.set(size,h,size*(.45+.13*(i%4)))
    scatter.updateMatrix();dust.setMatrixAt(i,scatter.matrix)
   });dust.instanceMatrix.needsUpdate=true
@@ -7736,7 +7810,7 @@ function washTick(dt,previousZ){
 $('veil').onanimationend=()=>$('veil').classList.remove('impact')
 progress()
 
-const sheet5=$('sheet'),fiveMode=false
+const sheet5=$('sheet')
 let briefed32=false
 function duration5(){return [Math.floor(elapsed/60),Math.floor(elapsed%60)].map(n=>String(n).padStart(2,'0')).join(':')}
 function drawPlan(){
@@ -7778,8 +7852,8 @@ function showSheet(){
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.add('reviewing')
  sheet5.classList.toggle('field38',started)
- sheet5.classList.toggle('opening17',!started&&!fiveMode)
- if(!started&&!fiveMode){
+ sheet5.classList.toggle('opening17',!started)
+ if(!started){
   sheet5.querySelector('.brief').append($('resume'))
   $('title5').innerHTML='<img src="../assets/brand/logo-title.svg" width="440" height="183" alt="마지막 출석 · ONE MORE STUDENT">'
   $('goal').textContent='귀신을 피해 학생을 찾아 1층으로 탈출하세요.'
@@ -7787,12 +7861,12 @@ function showSheet(){
   $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>가까이 다가가 터치 · 우측 상단 일시정지':[
    ['WASD','이동'],['마우스','둘러보기'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
-  $('resume').textContent='게임 시작';sheet5.showModal();return
+  $('resume').textContent='게임 시작하기';sheet5.showModal();return
  }
- $('chapter').textContent=(started?'수색 시간  '+duration5():fiveMode?'특별실 구조':'수색 준비')
+ $('chapter').textContent=(started?'수색 시간  '+duration5():'수색 준비')
  $('title5').textContent=started?'일시정지':'마지막 하교'
- $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':fiveMode?'특별실 다섯 곳에서 학생을 구하세요.':'숨어 있는 학생 한 명을 찾으세요.'
- $('guideText').textContent=unlocked?guide():fiveMode?'남은 장소　'+rooms.filter(r=>!r.safe).map(r=>r.floor+'층 '+r.title).join(' · ')+'　어깨를 두드려 말을 건 뒤 구조하고 1층 운동장으로 나가세요.':'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
+ $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':'숨어 있는 학생 한 명을 찾으세요.'
+ $('guideText').textContent=unlocked?guide():'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
  $('keys').innerHTML=touch?'<span class="touchGuide31">왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러보세요.<br>앉기 버튼을 한 번 더 누르면 일어납니다.</span>':[
   ['WASD','이동'],['마우스','시점 전환'],['Shift','달리기'],['C','앉기 / 일어서기'],
   ['Q','뒤보기'],['F','손전등'],['E','문 · 학생 · 사물'],['L','잠금'],['G','조명'],['P','지도']
@@ -7809,7 +7883,7 @@ $('exposure').onclick=e=>{
  document.body.style.setProperty('--screen',v?'brightness(1.32)':'none')
 }
 $('resume').onclick=()=>{
- if(!started&&!fiveMode&&!briefed32){showMission32();return}
+ if(!started&&!briefed32){showMission32();return}
  if(!ready23){prepare23();return}
  if(!started)quiet22=Math.max(quiet22,elapsed+6)
  sheet5.close();sheet5.classList.remove('mission32');document.body.classList.remove('reviewing')
@@ -8315,7 +8389,7 @@ function frame(now){
  washTick(dt,oz)
  flightChase18.follow(dt,distance)
  const pursuer=threat18()
- if(pursuer.root.visible)pursuer.tick(dt,distance,running,crouch)
+ if(pursuer.root.visible){pursuer.tick(dt,distance,running,crouch);pursuer.detail40()}
  for(const h of helpers)if(h.root.visible){
   const dx=h.x-x,dz=h.z-z
   const d2=dx*dx+dz*dz,tapped=tap17?.person===h.person
@@ -8323,6 +8397,7 @@ function frame(now){
   const wing=h.x>16?16:0
   const otherBay=!h.person.stall18&&x>wing+2.21&&x<wing+9.7&&z<2.89&&z> -23.87&&
       Math.floor((3-z)/9)!==Math.floor((3-h.z)/9)
+  h.detail40()
   const pose=h.pose18.hips
   const covered39=h.person.stall18&&z<9.9&&stalls23.some(o=>Math.abs(h.x-o.x)<.25&&o.open===0&&!o.goal)
   const activeRoom=tapped||!covered39&&d2<342&&!otherBay
