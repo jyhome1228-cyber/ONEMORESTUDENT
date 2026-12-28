@@ -373,7 +373,17 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 <section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
 <div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
-<div id=count>학생 1명 찾기</div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
+<div id=count>학생 1명 찾기</div><style>
+#urgent{position:fixed;top:20%;left:0;right:0;text-align:center;color:white;font:900 clamp(32px,min(10vw,10vh),68px)/1.25 Gungsuh,"궁서","AppleMyungjo",serif;text-shadow:0 2px 6px black,0 0 12px black;background:linear-gradient(90deg,transparent,#07090bce 30% 70%,transparent);padding:.22em 0;pointer-events:none;z-index:20}
+#urgent.danger{color:#ff6559;text-shadow:0 2px 5px black,0 0 16px #a50000}
+#urgent small{display:block;font:700 clamp(16px,3vmin,22px)/1.5 sans-serif;color:white}
+
+#urgent{top:26%;line-height:1.32}
+#urgent small{margin-top:4px;letter-spacing:0}
+#urgent[hidden],body.caught15 #urgent,body.reviewing #urgent,#urgent:not([hidden])+#note{display:none!important}
+body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:black;pointer-events:auto}
+@media(max-height:480px){#urgent{top:16%}}
+</style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
 <button id=power aria-label="현재 공간 형광등 전환">조명</button><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
@@ -3187,7 +3197,20 @@ function whisper41(spot,at){
  src.onended=()=>{air.stop();voices18.delete(loc);env.disconnect();if(saying41===v)saying41=null}
  src.start(t);air.start(t);src.stop(t+span);air.stop(t+span)
 }
+let urgentTimer, rescueUntil=0
+function signal47(danger){
+ if(won||!started)return
+ const box=$('urgent')
+ if(!danger)rescueUntil=performance.now()+3800
+ box.hidden=false
+ box.classList.toggle('danger',danger)
+ box.firstChild.textContent=danger?'도망쳐!':'구조 완료'
+ box.lastChild.textContent=danger?(performance.now()<rescueUntil?'구조 완료 · 1층 운동장으로 탈출':'시야에서 벗어나 숨으세요'):'1층 운동장으로 탈출하세요'
+ clearTimeout(urgentTimer)
+ urgentTimer=setTimeout(()=>box.hidden=true,danger?2250:3400)
+}
 function notify(msg){
+ if(msg==='도망치세요!'){signal47(true);return}
  note.dataset.alert=/귀신|도망|쫓|위험|숨으|쾅|유리|깨진/.test(msg)
  if(note.textContent!==msg){note.textContent=msg;for(const a of note.getAnimations?.()||[])a.cancel();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)note.animate?.([{opacity:.28},{opacity:1}],{duration:180,easing:'ease-out'})}
  noticeUntil=performance.now()+(note.dataset.alert==='true'?2400:2100)
@@ -3599,10 +3622,13 @@ async function start45(){
  }catch(e){console.warn('School score unavailable',e)}
  finally{loading45=false}
 }
+let finalCry47
 function wake(){
  if(!window.AudioContext)return
  if(!ac){
-  ac=new AudioContext();warmHaunt16();setTimeout(prepareCries23,0);setTimeout(prepareHallCries26,40)
+  ac=new AudioContext()
+  fetch('./caught.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>finalCry47=b).catch(()=>{})
+  warmHaunt16();setTimeout(prepareCries23,0);setTimeout(prepareHallCries26,40)
   buf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
   const v=buf.getChannelData(0)
   for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1
@@ -4699,7 +4725,18 @@ function lose19(){
  $('finish').querySelector('p').textContent='추격하던 귀신에게 붙잡혔다.'
  $('recordTime').textContent='수색 시간　'+duration5()
  $('recordCaught').textContent='교실 문을 닫고 사물함이나 책상 아래에 숨으세요.'
- $('count').textContent='수색 실패';$('finish').showModal()
+ $('count').textContent='수색 실패'
+ document.body.classList.add('finalCry')
+ stopWhisper41()
+ if(finalCry47&&ac?.state==='running'){
+  const src=ac.createBufferSource(),gain=ac.createGain()
+  src.buffer=finalCry47;gain.gain.value=.64
+  src.connect(gain).connect(ac.destination);src.start()
+ }else hauntCue('caught',x,z)
+ setTimeout(()=>{
+  document.body.classList.remove('finalCry')
+  $('finish').showModal()
+ },2350)
 }
 // Save the escape route in absolute coordinates. The camera changes its origin
 // at a landing, but the same pursuer stays on the flight the player just left.
@@ -4944,15 +4981,20 @@ const hallDesign38=[
  [0,0,0,0,0,-.20]
 ]
 let hallBag26=[],lastHall26=-1
-function nextHall26(){
+function nextHall26(allowCrawl=false){
  if(!hallBag26.length){
-  hallBag26=hallStyles26.map((_,i)=>i)
+  hallBag26=hallStyles26.map((_,i)=>i).concat(10)
   for(let i=hallBag26.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1));[hallBag26[i],hallBag26[j]]=[hallBag26[j],hallBag26[i]]
   }
   if(hallBag26.at(-1)===lastHall26){
    const k=hallBag26.length-1;[hallBag26[0],hallBag26[k]]=[hallBag26[k],hallBag26[0]]
   }
+ }
+ // Keep the crawler available for level surfaces, never a standing ceiling drop.
+ if(!allowCrawl&&hallBag26.at(-1)===10){
+  if(hallBag26.length===1){hallBag26.pop();return nextHall26(false)}
+  hallBag26.unshift(hallBag26.pop())
  }
  return lastHall26=hallBag26.pop()
 }
@@ -5202,7 +5244,7 @@ const rigs41=[],gait41=[
  [.83,.18,-.13,.08],[1.13,.06,.07,.13],[.73,.26,-.06,.16],
  [1.22,.035,.01,.05],[.88,.21,.15,.2],[1.05,.12,-.19,.17],
  [.62,.17,-.14,.15],[.95,.24,.19,.14],[1.32,.08,-.04,.09],[.76,.29,.17,.22],[.7,.14,.12,.18]]
-let crawlFloor41=1+Math.floor(Math.random()*4),crawlUsed41=false
+let crawlUsed41=false
 const trail41=new T.InstancedMesh(new T.CircleGeometry(1,10),new T.MeshBasicMaterial({color:0x4c0d0a,transparent:true,opacity:.72,depthWrite:false}),96)
 trail41.count=0;trail41.frustumCulled=false;trail41.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(trail41)
 const stamp41=new T.Object3D()
@@ -6596,7 +6638,7 @@ function buildStudent(profile,index){
   skin.color.setHex(id===3?0x56504b:id===6?0x403c41:0x494344)
   handSkin16.color.setRGB(1.01,1.23,1.35)
   bind41(variant41)
-  if(crawl41){root.userData.hallName26='바닥을 기는 학생';uniform24(0x39332f,0x481819)}
+  if(crawl41){if(started)crawlUsed41=true;root.userData.shape28='crawler';root.userData.hallName26='바닥을 기는 학생';uniform24(0x39332f,0x481819)}
   shoe.color.setHex(id===6?0x34322b:0x222127)
   for(const l of limbs)l.posed=false
   hallVoice26.envelope=null;hallVoice26.called=false
@@ -6794,9 +6836,13 @@ function buildStudent(profile,index){
   const line=lane+side*.72
   if(root.visible||!free(line,start))return false
   resetGhost()
-  const low41=!crawlUsed41&&level===crawlFloor41
-  if(low41)crawlUsed41=true
-  applyHall26(low41?10:nextHall26())
+  const id41=!crawlUsed41?10:nextHall26(true)
+  if(id41===10){
+   crawlUsed41=true
+   hallBag26=hallBag26.filter(i=>i!==10)
+   lastHall26=10
+  }
+  applyHall26(id41)
   root.visible=true;root.position.set(line,0,start)
   angle=root.rotation.y=dir<0?0:pi
   phase=0;seen=0;goalX=line;goalZ=dir<0?4.73:-25.9
@@ -7007,6 +7053,7 @@ function buildStudent(profile,index){
   if(next!=='locker24')closeBay24()
   search22=null
   if(next==='rush'){
+   if(state!=='rush'&&state!=='change'&&!refuge)signal47(true)
    commit23=elapsed+10;blocked29=blockedRetry36=0
    surge35=(hall26?.kind==='headless'||identity24%4===2||Math.random()<.32)?{at:.7+Math.random()*.9,hold:.56+Math.random()*.39,called:false}:null
   }else surge35=null
@@ -7030,7 +7077,7 @@ function buildStudent(profile,index){
   slitShadow17.value=next==='peek'?1:0
   state=next;age=0;root.userData.phase=state
   document.getElementById('dot').style.opacity=next==='rush'||next==='caught'?'0':'1'
-  if(next==='change'){progress();note.textContent=''}
+  if(next==='change'){signal47(true);progress();note.textContent=''}
   if(next==='turn'||next==='change'&&!reveal23)hauntCue(next,root.position.x,root.position.z)
   if(next==='rush'&&!reveal23||next==='dash')hauntCue('break',root.position.x,root.position.z)
  }
@@ -7052,7 +7099,7 @@ function buildStudent(profile,index){
   return true
  }
  profile.pursue18=(a,heading)=>{
-  resetGhost();applyHall26(nextHall26())
+  resetGhost();applyHall26(nextHall26(true))
   angle=root.rotation.y=heading;phase=0
   root.position.set(a.x,a.h-floorY(),a.z)
   root.visible=true;hair16(0,clock,0,0,0)
@@ -8456,7 +8503,7 @@ function escapeObjective(){
  echoes8.cancel();flightChase18.reset(.31)
  indicator.color.setHex(0x88edb7)
  glowLamp17.visible=glowTile17.visible=true
- progress();notify('구조 완료 · 1층 운동장으로 탈출하세요')
+ progress();signal47(false)
  hit(840,.1,.19);hit(310,.12,.32,.14)
 }
 function finishRun(){
