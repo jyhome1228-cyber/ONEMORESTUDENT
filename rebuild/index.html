@@ -3490,7 +3490,7 @@ function use(lock=false,student=null){
  if(lock)return
 
  const actor34=threat18(),hunter=actor34.root
- const hostile34=['rush','turn','change','listen21','shelter34','retreat19'].includes(hunter.userData.phase)
+ const hostile34=['rush','turn','change','listen21','shelter34','retreat19','stare37'].includes(hunter.userData.phase)
  const escaped=hunter.visible&&!['hidden','caught','ceiling30','drop','peek','locker24'].includes(hunter.userData.phase)
     &&Math.hypot(hunter.position.x-x,hunter.position.z-z)<(hostile34?19:10)
  refuge={...o,yaw,pitch,escaped,entered:elapsed,torch30:active(torch)}
@@ -3850,11 +3850,12 @@ function reachGrip24(l,o,weight){
  l.hand.rotation.y+=(-l.s*1.19-l.hand.rotation.y)*weight
 }
 const insist24=[.21,.38,.28,.33,.45,.17,.31,.24,.29,.34,.19,.39,.36,.22,.42,.23]
-function planForce24(w,id){
+function planForce24(w,id,force37=false){
  const o=w.o
  if(won||refuge||o.stall||o.locked||o.open||o.goal||elapsed<nextForce24||
-    circuit(x,z)!==o.id-1||Math.random()>=insist24[id])return
- const start=w.hold-.25
+    circuit(x,z)!==o.id-1||!force37&&Math.random()>=insist24[id])return
+ const start=force37?.54:w.hold-.25
+ if(force37)w.events.length=0
  const e={k:'handle',start,duration:1.44,strikes:[.39,.51,.77],i:0,force24:true}
  w.force24=e;w.events.push(e)
  w.hold=start+1.53
@@ -5705,10 +5706,36 @@ function buildStudent(profile,index){
   return true
  }
  const wrap=a=>Math.atan2(sin(a),cos(a))
- const hunt19=()=>state==='rush'||state==='turn'||state==='change'
+ const hunt19=()=>state==='rush'||state==='turn'||state==='change'||state==='stare37'
  let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,retreat29=null
  const path19=[],back19=[]
  let shelter34=null,leave34=false,exposed34=0,surge35=null,retreatLost36=0,retreatStall36=0,blockedRetry36=0
+ let stare37=null,doorTried37=new Set()
+ function otherDoor37(o){return o.stall?null:doors.find(d=>d!==o&&!d.stall&&d.id===o.id&&Math.abs(d.z-o.z)>4)}
+ function flankChoice37(o){
+  const other=otherDoor37(o)
+  if(!other||doorTried37.has(other)||circuit(x,z)!==o.id-1)return null
+  const id=root.userData.hall26,smart=id>=0?id%2===0:identity24%3!==1
+  // Different personalities: some work the first door; others circle to the second.
+  if(smart&&(other.goal||other.open>.82||!other.locked||id===8||identity24%4===0))return other
+  return null
+ }
+ function flankDoor37(w,to){
+  if(!to||doorTried37.has(to))return false
+  still22(w.o);doorTried37.add(to);guard23=to
+  watch21=visit22(to);watch21.flank37=true;watch21.stage37='approach';watch21.walk=0
+  watch21.pace37=(root.userData.hall26%3===0?2.95:1.85)+.14*Math.random()
+  watch21.room37=to.id-1;watch21.source37=w.o
+  path19.length=0;search22=null;replan19=0;age=0
+  cue17('scuff',root.position.x,root.position.z)
+  return true
+ }
+ function stareAt37(p){
+  crossing16=null;seen=0;goalX=root.position.x;goalZ=root.position.z;veil20.value=1;shade.visible=true
+  stare37={hold:1.45+Math.random()*1.55,side:p.side,breath:false,heard:false}
+  path19.length=back19.length=0;back19.push(root.position.clone());replan19=0
+  switchTo('stare37');progress();cue17('scuff',root.position.x,root.position.z)
+ }
  // An actor can leave the scene only beyond the player's view, never next to them.
  function observed36(d){
   const dx=root.position.x-x,dz=root.position.z-z
@@ -5807,8 +5834,10 @@ function buildStudent(profile,index){
  profile.wait21=o=>{
   if(!hunt19()||!root.visible)return
   profile.path18=null
-  guard23=o;watch21=visit22(o)
-  planForce24(watch21,identity24)
+  guard23=o;doorTried37.add(o);watch21=visit22(o)
+  watch21.alt37=flankChoice37(o)
+  watch21.switch37=1.15+Math.random()*1.45
+  if(!watch21.alt37)planForce24(watch21,identity24)
   switchTo('listen21')
   notify('문 너머에서 발소리가 들린다')
  }
@@ -5823,6 +5852,8 @@ function buildStudent(profile,index){
  }
  let search22=null,commit23=0,guard23=null
  function switchTo(next){
+  if(next!=='stare37')stare37=null
+  if(next==='hidden'||next==='patrol')doorTried37.clear()
   if(next!=='shelter34'&&shelter34){shelter34.spot.searching34=false;shelter34=null}
   if(next==='hidden'||next==='patrol'){leave34=false;exposed34=0}
   if(next!=='locker24')closeBay24()
@@ -6006,7 +6037,9 @@ function buildStudent(profile,index){
     const strength=dist<2.1?4.5:noise?3.35:lit?2.6:headOn>.12?2.05:walking?1.85:1.12
     p.detect=aware?Math.min(1.5,p.detect+dt*strength):Math.max(0,p.detect-dt*1.6)
     if(aware&&p.detect>(p.feint&&state==='patrol'&&dist>4?.85:.48)){
-     if(!p.feint&&headOn>.38&&dist<7.4){notice22()}
+     const watcher37=[1,5,7].includes(root.userData.hall26)
+     if(watcher37&&headOn>.22&&dist>6.35&&dist<12.2&&state!=='withdraw20'){stareAt37(p)}
+     else if(!p.feint&&headOn>.38&&dist<7.4){notice22()}
      else{p.turnFrom=angle;p.delay=.19+Math.random()*.34;p.watched=0;p.warned=false;switchTo('heelturn');cue17('scuff',pos.x,pos.z);progress()}
     }
    }
@@ -6037,14 +6070,52 @@ function buildStudent(profile,index){
     }
    }
   }
-  let targetX21=x,targetZ21=z,face21=false,event22=null
+  if(state==='stare37'&&stare37){
+   const q=stare37
+   // It is still alive and tracking the player. Proximity shortens the delay.
+   if(age>.42&&!q.breath){q.breath=true;cue17('breath',pos.x,pos.z)}
+   if(age>Math.min(q.hold-.22,1.18)&&!q.heard){q.heard=true;cue17('inhale',pos.x,pos.z)}
+   if(age>=q.hold||dist<3.65&&age>.36){goalX=x;goalZ=z;switchTo('rush');progress()}
+  }
+  let targetX21=x,targetZ21=z,face21=false,event22=null,flankTravel37=false
   if(watch21){
-   const w=watch21,o=w.o
-   // Hold the grip until the opening clears a body. If the panel
-   // reverses on an obstruction, stay outside rather than rush into it.
-   if(w.pulled24&&!o.goal){guard23=null;profile.safe19();return}
-   if(w.pulled24?o.open>=.82:o.goal||o.open>.02){
-    still22(o);watch21=null;switchTo('rush');age=.22
+   let w=watch21,o=w.o
+   // After examining the lock, some ghosts move along the corridor to the other door.
+   if(w.alt37&&w.t>w.switch37&&(!o.goal||o.open<.82)&&circuit(x,z)===o.id-1){
+    const alt=w.alt37
+    if(flankDoor37(w,alt)){w=watch21;o=w.o}
+   }
+   if(!o.stall&&circuit(x,z)!==o.id-1&&!refuge&&(w.flank37||clear(x,z))){
+    still22(o);watch21=null;switchTo('rush');age=.18
+   }else if(w.flank37&&w.stage37){
+    w.walk+=dt
+    const ready=o.open>=.83&&o.goal===1&&!o.locked
+    const cx=o.x-.89,cz=o.z
+    if(w.stage37==='approach'){
+     targetX21=cx;targetZ21=cz;flankTravel37=true
+     if(Math.hypot(pos.x-cx,pos.z-cz)<.29){
+      w.walk=0;path19.length=0;search22=null;replan19=0
+      if(ready)w.stage37='cross'
+      else{
+       w.stage37=null;w.t=0;flankTravel37=false
+       if(!o.locked&&!o.goal&&Math.random()<.78)planForce24(w,identity24,true)
+      }
+     }
+    }
+    if(w.stage37==='cross'){
+     if(pos.x>o.x+.44&&Math.abs(pos.z-o.z)<.89){
+      still22(o);watch21=null;guard23=null;switchTo('rush');age=.18;flankTravel37=false
+     }else if(!ready){w.stage37='approach';w.walk=0}
+     else{targetX21=o.x+.77;targetZ21=o.z;flankTravel37=true}
+    }
+    if(watch21&&w.stage37&&w.walk>13.5){profile.safe19();return}
+   }else if(w.pulled24&&!o.goal){guard23=null;profile.safe19();return}
+   else if(o.open>=.83&&o.goal===1){
+    if(w.flank37){w.stage37='cross';w.walk=0;targetX21=o.x+.77;targetZ21=o.z;flankTravel37=true}
+    else{still22(o);watch21=null;switchTo('rush');age=.22}
+   }else if(o.goal===1){
+    // Wait on the safe side until the sliding leaf is genuinely out of the path.
+    targetX21=o.stall?o.x:o.x-.83;targetZ21=o.stall?o.z-.82:o.z;face21=true
    }else{
     w.walk+=dt
     const cx=o.stall?o.x:o.x-.83,cz=o.stall?o.z-.82:o.z
@@ -6053,14 +6124,19 @@ function buildStudent(profile,index){
     targetX21=cx+(o.stall?pace34:.135*Math.sin(t*2.8))
     targetZ21=cz+(o.stall?.08*Math.sin(t*2.3):pace34)
     face21=t>0
-    planGlass35(w,identity24,hall26);event22=act22(w,t)
+    if(!w.alt37)planGlass35(w,identity24,hall26)
+    event22=act22(w,t)
     if(w.force24)pullDoor24(w,t,pos)
     if(event22){
      const e=event22,approach=o.stall?o.x:o.g.position.x-(e.smash35?.49:e.glass?.395:.61)
      targetX21+=(approach-targetX21)*e.blend
      targetZ21+=((o.stall?o.z-.64:cz+e.z)-targetZ21)*e.blend
     }
-    if(t>w.hold||(!w.t&&w.walk>10.3)||w.walk>Math.max(15,w.hold+9)){profile.safe19();return}
+    if(t>w.hold||(!w.t&&w.walk>10.3)||w.walk>Math.max(15,w.hold+9)){
+     const other=otherDoor37(o)
+     if(other&&(other.goal||other.open>.82)&&circuit(x,z)===o.id-1&&flankDoor37(w,other)){return}
+     profile.safe19();return
+    }
    }
   }
   let hiding34=state==='shelter34'?shelter34:null,peek34=0,faceShelter34=false
@@ -6095,7 +6171,7 @@ function buildStudent(profile,index){
    if(q.walk>q.limit&&q.checks>=3||q.walk>24){profile.safe19();return}
   }
   const hunting=hunt19()
-  const routing21=hunting||!!watch21||!!hiding34
+  const routing21=hunting&&state!=='stare37'||!!watch21||!!hiding34
   let obstructed29=false
   if(routing21&&!track){
    const last=path19[path19.length-1]
@@ -6166,7 +6242,7 @@ function buildStudent(profile,index){
    grabBeat24()
   }
   let tx=goalX,tz=goalZ,speed=0
-  const stroll=state==='patrol',dash=state==='dash'
+  const stroll=state==='patrol',dash=state==='dash',staring37=state==='stare37'
   const ignoring=state==='ignore',pivoting=state==='heelturn'
   const snap17=pivoting?T.MathUtils.smoothstep(age,crossing16.delay-.09,crossing16.delay+.31):0
   const shoulder17=ignoring?Math.sin(pi*Math.min(1,age/.64)):0
@@ -6212,7 +6288,8 @@ function buildStudent(profile,index){
    }
   }
   if(hiding34)speed=faceShelter34?0:Math.min(ghostPace25,Math.hypot(tx-pos.x,tz-pos.z)>3.2?ghostPace25:1.43)
-  if(watch21)speed=face21?(event22?2.82:1.39):Math.min(ghostPace25,.85+dist*.67)
+  if(watch21)speed=flankTravel37?Math.min(ghostPace25,watch21.pace37??2.25):face21?(event22?2.82:1.39):Math.min(ghostPace25,.85+dist*.67)
+  if(staring37){speed=0;tx=pos.x;tz=pos.z}
   if(state==='retreat19'){
    while(back19.length&&pos.distanceTo(back19[back19.length-1])<.34)back19.pop()
    while(back19.length&&!clear(back19[back19.length-1].x,back19[back19.length-1].z))back19.pop()
@@ -6249,7 +6326,7 @@ function buildStudent(profile,index){
    tx=a.x;tz=a.z;relay21=a
   }
   const walkAngle21=Math.atan2(tx-pos.x,tz-pos.z)
-  const desired=faceShelter34?Math.atan2(hiding34.spot.x-pos.x,hiding34.spot.z-pos.z):face21?Math.atan2(watch21.o.x-pos.x,watch21.o.z+(event22?.z||0)*(event22?.blend||0)-pos.z):state==='caught'?aim:walkAngle21,err=wrap(desired-angle)
+  const desired=staring37?aim:faceShelter34?Math.atan2(hiding34.spot.x-pos.x,hiding34.spot.z-pos.z):face21?Math.atan2(watch21.o.x-pos.x,watch21.o.z+(event22?.z||0)*(event22?.blend||0)-pos.z):state==='caught'?aim:walkAngle21,err=wrap(desired-angle)
   bank21=ease(bank21,state==='rush'?T.MathUtils.clamp(err,-.94,.94):0,9)
   if(pivoting)angle=crossing16.turnFrom+wrap(aim-crossing16.turnFrom)*snap17
   else if(state==='turn'&&age>(reveal23?.075:.13)){
@@ -6259,7 +6336,7 @@ function buildStudent(profile,index){
   else if(launch22)angle+=wrap(aim-angle)*(1-Math.exp(-dt*7))
   else if(state!=='turn')angle+=err*(1-Math.exp(-dt*(state==='change'?6:state==='rush'||state==='caught'?19:4)))
   if(stroll||dash)twist=ease(twist,T.MathUtils.clamp(wrap(aim-angle),-1.44,1.44),stroll?5:19)
-  const look=state==='turn'||state==='change'||state==='rush'
+  const look=state==='turn'||state==='change'||state==='rush'||staring37
   if(ignoring)twist=ease(twist,shoulder17*T.MathUtils.clamp(wrap(aim-angle)*2,-.68,.68),13)
   else if(pivoting)twist=ease(twist,T.MathUtils.clamp(wrap(aim-angle),-1.37,1.37)*T.MathUtils.smoothstep(age,crossing16.delay-.23,crossing16.delay+.07),27)
   else if(!stroll&&!dash)twist=ease(twist,look&&(state!=='turn'||age>.079)?T.MathUtils.clamp(wrap(desired-angle),-1.54,1.54):0,state==='turn'?28:16)
@@ -6325,7 +6402,7 @@ function buildStudent(profile,index){
   const contact=state==='caught'?Math.sin(Math.min(1,age/.68)*pi):0
   const tension=state==='change'?sin(age*pi/span23):0
   const onset23=reveal23?.onset??.127
-  morph=ease(morph,pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,Math.max(0,onset23-.1),onset23+(reveal23?.133:.211)):dash||(departing&&crossing16.fast)||state==='rush'||state==='listen21'||state==='shelter34'||state==='retreat19'||state==='caught'?1:0,19)
+  morph=ease(morph,staring37?.84:pivoting?snap17:state==='change'?T.MathUtils.smoothstep(age,Math.max(0,onset23-.1),onset23+(reveal23?.133:.211)):dash||(departing&&crossing16.fast)||state==='rush'||state==='listen21'||state==='shelter34'||state==='retreat19'||state==='caught'?1:0,19)
   if(ignoring&&dist<2.64){
    // A short involuntary look as the two shoulders cross.
    const startle20=Math.exp(-(((dist-1.47)/.43)**2))
@@ -6382,6 +6459,12 @@ function buildStudent(profile,index){
   body.rotation.z+=.147*bank21
   neck.rotation.y+=.18*bank21+(face21?.18*sin(age*3.4):0)
   if(face21)neck.rotation.z+=.27*sin(age*2.1)
+  if(staring37){
+   const q=stare37,tilt37=T.MathUtils.smoothstep(age,.26,.91)
+   neck.rotation.z+=(q?.side??1)*.28*tilt37;neck.rotation.x+=.14*sin(age*2.9)-.18*tilt37
+   hips.position.y+=.014*sin(age*3.8)-.045*T.MathUtils.smoothstep(age,(q?.hold??2)-.38,q?.hold??2)
+   body.rotation.x+=.07*tilt37;body.rotation.y+=.035*sin(age*2.1)
+  }
   if(hiding34&&peek34>0){
    const side=hiding34.side*(hiding34.checks%2?1:-1),below=!hiding34.spot.locker
    // Weight shifts into a shallow squat; the head and upper body follow the real skeleton.
@@ -6782,6 +6865,7 @@ function buildStudent(profile,index){
   face.morphTargetInfluences[1]=morph*response24*sculpt27
   actorLight.value=(event22?.glass?.28*event22.blend:0)+(ignoring||pivoting?.56+.44*snap17:stroll?.52+.16*wind16:.018+.982*morph)*((.84+.21*cos(pos.z*1.39)+.59*morph)*(.085+.68*(levels[circuit(pos.x,pos.z)]??0))+.23*morph+beam.value*.38*Math.max(0,Math.cos(aim-yaw))**26)
   if(hall26)actorLight.value+=.075*beam6*(1-T.MathUtils.smoothstep(dist,2.3,9.5))
+  if(staring37)actorLight.value+=.13+.07*beam6
   if(hiding34)actorLight.value+=.105*(1-T.MathUtils.smoothstep(dist,2.6,8.0))+.045*peek34
   if(event22?.through35)actorLight.value+=.24*event22.through35
   if(state==='caught')actorLight.value+=.09+.22*impact24
@@ -7550,7 +7634,7 @@ const haunt7=(()=>{
  return function encounter22(dt,distance,oz17){
   const dir=forward.value,phase=current().root.userData.phase
   if(level!==lastFloor){lastFloor=level;end();first16=!current().passed17;wait=rand(2.6,6);nextPeek17=elapsed+.9;consider17=null;return}
-  if(elapsed<quiet22||unlocked||won||refuge||echoes8.busy||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','ceiling30','drop'].includes(phase))){
+  if(elapsed<quiet22||unlocked||won||refuge||echoes8.busy||breach||z< -27||z>6.8||(current().root.visible&&['turn','change','rush','caught','ceiling30','drop','stare37'].includes(phase))){
    if(scene7)end()
    if(phase==='caught'){first16=false;wait=9;walked=0;nextPeek17=elapsed+5}
    return
