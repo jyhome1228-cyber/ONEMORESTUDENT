@@ -369,7 +369,7 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 </style>
 <div id="boot33" role="status"><img src="../assets/brand/logo-title.svg" alt="마지막 출석"><span>학교에 들어가는 중…</span></div>
 <dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span id=chapter></span></div>
-<div class=filegrid><section class=brief><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
+<div class=filegrid><section class=brief><h1 id=title5></h1><div id=pauseStatus60 hidden><span>학생 구조</span><strong id=pauseRescue60>0 / 1</strong></div><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
 <section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
 <div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>STAGE 01 · ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <style>
@@ -416,7 +416,7 @@ body.reviewing #effort57,body.caught15 #effort57{display:none}
 body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:black;pointer-events:auto}
 @media(max-height:480px){#urgent{top:16%}}
 </style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">스테이지 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>스테이지 2는 준비 중입니다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=1"><script src="./stage-guide.js?v=1"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=2"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="./stage-guide.js?v=2"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
 function load(n=0){
@@ -4362,8 +4362,7 @@ function updateUse(dt){
  }
 }
 
-let lastSprintKey58=-Infinity
-const sprintInputRecent58=()=>keys.ShiftLeft||keys.ShiftRight||performance.now()-lastSprintKey58<750
+// Sprint is input-only. Visible focus/pointer-lock changes never open the pause dialog.
 onkeydown=e=>{
  if(won)return
  if(paused){
@@ -4373,7 +4372,7 @@ onkeydown=e=>{
   return
  }
  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(!e.repeat)showSheet();return}
- if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='Shift'){e.preventDefault();lastSprintKey58=performance.now();keys[e.code==='ShiftRight'?'ShiftRight':'ShiftLeft']=true;return}
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='Shift'){e.preventDefault();keys[e.code==='ShiftRight'?'ShiftRight':'ShiftLeft']=true;return}
  if(e.code==='Space'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   e.preventDefault();if(!e.repeat)pivotRun50()
   return
@@ -4390,7 +4389,7 @@ onkeydown=e=>{
  keys[e.code]=true
 }
 onkeyup=e=>{
- if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='Shift'){lastSprintKey58=performance.now();if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys[e.code]=false;else keys.ShiftLeft=keys.ShiftRight=false;return}
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='Shift'){if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys[e.code]=false;else keys.ShiftLeft=keys.ShiftRight=false;return}
  keys[e.code]=false
  if(e.code==='KeyQ')skipRear50=false
  if(e.code==='KeyS')reverse50=false
@@ -4414,7 +4413,7 @@ function turn(dx,dy){
 }
 function fallback(){
  mouseFallback=true
- hint.textContent='마우스로 둘러보기 · 화면 가장자리에서 계속 회전 · Esc 해제'
+ hint.textContent='마우스로 둘러보기 · 화면 클릭으로 다시 고정 · P 일시정지'
 }
 $('finish').oncancel=e=>e.preventDefault()
 $('restart').onpointerdown=e=>{e.preventDefault();location.reload()}
@@ -4465,7 +4464,12 @@ function reset(keepStance31=false){
  for(const el of [rear,run])mark(el,false)
  if(!keepStance31)mark(duck,false)
 }
-onblur=()=>{if(started&&!won&&!paused){if(!document.hidden&&sprintInputRecent58()){reset(true);if(!document.pointerLockElement)fallback();return}showSheet()}}
+onblur=()=>{
+ if(!started||won||paused)return
+ if(document.hidden){showSheet();return}
+ // Release stuck movement keys, but do not pause a visible game on browser/OS focus churn.
+ reset(true);if(!document.pointerLockElement&&!touch)fallback()
+}
 // A single submitted frame at a time prevents a GPU backlog across windows.
 let fence23=null,pending23=0,waiting23=false,lastSubmit23=-1
 let retry59=0
@@ -4773,12 +4777,17 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){onblur();park10()}else if(!paused){wake10();schedule23()}else if(!ready23){wake10();prepare23()}
 })
 window.addEventListener('blur',()=>{if(started&&paused)park10()})
-window.addEventListener('pagehide',()=>{onblur();park10()})
+window.addEventListener('pagehide',()=>{if(started&&!won&&!paused)showSheet();park10()})
 window.addEventListener('pageshow',()=>{if(!paused)schedule23()})
 window.addEventListener('focus',()=>{if(!paused){wake10();schedule23()}})
 document.onpointerlockchange=()=>{
  mouseFallback=false;edge=0;firstMove=!!document.pointerLockElement
- if(!firstMove&&started&&!paused&&!won){if(!document.hidden&&sprintInputRecent58()){fallback();return}showSheet()}
+ if(!firstMove&&started&&!paused&&!won){
+  if(document.hidden){showSheet();return}
+  // Pointer lock can be lost by the browser without a deliberate pause, including modifier keys.
+  // Keep the simulation live and allow click-to-lock; P/Escape key events still explicitly pause.
+  if(!touch)fallback()
+ }
 }
 // Level-specific 2 m spatial bins for avatar and pursuit collision tests.
 const wallBins14=floors.map((_,i)=>{
@@ -9190,6 +9199,8 @@ function showSheet(){
  document.body.classList.add('reviewing')
  sheet5.classList.toggle('field38',started)
  sheet5.classList.toggle('opening17',!started)
+ $('pauseStatus60').hidden=!started
+ $('pauseRescue60').textContent=unlocked?'1 / 1':'0 / 1'
  if(!started){
   sheet5.querySelector('.brief').append($('resume'))
   $('title5').innerHTML='<img src="../assets/brand/logo-title.svg" width="440" height="183" alt="마지막 출석 · ONE MORE STUDENT">'
@@ -9201,7 +9212,7 @@ function showSheet(){
   $('keys').append(fieldKeys50.querySelector('.tips52').cloneNode(true))
   $('resume').textContent='게임 시작하기';window.OMSStageGuide?.opening(sheet5,$('resume'));sheet5.showModal();return
  }
- $('chapter').textContent=(started?'STAGE 01 · 수색 시간  '+duration5():'STAGE 01 · 수색 준비')
+ $('chapter').textContent=(started?'STAGE 01 · '+duration5():'STAGE 01 · 수색 준비')
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':'숨어 있는 학생 한 명을 찾으세요.'
  $('guideText').textContent=unlocked?guide():'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
@@ -9210,7 +9221,7 @@ function showSheet(){
   ['Q','뒤보기'],['F','손전등'],['E','문 · 학생 · 사물'],['L','잠금'],['G','조명'],['P','지도']
  ].map(([k,label])=>'<span><kbd>'+k+'</kbd>'+label+'</span>').join('')
  sheet5.querySelector('.footbar').append($('resume'))
- $('resume').innerHTML=(started?'계속 수색':'수색 시작')+(!touch&&started?'<kbd>Esc / P</kbd>':'')
+ $('resume').innerHTML=(started?'계속 수색하기':'수색 시작')+(!touch&&started?'<kbd>P / Esc</kbd>':'')
  if(heard53&&!unlocked)$('guideText').textContent=leadFloor53+'층에서 학생의 인기척이 들렸다. '+$('guideText').textContent
  drawPlan();sheet5.showModal()
 }
