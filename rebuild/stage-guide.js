@@ -46,6 +46,9 @@
     const image=new Image();image.src=new URL(stages[i].image,assetBase).href;imageCache.set(i,image);
   }
   function opening(target,button){
+    // Preload the failure artwork even when the player skips onboarding.
+    preload(3);
+    imageCache.get(3)?.decode().catch(()=>{});
     sheet=target;resume=button;
     sheet.classList.add('stageSelect');
     if(!menu){
