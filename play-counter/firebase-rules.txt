@@ -1,8 +1,8 @@
 // Merge this match block into the existing Firestore rules; do not overwrite other collections.
 // Create omsStats/playCount with integer field total: 0 in the Firebase console first.
-// Enable Anonymous and Email/Password sign-in; issue admin custom claim (admin: true) to intended account.
+// Enable Anonymous and Email/Password sign-in. Replace REPLACE_WITH_ADMIN_UID with the UID of the administrator in Authentication > Users. Alternatively use the admin custom claim.
 match /omsStats/playCount {
-  allow get: if request.auth != null && request.auth.token.admin == true;
+  allow get: if request.auth != null && (request.auth.uid == 'REPLACE_WITH_ADMIN_UID' || request.auth.token.admin == true);
   allow list, create, delete: if false;
   allow update: if request.auth != null
     && request.auth.token.firebase.sign_in_provider == 'anonymous'
