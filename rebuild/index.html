@@ -441,6 +441,11 @@ function loadTexture33(src,onLoad){
  textureJobs33.push(done)
  return textureLoader33.load(src,t=>{try{onLoad?.(t)}finally{finish(t)}},undefined,()=>finish(null))
 }
+// Do not allocate a WebGL world for pre-opened background tabs.
+if(document.hidden)await new Promise(resolve=>{
+ const show65=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',show65);resolve()}}
+ document.addEventListener('visibilitychange',show65);show65()
+})
 let built33=false
 await yield33()
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.04,65),gl=new T.WebGLRenderer({antialias:false,powerPreference:"high-performance"})
@@ -2944,6 +2949,9 @@ mat.onBeforeCompile=s=>{
  lit+=reach*(.47*(dot(micro,eye)-dot(N,eye))+(oak?.34:.15)*sheen);
  lit=max(lit,vec3(.003));
  }
+ // Keep the same geometry, contact shadows, timber, moss, rain and torch
+ // on software WebGL. Avoid JIT compiling the extra weathering layers there.
+ #if ${cpu6?0:1}
  // Mineral wash, tide lines and varying surface roughness under raking light.
  float pores=texture2D(plaster,ageUV*.51).g;
  if(oak && p.y>.39 && p.y<.93 && p.z<3. && p.z> -24. && localX>2. && localX<9.7){
@@ -3144,6 +3152,7 @@ mat.onBeforeCompile=s=>{
    outgoingLight*=mix(vec3(1.),vec3(.61,.49,.31),(1.-smoothstep(.02,.115,ring36))*smoothstep(.33,.6,pores));
   }
  }
+ #endif
  // Roll off flashlight highlights on porcelain and preserve the black LCD surface.
  if(wash && mod(p.x,8.)>7.065 && mod(p.x,8.)<7.68 && p.y>.93 && p.y<1.09){
   lit*=.69/(1.+lit*.42);
@@ -4880,7 +4889,7 @@ function submit23(){
   if(status===gpu6.TIMEOUT_EXPIRED){
    // If the driver is busy leave the queue bounded and give other tabs time.
    if(++polls57===12)gpu6.flush()
-   if(performance.now()-issued58>2400){
+   if(performance.now()-issued58>(cpu6?5200:2400)){
     cancel23();showSheet()
     $('guideText').textContent='그래픽 응답이 지연돼 수색을 멈췄습니다. 현재 위치에서 계속할 수 있습니다.'
     return
@@ -4910,6 +4919,27 @@ function park10(){
  lit22=null;level22=0;lampTime22=shadowTime22=1
  gl.renderLists.dispose()
 }
+// Unload inactive GPU resources without discarding positions or CPU assets.
+let trim65=0
+document.addEventListener('visibilitychange',()=>{
+ clearTimeout(trim65)
+ if(!document.hidden)return
+ trim65=setTimeout(()=>{
+  if(!document.hidden||!built33||!paused||building23||gpu6.isContextLost())return
+  const buffers=new Set(),images=new Set()
+  scene.traverse(m=>{
+   if(m.geometry)buffers.add(m.geometry)
+   if(m.isInstancedMesh)m.dispose()
+   for(const a of Array.isArray(m.material)?m.material:[m.material]){
+    if(a?.map)images.add(a.map)
+    if(a?.normalMap)images.add(a.normalMap)
+   }
+  })
+  for(const g of buffers)g.dispose()
+  for(const t of images)if(!t.isRenderTargetTexture)t.dispose()
+  gl.renderLists.dispose()
+ },15000)
+})
 function wake10(){
  if(document.hidden)return
  if(!parked10)return
