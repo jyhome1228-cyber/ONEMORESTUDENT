@@ -371,7 +371,7 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 <dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span id=chapter></span></div>
 <div class=filegrid><section class=brief><h1 id=title5></h1><div id=pauseStatus60 hidden><span>학생 구조</span><strong id=pauseRescue60>0 / 1</strong></div><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
 <section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
-<div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>STAGE 01 · ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
+<div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>CHAPTER 01 · ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <style>
 #fieldKeys50{position:fixed;right:var(--edge);top:calc(max(20px,env(safe-area-inset-top)) + 48px);pointer-events:none;display:grid;gap:5px;padding:9px 10px 10px 22px;background:linear-gradient(90deg,transparent,#050a0dbf 24%);color:#d1dbd8;text-shadow:0 1px 4px #000;font:500 12px/1.35 system-ui;letter-spacing:-.025em}
 #fieldKeys50 span{display:flex;align-items:center;justify-content:flex-end;gap:9px;white-space:nowrap}
@@ -418,8 +418,8 @@ body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:
 #actions #student11:disabled{opacity:.72;cursor:default}
 #actions:has(#student11:not([hidden])) #student11{border-color:#bf806b;color:#efc9b7;background:linear-gradient(90deg,#28130fef,#100b09e8)}
 #actions:has(#student11:not([hidden])) #action{border-left-color:#8c9884}
-</style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">스테이지 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>스테이지 2는 준비 중입니다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=8"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=7"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+</style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">챕터 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>챕터 2 · 야간경비는 오픈 예정입니다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=9"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=8"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
 function load(n=0){
@@ -9352,7 +9352,7 @@ function showSheet(){
   $('keys').append(fieldKeys50.querySelector('.tips52').cloneNode(true))
   $('resume').textContent='게임 시작하기';window.OMSStageGuide?.opening(sheet5,$('resume'));sheet5.showModal();return
  }
- $('chapter').textContent=(started?'STAGE 01 · '+duration5():'STAGE 01 · 수색 준비')
+ $('chapter').textContent=(started?'CHAPTER 01 · '+duration5():'CHAPTER 01 · 수색 준비')
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':'숨어 있는 학생 한 명을 찾으세요.'
  $('guideText').textContent=unlocked?guide():'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
