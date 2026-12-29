@@ -3377,7 +3377,15 @@ function watchPose(snap=false,dt=0){
   slot.tape.position.y=.75-slot.tape.scale.y/2
  }
 }
-let visitor9=null,figure9=null,trail10=null
+let visitor9=null,figure9=null,trail10=null,reportPatrol10=false
+function reportClear10(){
+ if(!reportPatrol10||won||visitor9||trail10||refuge||breach)return
+ const ghost=threat18().root
+ if(ghost.visible&&['ambush38','rush','change','turn','drop','caught'].includes(ghost.userData.phase))return
+ if(urgentUntil56>elapsed&&$('urgent').classList.contains('danger'))return
+ reportPatrol10=false
+ signal47(false)
+}
 function followWindow10(){
  const v=trail10
  if(!v)return
@@ -3406,6 +3414,7 @@ function followWindow10(){
 function watchTick(dt){
  watchPose(false,dt)
  followWindow10()
+ reportClear10()
  const v=visitor9
  if(!v)return
  const t=elapsed-v.start
@@ -3441,7 +3450,7 @@ function watchUse(o){
  const floorClear=!watch.floorRemaining(level)
  if(floorClear){spent57=wind57=0;mix57(0);prepareNextPatrolActor()}
  hit(430,.16,.24);hit(180,.12,.22,.2);progress()
- if(watch.complete){notify('순찰 완료 · 1층 동쪽 경비실로 복귀하세요');signal47(false)}
+ if(watch.complete){reportPatrol10=true;reportClear10()}
  else if(floorClear)notify(level+'층 순찰 완료 · 체력 회복 · 남은 창문 '+watch.remaining+'개')
  else notify(level+'층 창문 폐쇄 · 남은 창문 '+watch.remaining+'개')
 }

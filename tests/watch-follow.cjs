@@ -32,3 +32,15 @@ for(const condition of [{level:2},{refuge:true},{elapsed:4},{won:true},{flightCh
  assert.equal(s.attempts.length,0);assert.equal(s.state.trail10,null)
 }
 console.log('Window handoff checks passed')
+const report=source.slice(source.indexOf('function reportClear10()'),source.indexOf('function followWindow10()'))
+let signals=0
+const state={reportPatrol10:true,visitor9:{},trail10:null,won:false,refuge:false,breach:null,elapsed:5,urgentUntil56:0,
+ threat18:()=>({root:{visible:false}}),signal47:()=>signals++,$:()=>({classList:{contains:()=>true}})}
+const check=require('node:vm').runInNewContext(report+';reportClear10',state)
+check()
+state.visitor9=null; state.trail10={};check()
+state.trail10=null;state.threat18=()=>({root:{visible:true,userData:{phase:'rush'}}});check()
+state.threat18=()=>({root:{visible:false}});state.urgentUntil56=6;check()
+assert.equal(signals,0)
+state.elapsed=7;check();check()
+assert.equal(signals,1)
