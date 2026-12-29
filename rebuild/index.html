@@ -394,8 +394,8 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 @media(max-height:500px) and (orientation:landscape) and (min-width:600px){.touch #fieldKeys50{display:grid}}
 @media(max-height:370px){#fieldKeys50 .tips52{display:none}}
 </style>
-<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌아 달리기<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>학생 확인<kbd>R</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 · 이동 중 질주</em><ul class=tips52 aria-label="생존 팁"><li>캐비닛에 숨으면 귀신은 대개 물러납니다.</li><li>문을 잠그면 귀신은 거의 들어오지 못합니다.</li><li>학생은 교실이나 화장실에 있을 확률이 높습니다.</li><li>체력(스태미너): 달리면 줄고, 걷거나 멈추면 회복됩니다.</li></ul></div>
-<button id=pivot50>뒤돌기</button><button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
+<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌고 1초 자동 질주<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>학생 확인<kbd>R</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 한 번으로 1초 자동 질주</em><ul class=tips52 aria-label="생존 팁"><li>캐비닛에 숨으면 귀신은 대개 물러납니다.</li><li>문을 잠그면 귀신은 거의 들어오지 못합니다.</li><li>학생은 교실이나 화장실에 있을 확률이 높습니다.</li><li>체력(스태미너): 달리면 줄고, 걷거나 멈추면 회복됩니다.</li></ul></div>
+<button id=pivot50 aria-label="뒤돌기 후 1초 자동 질주">뒤돌기<br>1초 질주</button><button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
 <div id=effort57 hidden role=meter aria-label="스태미너" aria-valuemin=0 aria-valuemax=100 aria-valuenow=100><b></b></div>
 <div id=count>학생 1명 찾기</div><style>
 #effort57{position:fixed;pointer-events:none;left:50%;bottom:max(5.5%,calc(env(safe-area-inset-bottom) + 12px));width:min(184px,35vw);height:4px;transform:translateX(-50%);background:#151718e8;box-shadow:0 0 0 1px #eaf5ee40,0 1px 6px #0009}
@@ -419,7 +419,7 @@ body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:
 #actions:has(#student11:not([hidden])) #student11{border-color:#bf806b;color:#efc9b7;background:linear-gradient(90deg,#28130fef,#100b09e8)}
 #actions:has(#student11:not([hidden])) #action{border-left-color:#8c9884}
 </style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">챕터 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>챕터 2 · 야간경비는 오픈 예정입니다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=9"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=8"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=9"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=9"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
 function load(n=0){
@@ -3329,7 +3329,7 @@ function pivotRun50(){
  mark(duck,false)
  reverse50=!!keys.KeyS&&!keys.KeyW
  reverseStick50=az>.2
- until50=elapsed+.65
+ until50=elapsed+1
  dashState50(true)
 }
 pivot50.onpointerdown=e=>{e.preventDefault();pivotRun50()}
@@ -4428,7 +4428,7 @@ onkeyup=e=>{
  keys[e.code]=false
  if(e.code==='KeyQ')skipRear50=false
  if(e.code==='KeyS')reverse50=false
- if((e.code==='KeyS'||e.code==='KeyW')&&!keys.KeyW&&!keys.KeyS&&stick==null)dashState50(false)
+
 }
 pad.onpointerdown=e=>{
  if(stick!=null)return
@@ -4439,7 +4439,7 @@ pad.onpointermove=e=>{
  const r=pad.getBoundingClientRect(),a=e.clientX-r.left-56,b=e.clientY-r.top-56,k=Math.max(42,Math.hypot(a,b))
  ax=Math.abs(a)<3?0:a/k;az=Math.abs(b)<3?0:b/k;pad.firstChild.style.transform='translate('+42*ax+'px,'+42*az+'px)'
 }
-pad.onlostpointercapture=pad.onpointercancel=()=>{reverseStick50=false;if(!keys.KeyW&&!keys.KeyS)dashState50(false);stick=null;ax=az=0;pad.firstChild.style.transform=''}
+pad.onlostpointercapture=pad.onpointercancel=()=>{reverseStick50=false;stick=null;ax=az=0;pad.firstChild.style.transform=''}
 let px,py
 function turn(dx,dy){
  if((keys.KeyQ&&!skipRear50)||active(rear))offset=T.MathUtils.clamp(offset-dx,-1.45,1.45)
@@ -9346,8 +9346,8 @@ function showSheet(){
   $('title5').innerHTML='<img src="../assets/brand/logo-title.svg" width="440" height="183" alt="마지막 출석 · ONE MORE STUDENT">'
   $('goal').textContent='귀신을 피해 학생을 찾아 1층으로 탈출하세요.'
   $('guideText').textContent=''
-  $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>이동 중 뒤돌기 · 180° 회전 후 질주':[
-   ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문 · 사물'],['R','학생 확인'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
+  $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>뒤돌기 한 번으로 180° 회전 후 1초 자동 질주':[
+   ['WASD','이동'],['Space','180° 회전 후 1초 자동 질주'],['Shift','이동 중 누르면 달리기'],['C','앉기/일어서기'],['Q','누르는 동안 뒤보기'],['E','문 · 사물'],['R','학생 확인'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
   $('keys').append(fieldKeys50.querySelector('.tips52').cloneNode(true))
   $('resume').textContent='게임 시작하기';window.OMSStageGuide?.opening(sheet5,$('resume'));sheet5.showModal();return
@@ -9356,9 +9356,9 @@ function showSheet(){
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':'숨어 있는 학생 한 명을 찾으세요.'
  $('guideText').textContent=unlocked?guide():'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
- $('keys').innerHTML=touch?'<span class="touchGuide31">왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러보세요.<br>뒤돌기는 이동 중 반대로 돌아 질주합니다. 걷거나 멈추면 체력이 회복됩니다.</span>':[
-  ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기 · 걸으면 회복'],['C','앉기 / 일어서기'],
-  ['Q','뒤보기'],['F','손전등'],['E','문 · 사물'],['R','학생 확인'],['L','잠금'],['G','조명'],['P','지도']
+ $('keys').innerHTML=touch?'<span class="touchGuide31">왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러보세요.<br><br>‘뒤돌기’를 한 번 누르면 제자리에서도 180° 돌아 1초간 자동으로 달립니다.<br> 걷거나 멈추면 체력이 회복됩니다.</span>':[
+  ['WASD','이동'],['Space','180° 회전 후 1초 자동 질주'],['Shift','이동 중 길게 눌러 달리기'],['C','앉기 / 일어서기'],
+  ['Q','누르는 동안 뒤보기'],['F','손전등'],['E','문 · 사물'],['R','학생 확인'],['L','잠금'],['G','조명'],['P','지도']
  ].map(([k,label])=>'<span><kbd>'+k+'</kbd>'+label+'</span>').join('')
  window.OMSStageGuide?.pauseStamina($('keys'))
  sheet5.querySelector('.footbar').append($('resume'))
@@ -10166,8 +10166,7 @@ function frame(now){
  if(keys.KeyW)reverse50=false
  if(dash50){
   if(refuge||crouched31()){dashState50(false);reverse50=reverseStick50=false}
-  else if(az<-.1||reverseStick50||keys.KeyW||reverse50)until50=0
-  else if(elapsed>until50)dashState50(false)
+  else if(elapsed-dt>=until50)dashState50(false)
  }
  const crouch=crouched31()
  const running=!crouch&&(keys.ShiftLeft||keys.ShiftRight||active(run)||dash50)
@@ -10178,8 +10177,8 @@ function frame(now){
  low=ease(low,crouch?1:0,crouch?10.5:9.0)
  beam.value=ease(beam.value,active(torch)?1:0,22)
  pitch=T.MathUtils.clamp(pitch+dt*(held('ArrowUp')-held('ArrowDown')),-1.35,1.35)
- const a=ax+held('KeyD')-held('KeyA'),b=(reverseStick50?-az:az)+(reverse50?-1:1)*held('KeyS')-held('KeyW')
- const v=refuge||(tap17&&tap17.age<.29)||threat18().root.userData.phase==='caught'?0:dt*(crouch?1.32:running?pace19-.85*fatigue57():2.65)/Math.max(1,Math.hypot(a,b))
+ const a=ax+held('KeyD')-held('KeyA'),b=dash50?-1:(reverseStick50?-az:az)+(reverse50?-1:1)*held('KeyS')-held('KeyW')
+ const v=refuge||(tap17&&tap17.age<.29)||threat18().root.userData.phase==='caught'?0:(dash50?Math.min(dt,until50-elapsed+dt):dt)*(crouch?1.32:running?pace19-.85*fatigue57():2.65)/Math.max(1,Math.hypot(a,b))
  const dx=v*(a*Math.cos(yaw)+b*Math.sin(yaw)),dz=v*(b*Math.cos(yaw)-a*Math.sin(yaw))
  if(free(x,z))safeWalk60={x,z,level}
  // If a scripted panel or spawn overlaps a moving player, return only to the last nearby valid position.
