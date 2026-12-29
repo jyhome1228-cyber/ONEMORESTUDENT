@@ -5079,10 +5079,10 @@ function lose19(){
 // at a landing, but the same pursuer stays on the flight the player just left.
 const flightChase18=(()=>{
  let actor=null,route=[],at=0,end=0,pace=0,delay=0,blockedTime=0
- let warning=false,final=false,lastStep=0
+ let warning=false,final=false,lastStep=0,exitCrawler=false,exitPlaced=false
  function reset(grace){
   if(actor)actor.dismiss()
-  actor=null;route=[];at=end=pace=blockedTime=0;delay=grace;warning=final=false
+  actor=null;route=[];at=end=pace=blockedTime=0;delay=grace;warning=final=exitCrawler=false
  }
  function add(){
   const last=route[route.length-1],h=stairHeight(x,z)
@@ -5096,6 +5096,25 @@ const flightChase18=(()=>{
  function follow(dt,dist){
   if(!unlocked||won)return
   if(actor?.root.userData.phase==='caught')return
+  // The last guardian takes over only at a safe, walkable side of the exit.
+  // Keep one active pursuer/rig and never replace a nearby or visibly watched ghost.
+  if(exitCrawler){
+   if(level===1&&actor?.root.visible)return
+   reset(.65);return
+  }
+  if(!exitPlaced&&level===1&&!refuge&&z>3.08&&z<6.3&&x>12.8&&x<24.8){
+   const p=actor?.root.position,near=p&&actor.root.visible&&Math.abs(p.y)<.65&&Math.hypot(p.x-x,p.z-z)<2.8
+   const watched=p&&actor.root.visible&&Math.abs(p.y)<.65&&Math.hypot(p.x-x,p.z-z)<12&&((p.x-x)*(-Math.sin(yaw))+(p.z-z)*(-Math.cos(yaw)))>0
+   if(!near&&!watched){
+    const candidates=[[23.2,5.55],[22.9,4.35],[19.1,5.65],[18.6,4.42]]
+     .filter(([u,v])=>free(u,v)&&Math.hypot(u-x,v-z)>=3.4&&Math.hypot(u-x,v-z)<=10.2&&free(u,v-.45))
+     .sort((a,b)=>Math.hypot(b[0]-x,b[1]-z)-Math.hypot(a[0]-x,a[1]-z))
+    if(candidates.length){
+     const [u,v]=candidates[0];reset(0);actor=current();exitPlaced=exitCrawler=true
+     actor.exitCrawler62(u,v);return
+    }
+   }
+  }
   if(actor&&['listen21','retreat19','shelter34'].includes(actor.root.userData.phase)){actor.path18=null;route=[];at=end=pace=0;return}
   if(actor&&!actor.root.visible){reset(.85);return}
   if(actor&&!actor.path18&&route.length===0){
@@ -5167,7 +5186,7 @@ const flightChase18=(()=>{
    cue17('breath',nx,nz);lastStep=elapsed+Math.random()*1.6
   }
  }
- return {follow,reset,get actor(){return actor}}
+ return {follow,reset,armExit(){exitPlaced=false},get actor(){return actor}}
 })()
 const threat18=()=>flightChase18.actor||current()
 // One left/right set shared by all student rigs. Direction of travel is +Z.
@@ -7495,6 +7514,16 @@ function buildStudent(profile,index){
   root.visible=true;hair16(0,clock,0,0,0)
   morph=1;switchTo('rush')
  }
+ profile.exitCrawler62=(u,v)=>{
+  resetGhost();applyHall26(10);phase=0;root.visible=true
+  root.position.set(u,stairHeight(u,v)-floorY(),v)
+  angle=root.rotation.y=Math.atan2(x-u,z-v)
+  root.userData.encounter='exitCrawler62';morph=1
+  // Reuse the low crawl reveal, with a reaction window before pursuit.
+  ambush38={kind:'desk',x:u,z:v,tx:u,tz:v,from:angle,call:false,second:false,turn:angle}
+  switchTo('ambush38');cue17('scuff',u,v);hit(132,.18,.26,0,0,true)
+  notify('출입문 근처에서 무언가 기어온다');playAmbush38(0)
+ }
  // Seven new encounters use the existing articulated rig and navigate
  // from their physical start; they all hand off to the persistent chase.
  profile.ambush38=(q)=>{
@@ -7923,6 +7952,34 @@ function buildStudent(profile,index){
     if(w.over43&&t>.96&&inside43(o)&&Math.hypot(pos.x-cx,pos.z-cz)<.57&&pos.z<o.z-.27){
      still22(o);w.top43={t:0,x:pos.x,z:pos.z,angle:wrap(angle),gaze:0}
      cue17('scuff',o.x,o.z);hit(270,.14,.19);return
+    }
+    // A locked classroom is not safe if the player crowds the pane.
+    // Only the same physical pane and the room side can trigger the grab.
+    if(!o.stall&&o.locked&&!o.open&&!o.goal&&o.glass35?.length&&t>.15&&!refuge&&circuit(x,z)===o.id-1){
+     const sill=o.g.position.x,panes=o.glass35
+     const pane=o.broken35?o.broken35-1:panes.reduce((best,p,i)=>Math.abs(z-o.z-p.pane.position.z)<Math.abs(z-o.z-panes[best].pane.position.z)?i:best,0)
+     const lane=o.z+panes[pane].pane.position.z
+     const near=x>=sill+.26&&x<=sill+.98&&Math.abs(z-lane)<.48&&!crouch
+     const atPane=pos.x<sill&&sill-pos.x<1.15&&Math.abs(pos.z-lane)<1.0
+     if(!w.windowGrab62&&near&&atPane){
+      w.windowGrab62={pane,t:0,broken:false};w.hold=Math.max(w.hold,t+1.2)
+      hit(580,.14,.16);cue17('peek',sill,lane);notify('창문에서 물러나세요!')
+     }
+     const q=w.windowGrab62
+     if(q?.done&&!near&&q.t>=.62)w.windowGrab62=null
+     if(q&&!q.done){
+      q.t+=dt;const qLane=o.z+panes[q.pane].pane.position.z
+      if(q.t>=.42&&!q.broken){q.broken=true;shatterDoor35(o,q.pane)}
+      if(q.t>=.62){
+       q.done=true
+       const close=x>=sill+.26&&x<=sill+.98&&Math.abs(z-qLane)<.48&&!crouch
+       if(close&&o.broken35===q.pane+1&&pos.x<sill&&sill-pos.x<1.15&&Math.abs(pos.z-qLane)<1.0&&free(sill+.42,qLane)){
+        // Grab across that broken pane, not through an intact door or another wall.
+        pos.set(sill+.42,0,qLane);angle=root.rotation.y=Math.atan2(x-pos.x,z-pos.z)
+        notify('창문 너머의 손에 붙잡혔다!');switchTo('caught');return
+       }
+      }
+     }
     }
     if(!w.alt37)planGlass35(w,identity24,hall26)
     event22=act22(w,t)
@@ -8905,7 +8962,7 @@ function guide(){
 function escapeObjective(){
  if(heard53&&note.textContent.includes('학생의 인기척')){note.textContent='';noticeUntil=0}
  unlocked=true;document.body.classList.add('escape')
- echoes8.cancel();flightChase18.reset(.31)
+ echoes8.cancel();flightChase18.reset(.31);flightChase18.armExit()
  indicator.color.setHex(0x88edb7)
  glowLamp17.visible=glowTile17.visible=true
  progress();signal47(false)
