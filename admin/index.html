@@ -16,36 +16,38 @@ main{max-width:1024px;margin:auto;padding:56px 28px}h1{font-size:26px;font-weigh
 <body>
 <header><div class="bar"><a class="brand" href="../">ONE MORE STUDENT</a><a href="../">게임으로</a></div></header>
 <main><h1>관리자 대시보드</h1>
-<section class="panel" id="login"><h2>관리자 접속</h2><form id="form"><div><label for="password">관리자 비밀번호</label><input type="password" id="password" required autocomplete="current-password"></div><button type="submit" id="submit">확인</button></form><p class="hint">플레이 횟수는 관리자만 열람할 수 있습니다.</p></section>
+<section class="panel" id="login"><h2>관리자 접속</h2><form id="form"><div><label for="email">관리자 이메일</label><input id="email" type="email" autocomplete="username" required><label for="password">관리자 비밀번호</label><input type="password" id="password" required autocomplete="current-password"></div><button type="submit" id="submit">확인</button></form><p class="hint">플레이 횟수는 관리자만 열람할 수 있습니다.</p></section>
 <section class="panel" id="dashboard" hidden><h2>누적 게임 플레이 횟수</h2><div class="num" id="count">—</div><p class="hint">실제 수색 시작 기준 · 일시정지 후 재개 제외</p><div class="controls"><button id="refresh">새로고침</button><button id="logout">로그아웃</button></div></section>
 <p id="status" role="status" aria-live="polite"></p>
 </main>
-<script src="../assets/play-counter.js"></script>
+<script src="../assets/firebase-config.js"></script>
+<script src="../assets/play-counter.js?v=2"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let secret = '', busy = false;
-  const status = (message,error=false) => { $('status').textContent=message; $('status').classList.toggle('error',error); };
-  async function load() {
+  let busy=false, signedIn=false;
+  const status=(message,error=false)=>{$('status').textContent=message;$('status').classList.toggle('error',error)};
+  async function load(login=false){
     if(busy)return;
-    const endpoint=window.OMSPlayCounter?.endpoint;
-    if(!endpoint){status('집계 서버가 연결되지 않았습니다.',true);return;}
+    const counter=window.OMSPlayCounter;
+    if(!counter?.configured){status('Firebase 웹 앱 설정이 필요합니다.',true);return}
     busy=true;$('submit').disabled=$('refresh').disabled=true;status('조회 중…');
     try{
-      const r=await fetch(endpoint,{method:'GET',headers:{Authorization:'Bearer '+secret},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
-      if(r.status===401){secret='';$('login').hidden=false;$('dashboard').hidden=true;status('비밀번호를 확인해 주세요.',true);return;}
-      if(!r.ok)throw Error('api');
-      const data=await r.json();if(!Number.isSafeInteger(data.total)||data.total<0)throw Error('invalid');
-      $('count').textContent=data.total.toLocaleString('ko-KR')+'회';$('dashboard').hidden=false;$('login').hidden=true;
+      if(login){await counter.signIn($('email').value,$('password').value);signedIn=true}
+      const total=await counter.total();
+      $('count').textContent=total.toLocaleString('ko-KR')+'회';$('dashboard').hidden=false;$('login').hidden=true;
       $('password').value='';status('최근 확인 '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}));
-    }catch{status('집계 서버에 연결할 수 없습니다. 다시 시도해 주세요.',true);}
-    finally{busy=false;$('submit').disabled=$('refresh').disabled=false;}
+    }catch(error){
+      if(login&&signedIn){await counter.signOut().catch(()=>{});signedIn=false}
+      status('계정 권한 또는 Firebase 연결을 확인해 주세요.',true);
+    }finally{busy=false;$('submit').disabled=$('refresh').disabled=false}
   }
-  if(location.protocol!=='https:'){ $('login').hidden=true; status('관리자 조회는 HTTPS 보안 연결에서만 가능합니다. 게임 집계 서버 연결이 필요합니다.',true); }
-  else if(!window.OMSPlayCounter?.endpoint){ $('login').hidden=true; status('집계 서버가 아직 연결되지 않았습니다.',true); }
-  $('form').onsubmit=e=>{e.preventDefault();secret=$('password').value;load();};
-  $('refresh').onclick=load;
-  $('logout').onclick=()=>{secret='';$('count').textContent='—';$('login').hidden=false;$('dashboard').hidden=true;status('');$('password').focus();};
+  if(location.protocol!=='https:'){$('login').hidden=true;status('관리자 조회는 HTTPS 보안 연결에서만 가능합니다.',true)}
+  else if(!window.OMSPlayCounter?.configured){$('login').hidden=true;status('Firebase 웹 앱 설정이 필요합니다.',true)}
+  $('form').onsubmit=e=>{e.preventDefault();load(true)};
+  $('refresh').onclick=()=>load();
+  $('logout').onclick=async()=>{await window.OMSPlayCounter.signOut().catch(()=>{});signedIn=false;$('count').textContent='—';$('login').hidden=false;$('dashboard').hidden=true;status('');$('email').focus()};
+
 })();
 </script>
 </body></html>
