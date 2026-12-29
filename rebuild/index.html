@@ -3378,7 +3378,7 @@ function watchUse(o){
  if(o.watchReturn){if(watch.complete&&level===1)finishRun();return}
  if(!watch.close(level,o.watchSlot.id,elapsed))return
  const floorClear=!watch.floorRemaining(level)
- if(floorClear){spent57=wind57=0;mix57(0)}
+ if(floorClear){spent57=wind57=0;mix57(0);prepareNextPatrolActor()}
  hit(430,.16,.24);hit(180,.12,.22,.2);progress()
  if(watch.complete){notify('순찰 완료 · 1층 동쪽 경비실로 복귀하세요');signal47(false)}
  else if(floorClear)notify(level+'층 순찰 완료 · 체력 회복 · 남은 창문 '+watch.remaining+'개')
@@ -4662,7 +4662,7 @@ async function prepare23(){
   scene.updateMatrixWorld(true)
   // Decode photographic textures and upload them before permitting movement.
   const textures=await Promise.race([Promise.all(textureJobs33),new Promise(done=>setTimeout(()=>done([]),6500))])
-  if(studentAtlas.image)for(const f of floors)f.root.userData.loaded=true
+  if(studentAtlas.image)for(const f of floors)if(f.root)f.root.userData.loaded=true
   let batchStart=performance.now()
   for(const tex of textures){
    if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
@@ -4963,7 +4963,7 @@ document.addEventListener('visibilitychange',()=>{
    if(started){recover57=true;$('resume').disabled=true}
    else syncMission33()
   }
- },15000)
+ },nightMode?3500:15000)
 })
 function wake10(){
  if(document.hidden)return
@@ -9052,9 +9052,25 @@ function selectRoom(){
 }
 selectRoom()
 
-for(const [i,f] of floors.entries()){
- await yield33()
+// The chase can cross stairs. Keep each rig and its state after first use.
+function ensurePatrolActor(i){
+ const f=floors[i]
+ if(!f||f.tick)return
  f.tick=buildStudent(f,i);f.root.visible=false
+ if(studentAtlas.image)f.root.userData.loaded=true
+ if(built33){f.root.updateMatrixWorld(true);bindActorWorld(f)}
+}
+function prepareNextPatrolActor(){
+ const next=level
+ if(!nightMode||!floors[next]||floors[next].tick)return
+ const build=()=>{
+  if(!won&&!document.hidden&&!gpu6.isContextLost()&&level===next)ensurePatrolActor(next)
+ }
+ if(window.requestIdleCallback)window.requestIdleCallback(build,{timeout:1500})
+ else setTimeout(build,100)
+}
+for(const [i,f] of floors.entries()){
+ if(!nightMode||!i){await yield33();ensurePatrolActor(i)}
 
  f.doors=doors.map((o,j)=>{
   const open=o.stall||(i===3&&o.id===3)?0:i===1?o.open:Number((j+i)%3!==0)
@@ -9073,6 +9089,7 @@ function progress(){
 }
 function syncStorey(direction){
  if(level+direction<1||level+direction>4)return
+ if(nightMode)ensurePatrolActor(level+direction-1)
  south41=away41=0
  const prev=current(),handoff21=unlocked?null:prev.relay21(direction)
  prev.doors=doors.map(({open,goal,locked,broken35,checked43})=>({open,goal,locked,broken35:broken35||0,checked43:!!checked43}))
@@ -9961,7 +9978,8 @@ scene.matrixWorldAutoUpdate=false
 scene.matrixAutoUpdate=false
 scene.matrixWorldAutoUpdate=false
 scene.updateMatrixWorld(true)
-for(const f of [...floors,...helpers]){
+for(const f of [...floors,...helpers])if(f.root)bindActorWorld(f)
+function bindActorWorld(f){
  const rig=f.root,update=rig.updateMatrixWorld
  rig.updateMatrixWorld=function(force){
   if(!this.visible||f.helper&&!force&&!f.dirtyPose23)return
