@@ -224,3 +224,8 @@
 }
 /* The threatening figure is on the right of the original still; keep it in frame. */
 #omsStageGuide .sg-image[src$="/lost.webp"]{object-position:77% center;filter:saturate(.78) brightness(.88) contrast(1.08)}
+/* Keep the next/last action in the same place, including when Skip disappears. */
+#omsStageGuide .sg-actions{margin-left:auto}
+@media(max-width:700px) and (orientation:portrait){
+ #omsStageGuide .sg-bottom{margin-top:auto}
+}
