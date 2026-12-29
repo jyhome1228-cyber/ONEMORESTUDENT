@@ -394,7 +394,7 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 @media(max-height:500px) and (orientation:landscape) and (min-width:600px){.touch #fieldKeys50{display:grid}}
 @media(max-height:370px){#fieldKeys50 .tips52{display:none}}
 </style>
-<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌아 달리기<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 · 이동 중 질주</em><ul class=tips52 aria-label="생존 팁"><li>캐비닛에 숨으면 귀신은 대개 물러납니다.</li><li>문을 잠그면 귀신은 거의 들어오지 못합니다.</li><li>학생은 교실이나 화장실에 있을 확률이 높습니다.</li></ul></div>
+<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌아 달리기<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 · 이동 중 질주</em><ul class=tips52 aria-label="생존 팁"><li>캐비닛에 숨으면 귀신은 대개 물러납니다.</li><li>문을 잠그면 귀신은 거의 들어오지 못합니다.</li><li>학생은 교실이나 화장실에 있을 확률이 높습니다.</li><li>체력(스태미너): 달리면 줄고, 걷거나 멈추면 회복됩니다.</li></ul></div>
 <button id=pivot50>뒤돌기</button><button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
 <div id=effort57 hidden role=meter aria-label="스태미너" aria-valuemin=0 aria-valuemax=100 aria-valuenow=100><b></b></div>
 <div id=count>학생 1명 찾기</div><style>
@@ -416,7 +416,7 @@ body.reviewing #effort57,body.caught15 #effort57{display:none}
 body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:black;pointer-events:auto}
 @media(max-height:480px){#urgent{top:16%}}
 </style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">스테이지 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>스테이지 2는 준비 중입니다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=5"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="./stage-guide.js?v=4"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=6"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=5"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
 function load(n=0){
@@ -4191,25 +4191,27 @@ function react17(dt){
  tap17=null
  p.checked=true
  if(p.real){escapeObjective();selectRoom()}
- else{selectRoom();current().awaken(p)}
+ else{selectRoom();const hunter=current();if(!hunter.root.visible||hunter.canYield36?.()||!['rush','change','turn','caught'].includes(hunter.root.userData.phase))hunter.awaken(p);else{notify('학생이 사람이 아니었다. 도망치세요!');signal47(true)}}
 }
 const student11=$('student11')
 function studentTarget(){
  if(tap17||refuge||won||z< -28||unlocked)return null
- if(current().root.visible&&(!['peek','patrol','ignore','dash','withdraw20','retreat19'].includes(current().root.userData.phase)||!current().canYield36?.()))return null
+ const hunter=threat18().root
+ const danger=hunter.visible&&['caught','rush','change','turn','drop','ceiling30','shelter34'].includes(hunter.userData.phase)
+ if(danger&&Math.abs(hunter.position.y)<.8&&Math.hypot(hunter.position.x-x,hunter.position.z-z)<2.2&&circuit(hunter.position.x,hunter.position.z)===circuit(x,z))return null
  let best=null,score=-Infinity
  const look=yaw+glance+offset
  for(const h of helpers){
   const dx=h.x-x,dz=h.z-z,d=Math.hypot(dx,dz)
   if(!h.root.visible||h.person.checked||circuit(x,z)!==circuit(h.x,h.z))continue
   const facing=-(dx*Math.sin(look)+dz*Math.cos(look))/Math.max(.01,d)
-  if(facing<.30&&d>.82)continue
+  if(facing<.12&&d>1.12)continue
   if(h.person.stall18){
-   if(Math.abs(dx)>.79||d>2.02)continue
+   if(Math.abs(dx)>.85||d>2.15)continue
    const panel=doors.find(o=>o.stall&&Math.abs(o.x-h.x)<.015)
    // Do not interact through a shut or partly closed cubicle.
    if(!panel||panel.open<.96||panel.goal!==1||panel.locked)continue
-  }else if(d>1.82)continue
+  }else if(d>2.08)continue
   const rank=1.35*facing-d
   if(rank>score){score=rank;best={person:h.person}}
  }
@@ -4244,7 +4246,7 @@ function target(){
  return best
 }
 function use(lock=false,student=null){
- if(paused)return
+ if(paused||window.OMSStageGuide?.entryActive())return
  if(won||threat18().root.userData.phase==='caught')return
  const o=lock||student===false?target():student===true?studentTarget():studentTarget()||target()
  if(!o)return
@@ -4262,7 +4264,7 @@ function use(lock=false,student=null){
  if(o.switchId!=null){if(!lock)lightControl();return}
  if(o.person){
   if(lock||tap17)return
-  if(current().root.visible)current().dismiss()
+  if(current().root.visible&&current().canYield36?.())current().dismiss()
   const p=o.person
   tap17={person:p,age:0,floor:level}
   hit(238,.085,.083,0,0,true);hit(184,.07,.092,.19,0,true)
@@ -4322,12 +4324,16 @@ function updateUse(dt){
   const old=o.open
   if(o.stall&&(obstruct42(o,o.goal)||sweep42(o,x,z,old,o.goal))){
    // Hold the last safe angle if a scripted actor interrupts an ongoing fold.
+   o.jam60??=elapsed
    if(old===0||old===1){
-    o.goal=old
+    o.goal=old;o.jam60=null
     notify(obstruct42(o,1-old)?'귀신이 칸 문을 막고 있다':'문에서 물러나세요')
+   }else if(elapsed-o.jam60>.55&&!obstruct42(o,1-o.goal)&&!sweep42(o,x,z,old,1-o.goal)){
+    o.goal=1-o.goal;o.jam60=null
    }
    continue
   }
+  o.jam60=null
   o.open=T.MathUtils.clamp(old+Math.sign(o.goal-old)*dt*2.6,0,1);pose(o)
   if(!o.stall&&blocked(x,z)){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
   if(o.open===o.goal){
@@ -4342,7 +4348,7 @@ function updateUse(dt){
  const o=target(),person=studentTarget()?.person
  student11.hidden=!person
  if(person){
-  const label=(touch?'':'E  ')+'어깨 두드리기'
+  const label=(touch?'':'E / R  ')+'어깨 두드리기'
   if(student11.textContent!==label)student11.textContent=label
  }
  $('veil').classList.toggle('inside',!!refuge)
@@ -4364,6 +4370,7 @@ function updateUse(dt){
 
 // Sprint is input-only. Visible focus/pointer-lock changes never open the pause dialog.
 onkeydown=e=>{
+ if(window.OMSStageGuide?.entryActive()){if(!e.ctrlKey&&!e.metaKey&&!e.altKey)e.preventDefault();return}
  if(won)return
  if(paused){
   if(started&&sheet5.open&&!e.repeat&&(e.code==='Escape'||e.code==='KeyP')){
@@ -4432,6 +4439,7 @@ view.addEventListener('pointerup',e=>{
  if(h&&ray.intersectObject(h.root,true).length)use(false,true)
 })
 view.onpointerdown=e=>{
+ if(window.OMSStageGuide?.entryActive())return
  if(studentTarget()?.person)tapStart={x:e.clientX,y:e.clientY,id:e.pointerId}
  if(e.pointerType==='mouse'){
   if(!document.pointerLockElement){
@@ -4451,6 +4459,7 @@ view.onpointermove=e=>{
 view.onlostpointercapture=view.onpointercancel=e=>{if(e.pointerId===look)look=null}
 let edge=0,firstMove=false
 document.onmousemove=e=>{
+ if(window.OMSStageGuide?.entryActive())return
  if(document.pointerLockElement===view||mouseFallback){
   if(firstMove){firstMove=false;if(Math.hypot(e.movementX,e.movementY)>150)return}
   turn(e.movementX*.0026,e.movementY*.0026)
@@ -4774,10 +4783,10 @@ function wake10(){
 document.addEventListener('visibilitychange',()=>{
  if(!built33)return
  if(!started&&briefed32&&ac){if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})}
- if(document.hidden){onblur();park10()}else if(!paused){wake10();schedule23()}else if(!ready23){wake10();prepare23()}
+ if(document.hidden){if(window.OMSStageGuide?.entryActive())showSheet();else onblur();park10()}else if(!paused){wake10();schedule23()}else if(!ready23){wake10();prepare23()}
 })
 window.addEventListener('blur',()=>{if(started&&paused)park10()})
-window.addEventListener('pagehide',()=>{if(started&&!won&&!paused)showSheet();park10()})
+window.addEventListener('pagehide',()=>{if(started&&!won&&(!paused||window.OMSStageGuide?.entryActive()))showSheet();park10()})
 window.addEventListener('pageshow',()=>{if(!paused)schedule23()})
 window.addEventListener('focus',()=>{if(!paused){wake10();schedule23()}})
 document.onpointerlockchange=()=>{
@@ -4804,7 +4813,7 @@ const wallBins14=floors.map((_,i)=>{
  }
  return bins
 })
-function free(a,b){
+function free(a,b,fromX=null,fromZ=null){
  if(a< -1.55||a>25.55||b< -33.87||b>14.3)return false
  if(b>6.66&&a>17){
   if(level!==1||gate<.94)return false
@@ -4817,7 +4826,13 @@ function free(a,b){
   if(b> -31.5&&(Math.abs(u-.21)<.19||level+flightAt(a)<1||level+flightAt(a)>4))return false
  }
  if(blocked(a,b))return false
- for(const h of helpers)if(h.root.visible&&(a-h.x)**2+(b-h.z)**2<.1521)return false
+ for(const h of helpers)if(h.root.visible){
+  const d2=(a-h.x)**2+(b-h.z)**2
+  if(d2<.1521){
+   const prev=fromX==null?Infinity:(fromX-h.x)**2+(fromZ-h.z)**2
+   if(prev>=.1521||d2<=prev+1e-8)return false
+  }
+ }
  const bin=wallBins14[level-1].get(Math.floor(a/2)*64+Math.floor(b/2))
  if(bin)for(let i=0;i<bin.length;i++){
   const w=bin[i]
@@ -7173,7 +7188,7 @@ function buildStudent(profile,index){
  }
  const wrap=a=>Math.atan2(sin(a),cos(a))
  const hunt19=()=>state==='rush'||state==='turn'||state==='change'||state==='stare37'
- let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0
+ let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,overlap60=0
  const path19=[]
  let shelter34=null,leave34=false,exposed34=0,surge35=null,retreatLost36=0,retreatStall36=0,blockedRetry36=0
  let stare37=null,doorTried37=new Set()
@@ -8123,6 +8138,21 @@ function buildStudent(profile,index){
   const distance=Math.hypot(pos.x-ox,pos.z-oz)
   // If a shut door or furniture genuinely blocks all navigation, give up
   // after investigating. Visible or moving pursuers never time out.
+  if(routing21&&!track&&!relay21&&!watch21&&travel>.001&&distance<dt*.12&&!free(pos.x,pos.z)){
+   overlap60+=dt
+   if(overlap60>.45){
+    const area=circuit(pos.x,pos.z);let escape=null
+    for(const radius of [.12,.24,.36,.48]){
+     for(let k=0;k<12;k++){
+      const u=pos.x+Math.sin(k*pi/6)*radius,v=pos.z+Math.cos(k*pi/6)*radius
+      if(circuit(u,v)===area&&free(u,v)){escape={u,v};break}
+     }
+     if(escape)break
+    }
+    if(escape){pos.x=escape.u;pos.z=escape.v;path19.length=0;search22=null;replan19=0}
+    overlap60=0
+   }
+  }else overlap60=0
   if(state==='rush'&&!track&&!relay21&&!watch21){
    blocked29=distance<dt*.19&&dist>.84?blocked29+dt:Math.max(0,blocked29-dt*2.5)
    if(blocked29>.55&&pos.z>10.8&&z<10.55){
@@ -9192,6 +9222,7 @@ function showMission32(){
 }
 function showSheet(){
  if(sheet5.open||won)return
+ window.OMSStageGuide?.cancelEntry()
  sheet5.classList.remove('mission32');$('resume').disabled=false
  paused=true;cancel23()
  if(started){stopWhisper41();reset(true);tapStart=null;ac?.suspend().catch(()=>{})}
@@ -9220,6 +9251,7 @@ function showSheet(){
   ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기 · 걸으면 회복'],['C','앉기 / 일어서기'],
   ['Q','뒤보기'],['F','손전등'],['E','문 · 학생 · 사물'],['L','잠금'],['G','조명'],['P','지도']
  ].map(([k,label])=>'<span><kbd>'+k+'</kbd>'+label+'</span>').join('')
+ window.OMSStageGuide?.pauseStamina($('keys'))
  sheet5.querySelector('.footbar').append($('resume'))
  $('resume').innerHTML=(started?'계속 수색하기':'수색 시작')+(!touch&&started?'<kbd>P / Esc</kbd>':'')
  if(heard53&&!unlocked)$('guideText').textContent=leadFloor53+'층에서 학생의 인기척이 들렸다. '+$('guideText').textContent
@@ -9235,9 +9267,20 @@ $('exposure').onclick=e=>{
 $('resume').onclick=()=>{
  if(!started&&!briefed32){wake();start45();showMission32();return}
  if(!ready23||gpu6.isContextLost()){prepare23();return}
- if(!started){quiet22=Math.max(quiet22,elapsed+6);window.OMSStageGuide?.close()}
+ const first=!started
+ if(first){quiet22=Math.max(quiet22,elapsed+6);window.OMSStageGuide?.close()}
  sheet5.close();sheet5.classList.remove('mission32');document.body.classList.remove('reviewing')
- started=true;paused=false;wake10();last=performance.now();wake();start45();mix45(.115);schedule23()
+ started=true
+ const play=()=>{
+  if(sheet5.open||won)return
+  if(document.hidden||gpu6.isContextLost()||!ready23){showSheet();return}
+  paused=false;wake10();last=performance.now();wake();start45();mix45(.115);schedule23()
+  window.OMSPlayCounter?.record()
+ }
+ if(first&&window.OMSStageGuide?.beginEntry){
+  paused=true;wake();start45()
+  window.OMSStageGuide.beginEntry(play,()=>{if(!touch&&!document.pointerLockElement&&!paused)fallback()})
+ }else play()
  if(!touch){try{view.requestPointerLock()?.catch(fallback)}catch{fallback()}}
 }
 gl.domElement.addEventListener('webglcontextlost',e=>{
@@ -9997,7 +10040,7 @@ function render41(dt){
  }finally{source.visible=visible}
 }
 const warmWorld38=world25
-let last=performance.now()
+let last=performance.now(),safeWalk60=null
 built33=true;showSheet();boot33.hidden=true
 prepare23()
 const held=k=>+!!keys[k]
@@ -10029,13 +10072,17 @@ function frame(now){
  const a=ax+held('KeyD')-held('KeyA'),b=(reverseStick50?-az:az)+(reverse50?-1:1)*held('KeyS')-held('KeyW')
  const v=refuge||(tap17&&tap17.age<.29)||threat18().root.userData.phase==='caught'?0:dt*(crouch?1.32:running?pace19-.85*fatigue57():2.65)/Math.max(1,Math.hypot(a,b))
  const dx=v*(a*Math.cos(yaw)+b*Math.sin(yaw)),dz=v*(b*Math.cos(yaw)-a*Math.sin(yaw))
+ if(free(x,z))safeWalk60={x,z,level}
+ // If a scripted panel or spawn overlaps a moving player, return only to the last nearby valid position.
+ if((dx||dz)&&!free(x,z)&&safeWalk60?.level===level&&Math.hypot(safeWalk60.x-x,safeWalk60.z-z)<.65&&free(safeWalk60.x,safeWalk60.z)){x=safeWalk60.x;z=safeWalk60.z}
  const ox=x,oz=z
  if(dx||dz)for(let i=0;i<5;i++){
   const side=flightAt(x)
-  if(dx&&free(x+dx/5,z))x+=dx/5
+  if(dx&&free(x+dx/5,z,x,z))x+=dx/5
   if(z<=-31.5&&side!==flightAt(x))syncStorey(side)
-  if(dz&&free(x,z+dz/5))z+=dz/5
+  if(dz&&free(x,z+dz/5,x,z))z+=dz/5
  }
+ if(free(x,z))safeWalk60={x,z,level}
  const distance=Math.hypot(x-ox,z-oz)
  effortTick57(dt,distance,running)
  encounter38(dt,distance)
