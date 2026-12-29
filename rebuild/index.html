@@ -10427,7 +10427,7 @@ const gallery64=(()=>{
    oval(skin,a*.168,-.133+tilt,.096,.014,.041,.014,-a*.63)
    for(let j=0;j<4;j++){
     const x1=a*(.185+j*.021),y1=-.088+tilt-.008*Math.abs(j-1),bend=a*(j-1.5)*.085
-    if(exterior){
+    if(exterior||art){
      const length=[.073,.089,.081,.061][j],spread=a*(j-1.5)*.152
      const base=-.119+tilt
      oval(skin,x1,base+length*.31,.077,.0105,length*.46,.012,-spread)
@@ -10482,7 +10482,7 @@ const gallery64=(()=>{
    const look=Math.atan2(x-root.position.x,z-root.position.z)
    face.position.set(0,art?.04*Math.sin(age*2):-.24+.56*u,art?-.32+.78*u:0)
    trunk.position.copy(face.position)
-   face.scale.set(art?1.75:1,art?1.75:1,art?1.65:1)
+   face.scale.set(art?1.52:1,art?1.52:1,art?1.48:1)
    trunk.scale.copy(face.scale)
    trunk.rotation.y=art?0:look
    if(art){
@@ -10490,7 +10490,8 @@ const gallery64=(()=>{
     trunk.position.y-=.042
    }
    mask65(age)
-   face.rotation.set(.12*(1-u)-.18*u,art?T.MathUtils.clamp(look,-.9,.9)*u:look,.26*u*Math.sin(age*1.7),'YXZ')
+   const dip66=art?T.MathUtils.clamp(Math.atan2(root.position.y+face.position.y-cam.position.y,Math.max(.3,Math.hypot(x-root.position.x,z-root.position.z-face.position.z))),-.2,.5):-.18
+   face.rotation.set(.12*(1-u)+dip66*u,art?T.MathUtils.clamp(look,-.9,.9)*u:look,.26*u*Math.sin(age*1.7),'YXZ')
   }
  }
  const lab=make(false),art=make(true)
