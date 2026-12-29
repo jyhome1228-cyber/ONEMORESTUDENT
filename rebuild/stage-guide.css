@@ -1,231 +1,277 @@
-/* ONE MORE STUDENT — stage selection and the five-page search briefing.
-   Uses the game's own hall, classroom and door artwork and existing Korean serif font.
-   No effects are attached to the gameplay canvas. */
+/* ONE MORE STUDENT — cinematic, unframed stage entry and search briefing.
+   Real game stills, the existing Korean serif, restrained dark-red ink. */
 @font-face{font-family:"OMS School Serif";src:url("../assets/fonts/school-serif.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
 #sheet.stageSelect{
  --sg-serif:Gungsuh,"궁서","OMS School Serif","Noto Serif CJK KR",Batang,"바탕",serif;
- --sg-ink:#e7ded0;--sg-dim:#b9b3a8;--sg-rust:#b97464;--sg-line:#a38e762f;
+ --sg-ink:#eee4d3;--sg-dim:#c4b9ab;--sg-rust:#ca8c79;--sg-ash:#8a847c;
 }
 #stageMenu[hidden],#omsStageGuide[hidden],#omsStageGuide [hidden]{display:none!important}
-/* Opening: one dim corridor, an illuminated entry, a sealed future stage. */
+/* The entrance screen is one scene, not a dashboard. */
 #sheet.opening17.stageSelect{
- background:radial-gradient(ellipse at 54% 46%,#0000 0%,#06050555 51%,#030302e8 100%),
- linear-gradient(90deg,#080807e8 0%,#080807a0 42%,#0808074f 66%,#08080799 100%),
- url("../assets/backgrounds/hall.webp") center/cover no-repeat #080807;
+ background:radial-gradient(ellipse at 71% 46%,transparent 4%,#02030236 47%,#020302ce 100%),
+ linear-gradient(90deg,#030403f2 0%,#050604d9 26%,#07080660 53%,#04050313 76%,#05060468 100%),
+ url("../assets/backgrounds/hall.webp") 57% center/cover no-repeat #050504;
  color:var(--sg-ink);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
 }
-#sheet.opening17.stageSelect::backdrop{background:#080706}
+#sheet.opening17.stageSelect::backdrop{background:#030403}
 #sheet.opening17.stageSelect .filegrid{
- min-height:100%;min-height:100dvh;padding:max(32px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
- place-items:center;
+ min-height:100%;min-height:100dvh;padding:max(38px,env(safe-area-inset-top)) max(8vw,env(safe-area-inset-right)) max(38px,env(safe-area-inset-bottom)) max(8vw,env(safe-area-inset-left));
+ place-items:center start;
 }
 #sheet.opening17.stageSelect .brief{
- width:min(1080px,100%);max-width:none;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);
- grid-template-rows:auto auto;gap:12px clamp(30px,7vw,108px);align-content:center;align-items:center;justify-items:start;text-align:left;
+ width:min(500px,100%);max-width:none;display:flex;flex-direction:column;gap:0;align-items:flex-start;justify-content:center;text-align:left;
 }
-#sheet.opening17.stageSelect #title5{grid-area:1/1;align-self:end;margin:0;max-width:100%}
-#sheet.opening17.stageSelect #title5 img{width:min(100%,430px);height:auto;max-height:none;filter:drop-shadow(0 5px 16px #000)}
+#sheet.opening17.stageSelect #title5{margin:0;max-width:100%}
+#sheet.opening17.stageSelect #title5 img{
+ width:clamp(245px,30vw,385px);max-width:100%;height:auto;max-height:none;filter:drop-shadow(0 3px 12px #000);
+}
 #sheet.opening17.stageSelect #goal{
- grid-area:2/1;align-self:start;margin:10px 0 0;padding-left:2px;max-width:340px;color:#ddd5c6;
- font:400 clamp(14px,1.35vw,17px)/1.85 var(--sg-serif);letter-spacing:-.035em;word-break:keep-all;
+ align-self:start;margin:15px 0 0;padding:0;max-width:350px;color:#bdb6a7;
+ font:400 15px/1.85 var(--sg-serif);letter-spacing:-.035em;word-break:keep-all;text-shadow:0 2px 6px #000;
 }
 #sheet.opening17.stageSelect #keys,#sheet.opening17.stageSelect #guideText{display:none!important}
-#stageMenu{grid-area:1/2/3/3;display:flex;flex-direction:column;width:100%;gap:12px;margin:0;text-align:left;text-shadow:none;min-width:0}
+#stageMenu{display:flex;flex-direction:column;width:min(390px,100%);gap:27px;margin:clamp(28px,5dvh,54px) 0 0;text-align:left;text-shadow:none;min-width:0}
 #stageMenu .sg-stage{
  isolation:isolate;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;
- padding:clamp(22px,3vw,34px);gap:10px;overflow:hidden;border:1px solid #a68c6859;border-radius:0;
- box-shadow:inset 0 0 0 1px #05050480,0 14px 30px #0005;
+ padding:0;gap:6px;overflow:visible;border:0;background:none;border-radius:0;box-shadow:none;
 }
-#stageMenu .sg-available{
- min-height:220px;border-left:3px solid #a86654;
- background:linear-gradient(90deg,#090807f5 0%,#090807df 41%,#0d0c0b52 100%),url("../assets/backgrounds/main-2f-classroom.webp") center/cover no-repeat;
-}
-#stageMenu .sg-upcoming{
- min-height:112px;background:linear-gradient(90deg,#080807f8,#080807a8),url("../assets/backgrounds/door.webp") 70% 45%/cover no-repeat;
- border-color:#95836c40;color:#9e978b;box-shadow:none;
+#stageMenu .sg-available::before{
+ content:"";position:absolute;left:-23px;top:4px;bottom:1px;width:6px;opacity:.78;pointer-events:none;
+ background:linear-gradient(0deg,transparent,#8a352d 17%,#b8604c 49%,#6f251f 86%,transparent);
+ clip-path:polygon(35% 0,95% 10%,65% 30%,100% 47%,55% 60%,77% 75%,23% 100%,0 64%,20% 37%,0 12%);
 }
 #stageMenu .sg-stage-number{
- font:500 11px/1.25 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.17em;color:#b77f6e;
+ font:500 11px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.21em;color:#cb8979;text-shadow:0 2px 5px #000;
 }
-#stageMenu .sg-upcoming .sg-stage-number{color:#9b9389}
-#stageMenu strong{font:400 clamp(26px,3.4vw,38px)/1.12 var(--sg-serif);letter-spacing:-.055em;color:#ede5d5;text-shadow:0 3px 12px #000}
-#stageMenu .sg-upcoming strong{font-size:22px;color:#b4ab9d}
-#stageMenu .sg-stage-notice{position:absolute;right:24px;bottom:24px;padding:4px 8px;border:1px solid #9d887e46;color:#bdb0a2;font:500 11px/1.4 system-ui}
-#stageMenu .sg-stage-start{margin-top:8px;max-width:100%}
+#stageMenu strong{
+ font:400 clamp(34px,3.7vw,51px)/1.16 var(--sg-serif);letter-spacing:-.07em;color:#f1e6d3;
+ text-shadow:1px 1px #5c2520,-1px 0 #000,0 3px 13px #000;
+}
+#stageMenu .sg-upcoming .sg-stage-number{color:#8e8376}
+#stageMenu .sg-upcoming strong{font-size:27px;color:#9c9486;text-shadow:0 2px 5px #000}
+#stageMenu .sg-stage-notice{font:400 12px/1.5 system-ui;color:#a39888;letter-spacing:-.01em}
+#stageMenu .sg-stage-start{margin-top:2px;max-width:100%}
+/* No boxed buttons. The primary action sits on a narrow, eroded red ink mark. */
+#sheet.opening17.stageSelect #stageMenu #resume,
+#sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{
+ position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:auto;min-width:78px;
+ min-height:45px;height:auto;margin:0;padding:9px 20px;
+ border:0;border-radius:0;background:none;box-shadow:none;color:var(--sg-ink);
+ font:400 17px/1.4 var(--sg-serif);letter-spacing:-.055em;text-shadow:0 2px 4px #000;
+ backdrop-filter:none;cursor:pointer;transition:color .18s;touch-action:manipulation;
+}
 #sheet.opening17.stageSelect #stageMenu #resume{
- display:flex;width:auto;min-width:170px;min-height:48px;height:auto;margin:0;padding:12px 20px;justify-content:center;
- border:1px solid #b37c68;background:#241715e8;color:#f3e7d6;
- font:600 14px/1.4 system-ui,sans-serif;letter-spacing:-.02em;text-shadow:none;box-shadow:inset 0 0 0 1px #0c0806;
- transition:background .2s,border-color .2s,color .2s;cursor:pointer;
+ min-width:160px;padding-inline:19px;justify-content:flex-start;color:#f2e5d2;
 }
-#sheet.opening17.stageSelect #stageMenu #resume:hover{background:#503026;border-color:#d69a83;color:#fff3df}
-#sheet.opening17.stageSelect #stageMenu #resume:focus-visible{outline:2px solid #e3c0a4;outline-offset:4px}
-#sheet.opening17.stageSelect #stageMenu #resume::before,#sheet.opening17.stageSelect #stageMenu #resume::after{display:none!important}
-/* Briefing: cinematic stills and a clear, weathered record of what to do. */
+#sheet.opening17.stageSelect #stageMenu #resume::before,
+#sheet.stageGuide #omsStageGuide button.sg-next::before,
+#sheet.mission32.stageGuide #omsStageGuide #resume::before{
+ content:"";display:block!important;position:absolute;z-index:-1;inset:2px -5px;width:auto;height:auto;pointer-events:none;opacity:.93;
+ background:repeating-linear-gradient(176deg,#0000 0 3px,#12050426 4px,#0000 5px 9px),linear-gradient(90deg,#481a1400 0%,#63261e99 9%,#80362bcf 44%,#65261d91 82%,#401b1800 100%);
+ clip-path:polygon(0 36%,7% 22%,28% 14%,49% 11%,72% 16%,88% 10%,100% 22%,93% 33%,100% 42%,95% 54%,98% 68%,80% 73%,100% 81%,64% 87%,45% 83%,25% 93%,5% 78%,0 65%,6% 52%);
+ transition:opacity .2s,filter .2s;
+}
+#sheet.opening17.stageSelect #stageMenu #resume::after,
+#sheet.stageGuide #omsStageGuide button::after{display:none!important}
+#sheet.stageGuide #omsStageGuide button:not(.sg-next):not(#resume)::before{display:none!important}
+#sheet.opening17.stageSelect #stageMenu #resume:hover::before,
+#sheet.stageGuide #omsStageGuide button:not(:disabled):hover::before{filter:brightness(1.35)}
+#sheet.opening17.stageSelect #stageMenu #resume:focus-visible,
+#sheet.stageGuide #omsStageGuide button:focus-visible{outline:none;color:#fff2df;text-decoration:underline;text-decoration-color:#d6b8a2;text-decoration-thickness:1px;text-underline-offset:5px}
+#sheet.stageGuide #omsStageGuide button:disabled,#sheet.mission32.stageGuide #omsStageGuide #resume:disabled{opacity:.38;cursor:default}
+/* Full-screen photographs fade into darkness; copy floats directly in the scene. */
 #sheet.mission32.stageGuide:not(.opening17){
- width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0;
- overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
- background:radial-gradient(ellipse at 30% 40%,#0d0b09a0,#060605ee 80%),url("../assets/backgrounds/hall.webp") center/cover no-repeat #080706;
- color:var(--sg-ink);
+ width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ background:#050605;color:var(--sg-ink);
 }
+#sheet.mission32.stageGuide::backdrop{background:#050605}
 #sheet.stageGuide .filegrid,#sheet.stageGuide .filebar,#sheet.stageGuide .footbar{display:none!important}
 #omsStageGuide{
- width:min(1100px,100%);min-height:100%;min-height:100dvh;margin:auto;display:flex;flex-direction:column;justify-content:center;
- padding:max(24px,env(safe-area-inset-top)) max(30px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(30px,env(safe-area-inset-left));
+ position:relative;isolation:isolate;width:min(1320px,100%);min-height:100%;min-height:100dvh;
+ display:flex;flex-direction:column;justify-content:center;margin:auto;
+ padding:max(26px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
  text-align:left;text-shadow:none;letter-spacing:-.025em;color:var(--sg-ink);touch-action:pan-y;
 }
 #omsStageGuide *,#stageMenu *{touch-action:pan-y}
 #omsStageGuide button,#stageMenu button{touch-action:manipulation;backdrop-filter:none}
-#omsStageGuide .sg-top,#omsStageGuide .sg-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
-#omsStageGuide .sg-top{font:500 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.085em;color:#be9584;border-bottom:1px solid #907e6566}
-#omsStageGuide .sg-top span:first-child{color:#c4b8a5}
-#omsStageGuide .sg-top span:last-child{font:400 13px/1.4 var(--sg-serif);letter-spacing:0;color:#c9b6a1}
+#omsStageGuide .sg-top,#omsStageGuide .sg-bottom{
+ position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;min-width:0;
+}
+#omsStageGuide .sg-top{
+ font:500 11px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#c0b4a1;text-shadow:0 1px 6px #000;
+}
+#omsStageGuide .sg-top span:last-child{font:400 14px/1.4 var(--sg-serif);letter-spacing:.035em;color:#ca8c79}
 #omsStageGuide .sg-content{
- display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0;min-width:0;
- background:#141210;border-inline:1px solid #82725a31;box-shadow:0 16px 36px #0005;
+ flex:1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;gap:clamp(25px,5vw,75px);min-width:0;
+ background:none;border:0;box-shadow:none;
 }
 #omsStageGuide .sg-visual{
- position:relative;isolation:isolate;min-width:0;min-height:clamp(350px,56dvh,550px);overflow:hidden;background:#0a0908;
- border-right:1px solid #6f5a483f;
+ grid-area:1/1;position:fixed;inset:0 auto 0 0;width:76vw;height:100%;overflow:hidden;background:#050605;
+ z-index:0;pointer-events:none;border:0;
 }
 #omsStageGuide .sg-image{
- width:100%;height:100%;display:block;position:absolute;inset:0;object-fit:cover;
- filter:saturate(.63) brightness(.78) contrast(1.1);
+ width:100%;height:100%;display:block;position:absolute;inset:0;object-fit:cover;object-position:43% center;
+ filter:saturate(.52) brightness(.89) contrast(1.12);
 }
 #omsStageGuide .sg-visual::before{
  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
- background:radial-gradient(ellipse at 50% 43%,transparent 27%,#06050369 100%),linear-gradient(0deg,#060503ed 0%,#06050324 34%,transparent 65%,#06050345);
+ background:linear-gradient(90deg,#03040328,transparent 26%,#05060513 49%,#0506058f 65%,#050605fa 87%,#050605),
+ radial-gradient(ellipse at 42% 38%,transparent 14%,#02030244 63%,#020302c9 100%),
+ linear-gradient(0deg,#050605 0%,#05060532 22%,transparent 62%,#05060530);
 }
 #omsStageGuide .sg-visual::after{
- content:"";position:absolute;inset:12px;z-index:1;border:1px solid #d2b69b32;pointer-events:none;
+ content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.23;border:0;
+ background:repeating-linear-gradient(0deg,transparent 0 3px,#08070648 4px,transparent 5px 7px);
 }
 #omsStageGuide .sg-image-label{
- position:absolute;bottom:25px;left:25px;right:25px;z-index:2;color:#e3d9c7;
- font:400 12px/1.5 var(--sg-serif);letter-spacing:.07em;text-shadow:0 2px 6px #000;
+ position:absolute;bottom:10%;left:max(5vw,20px);right:28%;z-index:3;color:#b9ab95;
+ font:400 12px/1.5 var(--sg-serif);letter-spacing:.085em;text-shadow:0 2px 5px #000;
 }
+#omsStageGuide .sg-image[src$="/lost.webp"]{object-position:right center;transform:scaleX(-1);filter:saturate(.8) brightness(.91) contrast(1.07)}
 #omsStageGuide .sg-copy{
- padding:clamp(26px,4vw,49px);display:flex;flex-direction:column;justify-content:center;min-width:0;
- background:repeating-linear-gradient(0deg,#b4a18a04 0 1px,transparent 1px 5px),radial-gradient(ellipse at left top,#221c17,#110f0d 72%);
+ grid-column:2;position:relative;z-index:2;padding:clamp(25px,6dvh,62px) 0;
+ align-self:center;display:flex;flex-direction:column;justify-content:center;min-width:0;background:none;
+ text-shadow:0 2px 8px #000;
 }
 #omsStageGuide .sg-progress{
- display:flex;align-items:center;gap:12px;color:#c68c7c;font:500 11px/1.4 ui-monospace,Consolas,monospace;
- letter-spacing:.1em;margin:0 0 22px;
+ display:flex;align-items:center;gap:12px;color:#c78e7c;font:500 12px/1.4 ui-monospace,Consolas,monospace;
+ letter-spacing:.14em;margin:0 0 23px;
 }
-#omsStageGuide .sg-bars{display:flex;gap:5px;flex:1;max-width:112px}
-#omsStageGuide .sg-bars i{position:static;display:block;width:auto;height:2px;flex:1;background:#ad96733b;border:0;border-radius:0}
-#omsStageGuide .sg-bars i.active{background:#bd7561}
+#omsStageGuide .sg-bars{display:flex;gap:6px;flex:1;max-width:105px}
+#omsStageGuide .sg-bars i{position:static;display:block;width:auto;height:2px;flex:1;border:0;border-radius:0;background:#74624d55;transform:rotate(-2deg)}
+#omsStageGuide .sg-bars i.active{background:#b76451}
 #omsStageGuide .sg-title{
- font:400 clamp(26px,3.1vw,37px)/1.4 var(--sg-serif);letter-spacing:-.065em;color:#f0e5d1;
- margin:0 0 15px;outline:none;word-break:keep-all;overflow-wrap:break-word;text-shadow:0 2px 8px #0008;
+ font:400 clamp(38px,4.1vw,54px)/1.28 var(--sg-serif);letter-spacing:-.075em;color:#f2e6d1;
+ margin:0 0 23px;outline:none;word-break:keep-all;overflow-wrap:break-word;
+ text-shadow:1px 1px #672c24,0 5px 18px #000;max-width:520px;
+}
+#omsStageGuide[data-step="2"] .sg-title,#omsStageGuide[data-step="4"] .sg-title{color:#deb29e;text-shadow:1px 1px #7e352b,0 3px 16px #000}
+@supports(mask-image:linear-gradient(#000,#000)){
+ #stageMenu .sg-available strong,#omsStageGuide .sg-title{
+  mask-image:repeating-linear-gradient(177deg,#000 0 12px,#000a 12.3px 13.1px,#000 14px 27px,#000c 27.3px 28px,#000 29px 41px);
+ }
 }
 #omsStageGuide .sg-body{
- font:400 clamp(14px,1.25vw,16px)/1.8 system-ui,sans-serif;letter-spacing:-.035em;
- color:#d3c9bc;word-break:keep-all;overflow-wrap:break-word;margin:0 0 25px;
+ font:400 clamp(15px,1.35vw,17px)/1.85 system-ui,sans-serif;letter-spacing:-.035em;
+ color:#d8cfc0;word-break:keep-all;overflow-wrap:break-word;margin:0 0 30px;max-width:470px;
 }
-#omsStageGuide .sg-controls{display:grid;gap:8px;padding-top:14px;border-top:1px solid #8f79585c}
-#omsStageGuide .sg-control-title{font:600 11px/1.4 system-ui;letter-spacing:.015em;color:#c18e7b;margin-bottom:2px}
-#omsStageGuide .sg-control-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#d6ccbe;font:400 13px/1.5 system-ui}
+#omsStageGuide .sg-controls{display:grid;gap:10px;padding:0;border:0}
+#omsStageGuide .sg-control-title{font:600 11px/1.45 system-ui;letter-spacing:.07em;color:#c58774;margin-bottom:4px}
+#omsStageGuide .sg-control-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;color:#d7cdbf;font:400 13px/1.5 system-ui;text-shadow:0 1px 6px #000}
 #omsStageGuide .sg-control-row kbd{
- display:inline-flex;min-height:26px;align-items:center;padding:3px 8px;border:1px solid #a993744d;border-radius:0;
- background:#2a2420;color:#eee0c9;white-space:nowrap;font:600 11.5px/1.3 system-ui;
+ display:inline-flex;min-height:22px;align-items:center;padding:0 0 1px;border:0;border-bottom:1px solid #b18c705c;border-radius:0;
+ background:none;color:#f2d6bd;white-space:nowrap;font:600 12px/1.5 ui-monospace,Consolas,"Malgun Gothic",system-ui;
 }
-#omsStageGuide .sg-bottom{border-top:1px solid #907e6566;min-height:76px}
-#omsStageGuide .sg-actions{display:flex;gap:9px;align-items:center}
-#sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{
- position:static;display:flex;align-items:center;justify-content:center;min-width:86px;width:auto;min-height:46px;height:auto;
- padding:10px 20px;margin:0;border-radius:0;border:1px solid #9f897154;box-shadow:none;background:#181410;color:#d9cdbc;
- font:600 14px/1.4 system-ui;letter-spacing:-.02em;text-shadow:none;cursor:pointer;backdrop-filter:none;transition:background .2s,border-color .2s;
-}
-#sheet.stageGuide #omsStageGuide button.sg-next,#sheet.mission32.stageGuide #omsStageGuide #resume{
- background:#3c211c;color:#f7e8d5;border-color:#a46a57;min-width:122px;
-}
-#sheet.stageGuide #omsStageGuide button:not(:disabled):hover{background:#4d2e25;border-color:#bd8c75}
-#sheet.stageGuide #omsStageGuide button.sg-skip{background:transparent;border:0;color:#aca092;padding-left:0;min-width:0}
-#sheet.stageGuide #omsStageGuide button.sg-skip:hover{background:transparent;color:#eee0ca}
-#sheet.stageGuide #omsStageGuide button:disabled,#sheet.mission32.stageGuide #omsStageGuide #resume:disabled{opacity:.46;cursor:default}
-#sheet.stageGuide #omsStageGuide button:focus-visible{outline:2px solid #d3a18b;outline-offset:3px}
-#sheet.stageGuide #omsStageGuide button::before,#sheet.stageGuide #omsStageGuide button::after{display:none!important}
-/* Touch screens: use the same typography and photography, and keep controls on screen. */
+#omsStageGuide .sg-bottom{border:0;min-height:60px}
+#omsStageGuide .sg-actions{display:flex;gap:12px;align-items:center;margin-left:auto}
+#sheet.stageGuide #omsStageGuide button.sg-next,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:118px;padding-inline:20px}
+#sheet.stageGuide #omsStageGuide button.sg-skip{padding-left:0;min-width:0;color:#ae9e8b}
+#sheet.stageGuide #omsStageGuide button.sg-prev{color:#b8aa97}
+#sheet.stageGuide #omsStageGuide button:not(:disabled):hover{color:#fff0d8}
 @media(max-width:700px) and (orientation:portrait){
  #sheet.opening17.stageSelect{background-position:center,center,58% center}
- #sheet.opening17.stageSelect .filegrid{padding:max(22px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
- #sheet.opening17.stageSelect .brief{display:flex;flex-direction:column;gap:0;align-items:center;justify-content:center;text-align:center;width:min(450px,100%)}
- #sheet.opening17.stageSelect #title5{align-self:center;max-width:100%}
- #sheet.opening17.stageSelect #title5 img{width:min(74vw,300px,34dvh)}
- #sheet.opening17.stageSelect #goal{align-self:center;margin:8px 0 21px;font-size:14px;line-height:1.65;max-width:280px;padding:0}
- #stageMenu{gap:8px}
- #stageMenu .sg-stage{padding:20px;gap:7px}
- #stageMenu .sg-available{min-height:164px}
- #stageMenu strong{font-size:30px}
- #stageMenu .sg-upcoming{min-height:94px}
- #stageMenu .sg-upcoming strong{font-size:21px}
- #stageMenu .sg-stage-notice{right:18px;bottom:17px}
- #stageMenu .sg-stage-start{margin-top:6px;width:100%}
- #sheet.opening17.stageSelect #stageMenu #resume{width:100%;min-width:0;min-height:44px}
- #omsStageGuide{padding:max(12px,env(safe-area-inset-top)) 15px max(12px,env(safe-area-inset-bottom));justify-content:flex-start}
- #omsStageGuide .sg-top{padding:10px 0;font-size:11px}
- #omsStageGuide .sg-content{grid-template-columns:1fr}
- #omsStageGuide .sg-visual{min-height:clamp(155px,28dvh,250px);border-right:0;border-bottom:1px solid #75624a47}
- #omsStageGuide .sg-visual::after{inset:8px}
- #omsStageGuide .sg-image-label{bottom:17px;left:17px}
- #omsStageGuide .sg-copy{padding:18px 18px 20px}
- #omsStageGuide .sg-progress{margin-bottom:11px}
- #omsStageGuide .sg-title{font-size:26px;margin-bottom:9px;line-height:1.35}
- #omsStageGuide .sg-body{font-size:14px;margin-bottom:14px;line-height:1.65}
- #omsStageGuide .sg-controls{padding-top:10px;gap:6px}
- #omsStageGuide .sg-control-row{font-size:12px;gap:8px}
- #omsStageGuide .sg-control-row kbd{min-height:24px}
- #omsStageGuide .sg-bottom{position:sticky;bottom:0;z-index:3;min-height:0;gap:8px;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:#0d0b09}
- #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:62px;min-height:44px;padding:10px 13px;font-size:13px}
+ #sheet.opening17.stageSelect .filegrid{padding:max(24px,env(safe-area-inset-top)) 38px max(24px,env(safe-area-inset-bottom))}
+ #sheet.opening17.stageSelect .brief{width:min(420px,100%);align-items:flex-start}
+ #sheet.opening17.stageSelect #title5 img{width:min(74vw,300px,35dvh)}
+ #sheet.opening17.stageSelect #goal{font-size:14px;line-height:1.65;margin-top:12px;max-width:270px}
+ #stageMenu{gap:22px;margin-top:31px}
+ #stageMenu strong{font-size:39px}
+ #stageMenu .sg-upcoming strong{font-size:24px}
+ #stageMenu .sg-available::before{left:-15px;width:4px}
+ #sheet.opening17.stageSelect #stageMenu #resume{min-height:44px;min-width:152px;font-size:16px}
+ #omsStageGuide{padding:max(10px,env(safe-area-inset-top)) 19px max(9px,env(safe-area-inset-bottom));justify-content:flex-start}
+ #omsStageGuide .sg-top{padding:8px 0;font-size:10.5px}
+ #omsStageGuide .sg-top span:last-child{font-size:12px}
+ #omsStageGuide .sg-content{flex:1 0 auto;display:flex;flex-direction:column;align-items:stretch;gap:0}
+ #omsStageGuide .sg-visual{
+  position:relative;inset:auto;width:calc(100% + 38px);height:clamp(165px,32dvh,270px);margin:0 -19px;flex:none;
+ }
+ #omsStageGuide .sg-image{object-position:center 46%}
+ #omsStageGuide .sg-visual::before{
+  background:linear-gradient(0deg,#050605 0%,#0506059c 11%,transparent 42%,#05060542 82%,#0506059c),
+  radial-gradient(ellipse at center,transparent 30%,#05060553 79%,#0506059c 100%);
+ }
+ #omsStageGuide .sg-image-label{left:19px;bottom:14px;right:19px;font-size:11px}
+ #omsStageGuide .sg-copy{flex:1 0 auto;padding:6px 3px 12px;align-self:stretch;justify-content:center}
+ #omsStageGuide .sg-progress{margin:0 0 11px;font-size:11px}
+ #omsStageGuide .sg-title{font-size:clamp(29px,8vw,37px);line-height:1.31;margin:0 0 12px}
+ #omsStageGuide .sg-body{font-size:14px;line-height:1.66;margin-bottom:18px}
+ #omsStageGuide .sg-controls{gap:5px}
+ #omsStageGuide .sg-control-title{margin-bottom:2px}
+ #omsStageGuide .sg-control-row{font-size:12px;gap:9px}
+ #omsStageGuide .sg-control-row kbd{font-size:11.5px;min-height:19px}
+ #omsStageGuide .sg-bottom{position:sticky;bottom:0;margin-top:auto;min-height:0;gap:8px;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#050605 0 92%,#05060500)}
+ #omsStageGuide .sg-actions{gap:5px}
+ #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:62px;min-height:44px;padding:10px 13px;font-size:16px}
  #sheet.stageGuide #omsStageGuide button.sg-skip{padding:10px 0}
- #sheet.mission32.stageGuide #omsStageGuide #resume{min-width:102px}
+ #sheet.stageGuide #omsStageGuide button.sg-next,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:100px}
 }
 @media(max-width:700px) and (max-height:730px) and (orientation:portrait){
- #sheet.opening17.stageSelect #title5 img{width:min(66vw,260px,29dvh)}
- #sheet.opening17.stageSelect #goal{margin-bottom:15px}
- #stageMenu .sg-stage{padding:14px 17px}
- #stageMenu .sg-available{min-height:140px}
- #stageMenu .sg-upcoming{min-height:78px}
- #omsStageGuide .sg-visual{min-height:clamp(120px,21dvh,169px)}
- #omsStageGuide .sg-copy{padding:14px 16px 15px}
- #omsStageGuide .sg-title{font-size:23px;margin-bottom:7px}
- #omsStageGuide .sg-body{font-size:13px;line-height:1.55;margin-bottom:11px}
+ #sheet.opening17.stageSelect #title5 img{width:min(66vw,260px,28dvh)}
+ #stageMenu{margin-top:22px;gap:17px}
+ #stageMenu strong{font-size:34px}
+ #omsStageGuide .sg-visual{height:clamp(118px,24dvh,175px)}
+ #omsStageGuide .sg-copy{padding:3px 3px 8px}
+ #omsStageGuide .sg-title{font-size:27px;margin-bottom:8px}
+ #omsStageGuide .sg-body{font-size:13px;line-height:1.56;margin-bottom:11px}
  #omsStageGuide .sg-progress{margin-bottom:8px}
- #omsStageGuide .sg-controls{gap:5px}
+ #omsStageGuide .sg-controls{gap:4px}
 }
 @media(max-height:530px) and (orientation:landscape){
- #sheet.opening17.stageSelect .filegrid{padding:14px 26px}
- #sheet.opening17.stageSelect .brief{width:min(850px,100%);gap:4px 30px}
- #sheet.opening17.stageSelect #title5 img{width:min(100%,310px,67dvh)}
- #sheet.opening17.stageSelect #goal{font-size:13px;margin-top:4px}
- #stageMenu{gap:8px}
- #stageMenu .sg-stage{padding:13px 19px;gap:6px}
- #stageMenu .sg-available{min-height:124px}
- #stageMenu strong{font-size:28px}
- #stageMenu .sg-upcoming{min-height:76px}
- #stageMenu .sg-upcoming strong{font-size:19px}
- #stageMenu .sg-stage-notice{right:15px;bottom:14px}
- #stageMenu .sg-stage-start{margin-top:2px}
- #sheet.opening17.stageSelect #stageMenu #resume{min-height:40px;padding:8px 13px;font-size:13px}
- #omsStageGuide{padding:8px 20px}
- #omsStageGuide .sg-top,#omsStageGuide .sg-bottom{padding:8px 0;min-height:0}
- #omsStageGuide .sg-visual{min-height:216px}
- #omsStageGuide .sg-copy{padding:13px 18px}
+ #sheet.opening17.stageSelect .filegrid{padding:14px 7vw}
+ #sheet.opening17.stageSelect .brief{width:min(780px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:5px 36px;align-items:center}
+ #sheet.opening17.stageSelect #title5{grid-area:1/1;align-self:end}
+ #sheet.opening17.stageSelect #title5 img{width:min(100%,300px,67dvh)}
+ #sheet.opening17.stageSelect #goal{grid-area:2/1;align-self:start;font-size:12px;line-height:1.6;margin:4px 0 0}
+ #stageMenu{grid-area:1/2/3/3;gap:14px;margin:0}
+ #stageMenu .sg-stage{gap:3px}
+ #stageMenu strong{font-size:31px}
+ #stageMenu .sg-upcoming strong{font-size:22px}
+ #sheet.opening17.stageSelect #stageMenu #resume{min-height:40px;padding:7px 13px;font-size:16px}
+ #omsStageGuide{padding:7px 24px}
+ #omsStageGuide .sg-top,#omsStageGuide .sg-bottom{padding:7px 0;min-height:0}
+ #omsStageGuide .sg-content{grid-template-columns:minmax(0,.9fr) minmax(0,1.12fr);gap:25px}
+ #omsStageGuide .sg-copy{padding:7px 0}
  #omsStageGuide .sg-progress{margin-bottom:7px}
- #omsStageGuide .sg-title{font-size:23px;margin-bottom:5px;line-height:1.32}
- #omsStageGuide .sg-body{font-size:12.5px;line-height:1.55;margin-bottom:9px}
- #omsStageGuide .sg-controls{padding-top:7px;gap:4px}
+ #omsStageGuide .sg-title{font-size:28px;line-height:1.25;margin-bottom:8px}
+ #omsStageGuide .sg-body{font-size:13px;line-height:1.55;margin-bottom:10px}
+ #omsStageGuide .sg-controls{gap:4px}
+ #omsStageGuide .sg-control-title{margin-bottom:1px}
  #omsStageGuide .sg-control-row{font-size:11.5px}
- #omsStageGuide .sg-control-row kbd{min-height:22px;font-size:11px}
- #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-height:40px;padding:8px 14px;font-size:13px}
+ #omsStageGuide .sg-control-row kbd{min-height:18px;font-size:11px}
+ #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-height:40px;padding:8px 14px;font-size:15px}
 }
-@media(prefers-reduced-motion:reduce){
- #sheet.opening17.stageSelect #stageMenu #resume,#sheet.stageGuide #omsStageGuide button{transition:none}
+/* Paused search: matching ink and typography. Retain the actual floor-plan and HUD controls. */
+#sheet.field38.stageSelect:not(.opening17):not(.mission32){
+ --pause-ink:#eee4d3;--pause-muted:#c4b9ab;--pause-border:#a58b7040;--pause-rust:#c28270;
+ background:linear-gradient(120deg,#080706f9,#15100df2);border:0;box-shadow:0 14px 90px #000e;
 }
-/* The threatening figure is on the right of the original still; keep it in frame. */
-#omsStageGuide .sg-image[src$="/lost.webp"]{object-position:77% center;filter:saturate(.78) brightness(.88) contrast(1.08)}
-/* Keep the next/last action in the same place, including when Skip disappears. */
-#omsStageGuide .sg-actions{margin-left:auto}
-@media(max-width:700px) and (orientation:portrait){
- #omsStageGuide .sg-bottom{margin-top:auto}
+#sheet.field38.stageSelect .filebar,#sheet.field38.stageSelect .footbar{background:#090706;border-color:#aa8b6a33}
+#sheet.field38.stageSelect .filegrid{background:linear-gradient(100deg,#0c0a09,#130f0ce8),url("../assets/backgrounds/door.webp") center/cover}
+#sheet.field38.stageSelect #title5{font:400 clamp(28px,3.5vw,40px)/1.24 Gungsuh,"궁서","Noto Serif CJK KR","OMS School Serif",Batang,serif;letter-spacing:-.065em;color:#f1e4d0;text-shadow:1px 1px #602820}
+#sheet.field38.stageSelect .mapcard{border:0;background-color:#100e0c}
+#sheet.field38.stageSelect #resume{background:#5e2a23;border:0;color:#f4e3d0;box-shadow:none}
+#sheet.field38.stageSelect #resume:hover{background:#7d382c}
+#sheet.field38.stageSelect #resume kbd{color:#e6c9b6;background:transparent}
+#sheet.field38.stageSelect #exposure{border:0;background:transparent;color:#c9b9a8}
+#sheet.field38.stageSelect #exposure[aria-pressed="true"]{background:#34231c;color:#f3e5d0}
+@media(max-width:650px) and (orientation:portrait){#sheet.field38.stageSelect #title5{font-size:28px}}
+@media(max-height:530px) and (orientation:landscape){#sheet.field38.stageSelect #title5{font-size:24px}}
+@media(prefers-reduced-motion:reduce){#sheet.opening17.stageSelect #stageMenu #resume,#sheet.stageGuide #omsStageGuide button,#sheet.stageGuide #omsStageGuide button::before{transition:none}}
+/* Pause uses the same unboxed text actions; the map itself remains a practical diagram. */
+#sheet.field38.stageSelect #pauseStatus60{padding:6px 0 6px 10px;background:none;border-inline-start:1px solid #ad6250}
+#sheet.field38.stageSelect #keys kbd{background:none;border:0;border-bottom:1px solid #ab8c7255;padding-inline:2px;color:#e0c6ad}
+#sheet.field38.stageSelect #resume{
+ position:relative;isolation:isolate;background:none;color:#f0dfcc;
+ font:400 17px/1.35 var(--sg-serif);letter-spacing:-.045em;text-shadow:0 2px 5px #000;
 }
+#sheet.field38.stageSelect #resume::before{
+ content:"";display:block;position:absolute;z-index:-1;inset:1px -4px;pointer-events:none;
+ background:repeating-linear-gradient(176deg,#0000 0 3px,#10050326 4px,#0000 5px 9px),linear-gradient(90deg,#481a1400,#63261e99 9%,#80362bcf 44%,#65261d91 82%,#401b1800);
+ clip-path:polygon(0 35%,7% 22%,28% 14%,49% 11%,72% 16%,88% 10%,100% 22%,93% 33%,100% 42%,95% 54%,98% 68%,80% 73%,100% 81%,64% 87%,45% 83%,25% 93%,5% 78%,0 65%,6% 52%);
+}
+#sheet.field38.stageSelect #resume:hover{background:none;color:#fff0dd}
+#sheet.field38.stageSelect #resume:hover::before{filter:brightness(1.35)}
+#sheet.field38.stageSelect button:focus-visible{outline:none;text-decoration:underline;text-decoration-color:#e0bca4;text-underline-offset:4px}
+#sheet.field38.stageSelect #exposure[aria-pressed="true"]{background:none;color:#efcbb2;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:650px) and (orientation:portrait){#sheet.field38.stageSelect #resume{font-size:16px}}
