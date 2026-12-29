@@ -371,7 +371,7 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 <dialog id=sheet aria-labelledby=title5><div class=filebar><strong>ONE MORE STUDENT</strong><span id=chapter></span></div>
 <div class=filegrid><section class=brief><h1 id=title5></h1><p id=goal></p><div id=guideText></div><div id=keys></div><button id=resume autofocus>수색 시작</button></section>
 <section class=mapcard><div class=planhead><span>본관 안내도</span><span id=mapFloor></span></div><svg id=plan viewBox="0 0 260 290" aria-label="현재 층 평면도"></svg><div id=here></div></section></div>
-<div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
+<div class=footbar><div class=settings31><button id=exposure aria-pressed=false>밝기 · 기본</button></div></div></dialog><button id=pause aria-label="일시정지"></button><div id=veil></div><header><small>STAGE 01 · ONE MORE STUDENT</small><b id=room>본관 2층 · 복도</b></header><aside id=clock>23:47</aside><div id=dot></div><div id=hint>학교를 불러오는 중…</div><div id=pad><i></i></div><button id=run>달리기</button>
 <style>
 #fieldKeys50{position:fixed;right:var(--edge);top:calc(max(20px,env(safe-area-inset-top)) + 48px);pointer-events:none;display:grid;gap:5px;padding:9px 10px 10px 22px;background:linear-gradient(90deg,transparent,#050a0dbf 24%);color:#d1dbd8;text-shadow:0 1px 4px #000;font:500 12px/1.35 system-ui;letter-spacing:-.025em}
 #fieldKeys50 span{display:flex;align-items:center;justify-content:flex-end;gap:9px;white-space:nowrap}
@@ -415,8 +415,8 @@ body.reviewing #effort57,body.caught15 #effort57{display:none}
 #urgent[hidden],body.caught15 #urgent,body.reviewing #urgent,#urgent:not([hidden])+#note{display:none!important}
 body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:black;pointer-events:auto}
 @media(max-height:480px){#urgent{top:16%}}
-</style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">미션 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>등 뒤에서 마지막 종이 울렸다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+</style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">스테이지 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>스테이지 2는 준비 중입니다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=1"><script src="./stage-guide.js?v=1"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
 function load(n=0){
@@ -4362,6 +4362,8 @@ function updateUse(dt){
  }
 }
 
+let lastSprintKey58=-Infinity
+const sprintInputRecent58=()=>keys.ShiftLeft||keys.ShiftRight||performance.now()-lastSprintKey58<750
 onkeydown=e=>{
  if(won)return
  if(paused){
@@ -4371,6 +4373,7 @@ onkeydown=e=>{
   return
  }
  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(!e.repeat)showSheet();return}
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='Shift'){e.preventDefault();lastSprintKey58=performance.now();keys[e.code==='ShiftRight'?'ShiftRight':'ShiftLeft']=true;return}
  if(e.code==='Space'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   e.preventDefault();if(!e.repeat)pivotRun50()
   return
@@ -4387,6 +4390,7 @@ onkeydown=e=>{
  keys[e.code]=true
 }
 onkeyup=e=>{
+ if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='Shift'){lastSprintKey58=performance.now();if(e.code==='ShiftLeft'||e.code==='ShiftRight')keys[e.code]=false;else keys.ShiftLeft=keys.ShiftRight=false;return}
  keys[e.code]=false
  if(e.code==='KeyQ')skipRear50=false
  if(e.code==='KeyS')reverse50=false
@@ -4461,7 +4465,7 @@ function reset(keepStance31=false){
  for(const el of [rear,run])mark(el,false)
  if(!keepStance31)mark(duck,false)
 }
-onblur=()=>{if(started&&!won&&!paused)showSheet()}
+onblur=()=>{if(started&&!won&&!paused){if(!document.hidden&&sprintInputRecent58()){reset(true);if(!document.pointerLockElement)fallback();return}showSheet()}}
 // A single submitted frame at a time prevents a GPU backlog across windows.
 let fence23=null,pending23=0,waiting23=false,lastSubmit23=-1
 function cancel23(){
@@ -4759,7 +4763,7 @@ window.addEventListener('pageshow',()=>{if(!paused)schedule23()})
 window.addEventListener('focus',()=>{if(!paused){wake10();schedule23()}})
 document.onpointerlockchange=()=>{
  mouseFallback=false;edge=0;firstMove=!!document.pointerLockElement
- if(!firstMove&&started&&!paused&&!won)showSheet()
+ if(!firstMove&&started&&!paused&&!won){if(!document.hidden&&sprintInputRecent58()){fallback();return}showSheet()}
 }
 // Level-specific 2 m spatial bins for avatar and pursuit collision tests.
 const wallBins14=floors.map((_,i)=>{
@@ -9145,12 +9149,14 @@ function drawPlan(){
 function syncMission33(){
  if(!sheet5.classList.contains('mission32'))return
  const resume=$('resume')
+ if(window.OMSStageGuide?.active()){window.OMSStageGuide.setReady(ready23&&!gpu6.isContextLost());return}
  resume.disabled=!ready23||gpu6.isContextLost()
  resume.textContent=resume.disabled?'학교에 들어가는 중…':'수색 시작'
 }
 function showMission32(){
  briefed32=true
  sheet5.classList.remove('opening17');sheet5.classList.add('mission32')
+ if(window.OMSStageGuide){window.OMSStageGuide.show(sheet5,touch,$('resume'));syncMission33();wake();if(!ready23)prepare23();return}
  $('chapter').textContent=''
  $('title5').textContent='진짜 학생은 단 한 명뿐입니다.'
  $('goal').textContent='교실과 화장실을 수색해 '+(touch?'학생을 터치하세요.':'E키로 학생의 정체를 확인하세요.')
@@ -9178,9 +9184,9 @@ function showSheet(){
    ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
   $('keys').append(fieldKeys50.querySelector('.tips52').cloneNode(true))
-  $('resume').textContent='게임 시작하기';sheet5.showModal();return
+  $('resume').textContent='게임 시작하기';window.OMSStageGuide?.opening(sheet5,$('resume'));sheet5.showModal();return
  }
- $('chapter').textContent=(started?'수색 시간  '+duration5():'수색 준비')
+ $('chapter').textContent=(started?'STAGE 01 · 수색 시간  '+duration5():'STAGE 01 · 수색 준비')
  $('title5').textContent=started?'일시정지':'마지막 하교'
  $('goal').textContent=unlocked?'학생과 함께 운동장으로 나가세요.':'숨어 있는 학생 한 명을 찾으세요.'
  $('guideText').textContent=unlocked?guide():'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
@@ -9203,7 +9209,7 @@ $('exposure').onclick=e=>{
 $('resume').onclick=()=>{
  if(!started&&!briefed32){wake();start45();showMission32();return}
  if(!ready23||gpu6.isContextLost()){prepare23();return}
- if(!started)quiet22=Math.max(quiet22,elapsed+6)
+ if(!started){quiet22=Math.max(quiet22,elapsed+6);window.OMSStageGuide?.close()}
  sheet5.close();sheet5.classList.remove('mission32');document.body.classList.remove('reviewing')
  started=true;paused=false;wake10();last=performance.now();wake();start45();mix45(.115);schedule23()
  if(!touch){try{view.requestPointerLock()?.catch(fallback)}catch{fallback()}}
