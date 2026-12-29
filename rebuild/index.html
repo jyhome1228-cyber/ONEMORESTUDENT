@@ -467,7 +467,7 @@ const gpu6=gl.getContext(),debug6=gpu6.getExtension('WEBGL_debug_renderer_info')
 const cpu6=debug6&&/swiftshader|llvmpipe|software|softpipe/i.test(gpu6.getParameter(debug6.UNMASKED_RENDERER_WEBGL))
 const coarse6=matchMedia('(pointer:coarse)').matches
 // Night patrol only needs the guard office at boot. Build encounters on demand.
-const lowMemory65=nightMode||cpu6||coarse6||navigator.deviceMemory<=4
+
 const pixels6=cpu6?420000:coarse6?845000:1600000
 let parked10=false,scale10=cpu6?.42:1,samples10=0,cost10=0
 let streak33=0,changed33=0
@@ -499,7 +499,11 @@ function resize(){
   gl.setDrawingBufferSize(w,h,ratio)
  gl.domElement.style.width=w+'px';gl.domElement.style.height=h+'px'
 }
-onresize=resize;resize()
+let resize66=0
+onresize=()=>{
+ if(!resize66)resize66=requestAnimationFrame(()=>{resize66=0;resize()})
+}
+resize()
 scene.background=new T.Color(0x122438);scene.fog=new T.FogExp2(0x060c11,.049)
 const blocks=[],walls=[],cube=new T.BoxGeometry(),wood=0x80593b,trim=0x273332,wall=0xb9b8a4,green=0x547169
 let shift=0,level=nightMode?1:2
@@ -4709,179 +4713,7 @@ async function prepare23(){
     if(!nightMode||performance.now()-batchStart>=6){await yield33();batchStart=performance.now()}
    }
   }
-  if(!lowMemory65)for(let id=0;id<8;id++){floors[0].prepare39(id);if(id%2)await yield33()}
-  if(!started&&!lowMemory65)for(let id=0;id<11;id++){floors[0].build41(id);if(id%2)await yield33()}
-  if(!lowMemory65){
-  // Compile each shader configuration once, rather than once per material or
-  // per copy of a student. Include hidden morphing ghosts and distant rooms.
-  const stage=new T.Group(),seen=new Set()
-  function collect(m){
-   if(!m.isMesh||!m.material||Array.isArray(m.material)||!m.layers.test(cam.layers))return
-   const a=m.material,g=m.geometry
-   const key=[a.type,a.customProgramCacheKey(),JSON.stringify(a.defines||{}),a.side,a.transparent,a.alphaTest>0,a.vertexColors,!!a.map,!!a.normalMap,!!a.roughnessMap,!!a.alphaMap,!!a.emissiveMap,!!a.envMap,!!m.isInstancedMesh,!!m.instanceColor,!!m.isSkinnedMesh,!!g.attributes.color,g.morphAttributes.position?.length||0,g.morphAttributes.normal?.length||0].join('|')
-   if(seen.has(key))return
-   seen.add(key);stage.children.push(m)
-  }
-  scene.traverse(collect)
-  for(const variant of rigs41)variant.rig.traverse(collect)
-  const jobs=stage.children.splice(0)
-  const async33=gl.compileAsync&&gpu6.getExtension('KHR_parallel_shader_compile')
-  for(let k=0;k<jobs.length;k+=async33?8:4){
-   if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
-   stage.children=jobs.slice(k,k+(async33?8:4))
-   if(async33)await gl.compileAsync(stage,cam,scene)
-   else gl.compile(stage,cam,scene)
-   await yield33()
-  }
-  if(!ready23){
-   if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
-   // Prime the real fragment buffers offscreen; no large allocations or
-   // geometry upload on the frame that a ceiling or window breaks.
-   const warm35=new T.Scene(),tiny35=new T.WebGLRenderTarget(2,2),prior35=gl.getRenderTarget()
-   warm35.matrixWorldAutoUpdate=false;warm35.fog=scene.fog
-   warm35.children=[silhouette38,...breakSites.flatMap(s=>[s.dust,s.cracks,s.sheet37]),splinters35,...doors.flatMap(o=>o.glass35?.map(p=>p.edge)||[])]
-   const flags35=warm35.children.map(m=>[m,m.visible,m.frustumCulled])
-   try{
-    for(const [m] of flags35){m.visible=true;m.frustumCulled=false}
-    // A bare render target uses a different light count and output encoding.
-    // Prime the actual display programs under the opaque loading screen.
-    const lights44=scene.children.filter(m=>m.isLight)
-    const rect44=gl.getViewport(new T.Vector4()),scissor44=gl.getScissor(new T.Vector4()),test44=gl.getScissorTest()
-    function display44(items){
-     warm35.children=items.concat(lights44)
-     try{
-      gl.setRenderTarget(null);gl.setViewport(0,0,2,2);gl.setScissor(0,0,2,2);gl.setScissorTest(true)
-      gl.render(warm35,cam)
-     }finally{
-      gl.setViewport(rect44);gl.setScissor(scissor44);gl.setScissorTest(test44)
-      gl.setRenderTarget(tiny35)
-     }
-    }
-    display44(warm35.children)
-    const layers41=cam.layers.mask
-    try{cam.layers.set(3);gl.render(warm35,cam)}finally{cam.layers.mask=layers41}
-    // Upload restroom-only vertex/instance buffers before play, in small
-    // batches; never do the first upload on the door threshold.
-    // First-use morph texture packing and vertex uploads stay off the chase frame.
-    const models40=floors[0].warm40(),unique40=new Set(models40.map(m=>m.geometry))
-    // The rush distance switch also uses student hair and face LODs.
-    // Upload those buffers here, before the first chase.
-    for(const h of helpers)h.root.traverse(m=>{
-     if(!m.isMesh)return
-     const g=reduced45.get(m.geometry)
-     if(g&&!unique40.has(g)){unique40.add(g);models40.push(new T.Mesh(g,m.material))}
-    })
-    // Prime one copy of each shared rig buffer, including hidden hands and hair.
-    for(const floor of floors)floor.root.traverse(m=>{
-     if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||unique40.has(m.geometry))return
-     unique40.add(m.geometry);models40.push(new T.Mesh(m.geometry,m.material))
-    })
-    for(const rig of rigs41)rig.rig.traverse(m=>{
-     if(m.isMesh&&!unique40.has(m.geometry)){unique40.add(m.geometry);models40.push(new T.Mesh(m.geometry,m.material))}
-    })
-    for(const m of models40.slice())if(m.geometry.userData.ring46){
-     const low=garment46(m.geometry)
-     if(low)models40.push(new T.Mesh(low,m.material))
-    }
-    for(const m of models40.slice())if(m.geometry.hand45)models40.push(new T.Mesh(m.geometry.hand45,m.material))
-    for(const m of models40.slice())if(m.geometry.userData.low41)models40.push(new T.Mesh(m.geometry.userData.low41,m.material))
-    for(let i=0;i<models40.length;i+=12){
-     if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
-     warm35.children=models40.slice(i,i+12)
-     for(const m of warm35.children)m.frustumCulled=false
-     display44(warm35.children);gl.setRenderTarget(prior35)
-     await yield33();gl.setRenderTarget(tiny35)
-    }
-    const washMeshes=static25.filter(m=>m.userData.wash38)
-    for(let i=0;i<washMeshes.length;i+=16){
-     if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
-     warm35.children=washMeshes.slice(i,i+16)
-     const vis=warm35.children.map(m=>[m,m.visible,m.frustumCulled])
-     try{for(const [m] of vis){m.visible=true;m.frustumCulled=false;if(!m.boundingBox)m.computeBoundingBox()}gl.render(warm35,cam)}
-     finally{for(const [m,v,f] of vis){m.visible=v;m.frustumCulled=f}}
-     gl.setRenderTarget(prior35);await yield33();gl.setRenderTarget(tiny35)
-    }
-    if(gl.initRenderTarget)gl.initRenderTarget(reflection)
-   }finally{
-    gl.setRenderTarget(prior35);for(const [m,v,f] of flags35){m.visible=v;m.frustumCulled=f}
-    tiny35.dispose()
-   }
-   // Prime both real mirror passes before the entrance is traversed.
-   // Use the gameplay camera only offscreen, restore every flag even if lost.
-   const camPos38=cam.position.clone(),camRot38=cam.rotation.clone(),aim38=forward.value.clone()
-   const washFrame38=new T.WebGLRenderTarget(4,4),washPrior38=gl.getRenderTarget()
-   try{
-    // Upload the actual entrance, depth casters and opposite angle before movement.
-    for(const [cx,cz,ry] of [[2,6.55,Math.PI],[5.1,9.5,Math.PI/2],[14,6.55,Math.PI]]){
-     if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
-     cam.position.set(cx,1.59,cz);cam.rotation.set(0,ry,0,'YXZ')
-     cam.getWorldDirection(forward.value);updateClassroomVisibility();distance6();scene.updateMatrixWorld()
-     gl.setRenderTarget(washFrame38);warmWorld38();gl.setRenderTarget(washPrior38)
-     await yield33()
-    }
-    for(const side of [0,1]){
-     if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
-     cam.position.set(side*8+5.5,1.59,9.77);cam.rotation.set(0,-Math.PI/2,0,'YXZ')
-     cam.getWorldDirection(forward.value);washSide38=side;washEntered38=elapsed-.5
-     lastMirror22=-100;mirrorFloor37=-1
-     updateClassroomVisibility();distance6();scene.updateMatrixWorld();warmMirror38()
-     // Run the exact depth + color path as well, with a tiny off-screen target.
-     // This prewarms the restroom's visible material/LOD combinations.
-     gl.setRenderTarget(washFrame38);warmWorld38();gl.setRenderTarget(washPrior38)
-     await yield33()
-    }
-   }finally{
-    gl.setRenderTarget(washPrior38);washFrame38.dispose()
-    cam.position.copy(camPos38);cam.rotation.copy(camRot38);forward.value.copy(aim38)
-    mirrorLive38[0].value=mirrorLive38[1].value=0;washSide38=-1;washEntered38=-1
-    lastMirror22=-100;mirrorFloor37=-1;lastPlane36=0
-    updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld()
-   }
-   // Exercise real material bindings on the canvas. Offscreen targets use a
-   // different output transfer function. Never present the priming draw.
-   if(!started){
-    const f=current(),saved=f.root.position.clone(),last=lastHall26
-    const scissor=gl.getScissor(new T.Vector4()),enabled=gl.getScissorTest()
-    const site=breakSites[0],savedBreach=breach,torch44=beam.value
-    const mask=cam.layers.mask
-    try{
-     gl.setScissor(innerWidth/2-18,innerHeight/2-18,36,36);gl.setScissorTest(true)
-     cam.position.set(5,1.59,9.5);cam.rotation.set(.23,Math.PI/2,0,'YXZ')
-     cam.getWorldDirection(forward.value);beam.value=1
-     updateClassroomVisibility();distance6()
-     breach={floor:level,site,t:-1.2,lead:2.1,revealed:true}
-     breakPose(site,-1.2)
-     hallBag26.push(1)
-     f.ceiling30(site.u,site.origin)
-     f.tick(.05,0,false,false);f.detail40()
-     scene.updateMatrixWorld(true)
-     render41(.08)
-     breach.t=.08;breakPose(site,.08);f.drop(site.u,site.origin)
-     f.tick(.045,0,false,false)
-     f.detail40()
-     scene.updateMatrixWorld(true)
-     render41(.08)
-     // Let the shards and the full face actually cross the sampled pixels.
-     breach.t=.52;breakPose(site,.52)
-     for(let n=0;n<9;n++)f.tick(.052,0,false,false)
-     f.detail40();scene.updateMatrixWorld(true);render41(.08)
-     // The long hall has a second set of instanced materials and shadow batches.
-     breach=null;breakPose(site,0)
-     cam.position.set(0,1.59,-14);cam.rotation.set(0,Math.PI,0,'YXZ')
-     cam.getWorldDirection(forward.value);updateClassroomVisibility();distance6()
-     hallBag26.push(1);f.pursue18({x:0,z:-6,h:floorY()},Math.PI)
-     f.detail40();scene.updateMatrixWorld(true);render41(.12)
-    }finally{
-     lastHall26=last;f.dismiss();f.root.position.copy(saved)
-     breach=savedBreach;breakPose(site,0);beam.value=torch44
-     cam.position.copy(camPos38);cam.rotation.copy(camRot38);forward.value.copy(aim38)
-     updateClassroomVisibility();distance6()
-     gl.setScissor(scissor);gl.setScissorTest(enabled);cam.layers.mask=mask
-     level22=0;shadowTime22=1;scene.updateMatrixWorld(true)
-    }
-   }
-  }
-  }
+  // Build alternate rigs on encounter. Never simulate attacks during startup.
   if(!ready23){
    // Warm the exact two-pass world and flashlight render.
    scene.updateMatrixWorld();cast10(.08);world25()
@@ -4984,15 +4816,22 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)return
  trim65=setTimeout(()=>{
   if(!document.hidden||!built33||!paused||building23||gpu6.isContextLost())return
-  const buffers=new Set(),images=new Set()
+  const buffers=new Set(),images=new Set(),programs66=new Set()
   scene.traverse(m=>{
    if(m.geometry)buffers.add(m.geometry)
    if(m.isInstancedMesh)m.dispose()
    for(const a of Array.isArray(m.material)?m.material:[m.material]){
+    if(a?.isMaterial)programs66.add(a)
     if(a?.map)images.add(a.map)
     if(a?.normalMap)images.add(a.normalMap)
    }
   })
+  for(const rig of rigs41)if(rig?.rig)rig.rig.traverse(m=>{
+   if(m.geometry)buffers.add(m.geometry)
+   if(m.material?.isMaterial)programs66.add(m.material)
+  })
+  for(const a of programs66)a.dispose()
+  for(const t of [hallAtlas27.value,apparition15.value,studentAtlas,moss,outside,...surfaces])if(t?.isTexture)images.add(t)
   for(const g of buffers)g.dispose()
   for(const t of images)if(!t.isRenderTargetTexture)t.dispose()
   gl.renderLists.dispose()
@@ -10443,6 +10282,7 @@ function visit64(){
 function sculpt65(parent,tile){
  const geo=new T.SphereGeometry(1,44,36),p=geo.attributes.position,uv=geo.attributes.uv
  const bell=(a,b)=>Math.exp(-a*a-b*b)
+ const colors=new Float32Array(p.count*3)
  for(let i=0;i<p.count;i++){
   const a=p.getX(i),b=p.getY(i),d=p.getZ(i),s=Math.abs(a)
   const relief=.036*bell(a/.159,(b+.12)/.18)+.016*bell(a/.13,(b-.06)/.32)
@@ -10450,13 +10290,42 @@ function sculpt65(parent,tile){
     +.014*bell((s-.52)/.23,b/.2)+.011*bell(a/.4,(b+.45)/.19)
     -.014*bell(a/.18,(b+.5)/.09)+.009*bell(a/.35,(b+.74)/.12)
   p.setXYZ(i,a*.131*(1+.24*Math.min(0,b)),b*.18,d*.133+relief*Math.max(0,d))
-  uv.setXY(i,(tile%4+T.MathUtils.clamp(.5+.585*a,.01,.99))/4,1-(Math.floor(tile/4)+.5-.486*b)/2)
+  const shadow=.36*bell((s-.42)/.235,(b-.32)/.146)+.23*bell((s-.54)/.21,(b+.23)/.18)
+  const streak=bell((s-.414-.018*Math.sin(b*17+tile))/.026,(b-.06)/.31)
+  const pale=1-shadow-.36*streak-.28*Math.pow(s,4)
+  colors.set([pale+.072*streak,pale-.047*streak,pale-.023*streak],i*3)
+  uv.setXY(i,(tile%4+T.MathUtils.clamp(.5+.585*a,.01,.99))/4,1-(Math.floor(tile/4)+.5-.486*b-.036*bell(b/.54,0))/2)
  }
  geo.computeVertexNormals()
- const mat=new T.MeshStandardMaterial({map:hallAtlas27.value,roughness:.73,color:0xe2d8cc})
+ geo.setAttribute('color',new T.BufferAttribute(colors,3))
+ const mat=new T.MeshStandardMaterial({map:hallAtlas27.value,roughness:.61,color:0xe2d8cc,vertexColors:true})
  const skin=new T.Mesh(geo,mat);parent.add(skin)
+ // Curved locks taper from the hairline to uneven tips in one draw call.
+ const strand66=[],index66=[]
+ for(const side of [-1,1])for(let k=0;k<23;k++){
+  const start=strand66.length/3,seed=k*4.79+side+tile
+  for(let i=0;i<=10;i++){
+   const t=i/10,r=.0027*(1-.95*t)
+   const x=side*(.047+.058*Math.sin(t*2.3)+k*.0022+.009*Math.sin(seed+5*t))
+   const y=.153-t*(.39+.096*Math.sin(seed))
+   const z=.088+.044*Math.sin(4*t)-k*.002+.012*Math.sin(7*t+seed)
+   for(let n=0;n<3;n++){
+    const q=n*Math.PI*2/3
+    strand66.push(x+r*Math.cos(q),y,z+r*Math.sin(q))
+    if(i){
+     const j=start+3*i+n,h=start+3*i+(n+1)%3
+     index66.push(j-3,h-3,j,h-3,h,j)
+    }
+   }
+  }
+ }
+ const locks=new T.BufferGeometry()
+ locks.setAttribute('position',new T.Float32BufferAttribute(strand66,3));locks.setIndex(index66);locks.computeVertexNormals()
+ const hair66=new T.Mesh(locks,new T.MeshStandardMaterial({color:0x211b1e,roughness:.49,side:T.DoubleSide}))
+ parent.add(hair66)
  return t=>{
   if(mat.map!==hallAtlas27.value)mat.map=hallAtlas27.value
+  hair66.rotation.z=.035*Math.sin(t*2.2+tile);hair66.rotation.x=.045*Math.sin(t*1.93)
   skin.rotation.x=.037*Math.sin(t*2.6)
   skin.scale.y=1+.018*Math.sin(t*3.1)
  }
@@ -10482,6 +10351,18 @@ const gallery64=(()=>{
   c.fillRect(32+i*173%438,32+(i*71+i*i)%546,1+i%7,3+i%26)
  }
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ let painted66=false
+ function paint66(){
+  if(painted66||!hallAtlasReady27.value)return
+  const photo=hallAtlas27.value.image
+  if(!photo?.width)return
+  painted66=true
+  c.save();c.beginPath();c.ellipse(256,310,92,131,0,0,Math.PI*2);c.clip()
+  c.globalAlpha=.89
+  c.drawImage(photo,photo.width*.75,photo.height*.5,photo.width*.25,photo.height*.5,157,179,198,262)
+  c.globalCompositeOperation='multiply';c.fillStyle='#b89a76';c.fillRect(145,167,225,290)
+  c.restore();map.needsUpdate=true
+ }
  const portrait=new T.Mesh(new T.PlaneGeometry(1.35,1.68),new T.MeshStandardMaterial({map,roughness:1}))
  portrait.position.set(21.9,1.79,-23.48);scene.add(portrait)
  const frame65=new T.Group()
@@ -10572,6 +10453,7 @@ const gallery64=(()=>{
   return ()=>{
    const a=x-(art?16:0),b=z+(art?18:9)
    const floor=level===(art?4:2)
+   if(art&&floor)paint66()
    if(art)portrait.visible=frame65.visible=floor
    const t=visit(floor&&a>2.12&&a<9.9&&b> -5.95&&b<2.96,!floor||a<1.7||b< -6.4||b>3.4)
    root.visible=false
@@ -10600,6 +10482,7 @@ const gallery64=(()=>{
    const look=Math.atan2(x-root.position.x,z-root.position.z)
    face.position.set(0,art?.04*Math.sin(age*2):-.24+.56*u,art?-.32+.78*u:0)
    trunk.position.copy(face.position)
+   face.scale.set(art?1.75:1,art?1.75:1,art?1.65:1)
    trunk.scale.copy(face.scale)
    trunk.rotation.y=art?0:look
    if(art){
@@ -10607,7 +10490,6 @@ const gallery64=(()=>{
     trunk.position.y-=.042
    }
    mask65(age)
-   face.scale.set(art?1.75:1,art?1.75:1,art?1.65:1)
    face.rotation.set(.12*(1-u)-.18*u,art?T.MathUtils.clamp(look,-.9,.9)*u:look,.26*u*Math.sin(age*1.7),'YXZ')
   }
  }
@@ -10675,7 +10557,9 @@ const pianist63=(()=>{
   pianistSkin65(age)
   const bearing65=Math.atan2(x-root.position.x,z-root.position.z)
   head.rotation.set(-.42+.46*u,(bearing65<0?1:-1)*(Math.PI-Math.min(1.75,Math.abs(bearing65)))*u,.04+.32*u,'YXZ')
-  arms.position.y=.006*Math.sin(age*4)
+  arms.position.y=(1-u)*.012*Math.sin(age*6.8)
+  arms.rotation.z=(1-u)*.032*Math.sin(age*4.8)
+  head.position.y=1.13-.027*Math.sin(u*Math.PI)
  }
 })()
 
