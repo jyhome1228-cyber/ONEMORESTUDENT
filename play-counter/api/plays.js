@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
-const allowed = new Set(['https://onemorestudent.site','https://www.onemorestudent.site']);
+const secure = new Set(['https://onemorestudent.site','https://www.onemorestudent.site']);
+const allowed = new Set([...secure,'http://onemorestudent.site','http://www.onemorestudent.site']);
 const KEY = 'oms:plays:total';
 const LUA = "if redis.call('SET', KEYS[1], '1', 'NX', 'EX', 86400) then return redis.call('INCR', KEYS[2]) else return redis.call('GET', KEYS[2]) or '0' end";
 async function redis(command) {
@@ -28,6 +29,7 @@ module.exports=async function handler(req,res) {
   if(req.method==='OPTIONS')return res.status(204).end();
   try{
     if(req.method==='GET'){
+      if(origin&&!secure.has(origin))return res.status(403).json({error:'HTTPS required'});
       if(!authenticated(req.headers.authorization))return res.status(401).json({error:'Unauthorized'});
       const total=Number((await redis(['GET',KEY]))??0);
       if(!Number.isSafeInteger(total)||total<0)throw Error('invalid count');
@@ -35,7 +37,7 @@ module.exports=async function handler(req,res) {
     }
     if(req.method==='POST'){
       if(!origin||!allowed.has(origin))return res.status(403).json({error:'Forbidden'});
-      const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
+      let body;try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return res.status(400).json({error:'Invalid event'});}
       const id=body?.id;
       if(typeof id!=='string'||!(/^[0-9a-f]{32}$/).test(id))return res.status(400).json({error:'Invalid event'});
       await redis(['EVAL',LUA,2,'oms:plays:event:'+id,KEY]);
