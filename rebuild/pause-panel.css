@@ -1,0 +1,86 @@
+/* Stage 01 pause / field report. Loaded after base UI, isolated from opening and guide. */
+#sheet.field38:not(.opening17):not(.mission32){
+ --pause-ink:#e8e7dc;--pause-muted:#b3bcb1;--pause-border:#9ba99b30;--pause-rust:#bd7d68;
+ width:min(880px,94vw);max-width:none;max-height:min(92dvh,740px);
+ padding:0;margin:auto;border:1px solid #7d8b7d65;border-radius:0;background:#0d1514;
+ color:var(--pause-ink);box-shadow:0 20px 90px #000d;overflow:auto;overscroll-behavior:contain;color-scheme:dark
+}
+#sheet.field38::backdrop{background:radial-gradient(ellipse at 50% 44%,#03060588,#020404ef);backdrop-filter:blur(3px)}
+#sheet.field38 .filebar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 26px;border-bottom:1px solid var(--pause-border);background:#09100f}
+#sheet.field38 .filebar strong{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#e0e1d5;white-space:nowrap;gap:0}
+#sheet.field38 .filebar strong::before{display:none}
+#sheet.field38 #chapter{font:500 11px/1.4 ui-monospace,monospace;color:#cfab99;letter-spacing:0;text-align:right}
+#sheet.field38 .filegrid{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);align-items:stretch;gap:22px;padding:26px;background:linear-gradient(110deg,#0d1514 22%,#111917e8),url('../assets/backgrounds/door.webp') center/cover}
+#sheet.field38 .brief{min-width:0;display:flex;flex-direction:column;text-shadow:none}
+#sheet.field38 #title5{font:650 clamp(25px,3vw,35px)/1.15 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.055em;margin:0 0 16px;color:#f0eee3}
+#pauseStatus60{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-inline-start:2px solid var(--pause-rust);background:#b0c0ae0d;margin:0 0 20px;font-size:13px;color:var(--pause-muted)}
+#pauseStatus60[hidden]{display:none!important}
+#pauseStatus60 strong{font:650 16px/1.2 ui-monospace,monospace;color:#e9e5d8;letter-spacing:.035em}
+#sheet.field38 #goal{margin:0;color:#ebe9e0;font-size:15px;font-weight:600;line-height:1.55;word-break:keep-all}
+#sheet.field38 #goal::before{content:"현재 목표";display:block;margin:0 0 6px;color:#d3a28e;font:600 11px/1.4 system-ui;letter-spacing:.04em}
+#sheet.field38 #guideText{margin:7px 0 18px;color:var(--pause-muted);font-size:13px;line-height:1.7;word-break:keep-all}
+#sheet.field38 #keys{margin-top:auto;padding:13px 0 0;border-top:1px solid var(--pause-border);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;color:#c7d0c4;font-size:11.5px}
+#sheet.field38 #keys span{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.4;word-break:keep-all}
+#sheet.field38 #keys kbd{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:24px;height:24px;padding:0 5px;margin:0;border:1px solid #9eb1a34d;background:#202b27;color:#e9eadc;font:600 11px/1 ui-monospace,monospace;white-space:nowrap}
+#sheet.field38 #keys .touchGuide31{grid-column:1/-1;display:block;line-height:1.65;font-size:12px}
+#sheet.field38 .mapcard{min-width:0;display:flex;flex-direction:column;padding:16px;background-color:#101b1a;background-image:linear-gradient(#b7cfbd08 1px,transparent 1px),linear-gradient(90deg,#b7cfbd08 1px,transparent 1px);background-size:18px 18px;border:1px solid var(--pause-border);box-shadow:none;color:var(--pause-ink)}
+#sheet.field38 .planhead{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--pause-border);font-size:12px;font-weight:500;letter-spacing:-.02em;color:#bcc8be}
+#sheet.field38 #mapFloor{color:#e1dacf;font:600 18px/1 ui-monospace,monospace}
+#sheet.field38 #plan{width:100%;height:clamp(200px,33dvh,285px);max-height:none;margin:4px auto}
+#sheet.field38 #plan rect{fill:#182724;stroke:#82968a;stroke-width:.7}
+#sheet.field38 #plan rect:first-child{fill:#243632}
+#sheet.field38 #plan rect[width="32"]{fill:#30413b}
+#sheet.field38 #plan rect[fill="#30514b"]{fill:#3d5a48;stroke:#94b1a0}
+#sheet.field38 #plan rect[fill="#382c2b"]{fill:#412b27;stroke:#997367}
+#sheet.field38 #plan text{fill:#d3ddd1;font-weight:500;font-size:12px}
+#sheet.field38 #plan circle{fill:#d4815f32;stroke:#dc9a7b;stroke-width:1.1;r:11px}
+#sheet.field38 #plan .marker{fill:#edb19b;stroke:#341d19;stroke-width:1.4}
+#sheet.field38 #here{margin-top:auto;border-top:1px solid var(--pause-border);padding-top:10px;text-align:left;color:#e0e4d9;font-size:12px;line-height:1.55;word-break:keep-all}
+#sheet.field38 #here::before{background:#d99a7f}
+#sheet.field38 .footbar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 26px;background:#09100f;border-top:1px solid var(--pause-border)}
+#sheet.field38 .footbar .settings31{width:auto;gap:8px;display:flex;flex:0 0 auto}
+#sheet.field38 #exposure{display:flex;align-items:center;justify-content:center;border:1px solid #87998b65;padding:10px 14px;min-height:44px;color:#d8dfd4;background:#141f1b;white-space:nowrap;font-size:13px}
+#sheet.field38 #exposure[aria-pressed="true"]{color:#171d19;background:#d7d7cb}
+#sheet.field38 #resume{width:auto;min-width:180px;min-height:46px;padding:10px 16px;display:flex;justify-content:space-between;gap:18px;color:#141a17;background:#deddd0;border:1px solid #deddd0;box-shadow:none;font:650 14px/1.35 system-ui;letter-spacing:-.03em;border-radius:0}
+#sheet.field38 #resume kbd{color:#535d53;background:#0c151416;padding:3px 7px;border-radius:0;font:11px/1.2 ui-monospace,monospace}
+#sheet.field38 #resume:hover{background:#f7f4e8}
+#sheet.field38 #resume:disabled{opacity:.5;cursor:wait}
+#sheet.field38 button:focus-visible{outline:2px solid #c38d77;outline-offset:2px}
+@media(max-width:650px) and (orientation:portrait){
+ #sheet.field38:not(.opening17):not(.mission32){width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}
+ #sheet.field38 .filebar{padding:12px 17px;gap:8px}
+ #sheet.field38 .filebar strong{font-size:10px;letter-spacing:.04em}
+ #sheet.field38 #chapter{font-size:10px}
+ #sheet.field38 .filegrid{display:flex;flex-direction:column;gap:14px;padding:17px}
+ #sheet.field38 #title5{font-size:26px;margin:0 0 12px}
+ #pauseStatus60{padding:8px 10px;margin-bottom:13px}
+ #sheet.field38 #goal{font-size:14px}
+ #sheet.field38 #guideText{font-size:12px;line-height:1.55;margin:5px 0 12px}
+ #sheet.field38 #keys{padding-top:9px;gap:6px 8px}
+ #sheet.field38 .mapcard{padding:11px}
+ #sheet.field38 #plan{height:clamp(146px,24dvh,210px)}
+ #sheet.field38 #plan text{font-size:13px}
+ #sheet.field38 #here{font-size:11px;padding-top:7px}
+ #sheet.field38 .footbar{padding:11px 17px;gap:8px;flex-wrap:nowrap}
+ #sheet.field38 #resume{min-width:0;flex:1;justify-content:center;font-size:14px;min-height:44px}
+ #sheet.field38 #exposure{font-size:12px;padding:8px 11px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #sheet.field38:not(.opening17):not(.mission32){width:min(860px,96vw);max-height:96dvh}
+ #sheet.field38 .filebar{padding:8px 16px}
+ #sheet.field38 .filegrid{padding:12px 16px;gap:16px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+ #sheet.field38 #title5{font-size:22px;margin-bottom:7px}
+ #pauseStatus60{padding:6px 10px;margin-bottom:9px;font-size:11px}
+ #pauseStatus60 strong{font-size:14px}
+ #sheet.field38 #goal{font-size:13px}
+ #sheet.field38 #goal::before{font-size:10px;margin-bottom:3px}
+ #sheet.field38 #guideText{font-size:11px;line-height:1.4;margin:4px 0 7px}
+ #sheet.field38 #keys{font-size:10.5px;gap:4px 8px;padding-top:7px}
+ #sheet.field38 #keys kbd{height:20px;font-size:10px;padding-inline:4px}
+ #sheet.field38 .mapcard{padding:9px}
+ #sheet.field38 #plan{height:clamp(100px,44dvh,190px)}
+ #sheet.field38 #here{font-size:11px;padding-top:5px}
+ #sheet.field38 .footbar{padding:8px 16px}
+ #sheet.field38 #resume,#sheet.field38 #exposure{min-height:40px;padding-block:7px}
+}
+@media(prefers-reduced-motion:reduce){#sheet.field38::backdrop{backdrop-filter:none}}
