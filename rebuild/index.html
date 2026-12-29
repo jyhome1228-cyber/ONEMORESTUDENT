@@ -4730,6 +4730,7 @@ async function prepare23(){
   for(const tex of textures){
    if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
    if(tex?.image){
+    if(!started&&(tex===hallAtlas27.value||tex===apparition15.value))continue
     gl.initTexture(tex)
     pendingPixels+=tex.image.width*tex.image.height
     if(nightMode&&pendingPixels>=1024*1024&&gpu6.fenceSync){
@@ -4845,9 +4846,24 @@ function park10(){
 }
 // Unload inactive GPU resources without discarding positions or CPU assets.
 let trim65=0
-document.addEventListener('visibilitychange',()=>{
+// A second focused game in this profile may share the same GPU process.
+// Ignore unrelated focus churn and never move or restart a suspended run.
+let peers66=null
+try{peers66=new BroadcastChannel('oms-active-player-66')}catch{}
+function signal66(){
+ if(!document.hidden&&document.hasFocus())peers66?.postMessage('active')
+}
+if(peers66)peers66.onmessage=e=>{
+ if(e.data!=='active'||document.hasFocus()||!built33||won)return
+ if(!paused||window.OMSStageGuide?.entryActive())showSheet()
+ park10()
+ trimInactive66(true)
+}
+window.addEventListener('focus',signal66)
+document.addEventListener('visibilitychange',()=>trimInactive66(false))
+function trimInactive66(peer){
  clearTimeout(trim65)
- if(!document.hidden)return
+ if(!peer&&!document.hidden)return
  trim65=setTimeout(function releaseParked10(){
   if(!document.hidden||!paused||gpu6.isContextLost())return
   if(!built33||building23){
@@ -4886,8 +4902,8 @@ document.addEventListener('visibilitychange',()=>{
    if(started){recover57=true;$('resume').disabled=true}
    else syncMission33()
   }
- },nightMode?3500:15000)
-})
+ },peer?350:3500)
+}
 function wake10(){
  if(document.hidden)return
  if(!parked10)return
@@ -9512,6 +9528,7 @@ $('exposure').onclick=e=>{
  document.body.style.setProperty('--screen',v?'brightness(1.32)':'none')
 }
 $('resume').onclick=()=>{
+ signal66()
  if(!started&&!briefed32){wake();start45();showMission32();return}
  if(!ready23||gpu6.isContextLost()){prepare23();return}
  const first=!started
@@ -10289,7 +10306,7 @@ function render41(dt){
 }
 const warmWorld38=world25
 let last=performance.now(),safeWalk60=null
-built33=true;showSheet();boot33.hidden=true
+built33=true;signal66();showSheet();boot33.hidden=true
 prepare23()
 const held=k=>+!!keys[k]
 
