@@ -318,3 +318,7 @@
 @media(max-height:530px){#finish,#finish.lost38{padding:18px 24px}#finish small::before,#finish.lost38 small::before{margin-bottom:10px}#finish h2,#finish.lost38 h2{font-size:24px;margin:8px 0}#finish .record,#finish.lost38 .record{margin:12px 0 6px;padding:8px 0;gap:4px}}
 
 #finish #restart:focus-visible{outline:none;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#d6b8a2}
+/* Preserve an unambiguous restart action and keep the result panel usable at short heights. */
+#finish.lost38 #restart:focus-visible{outline:1px solid #c88c77;outline-offset:3px}
+#finish.lost38 #restart{touch-action:manipulation;min-height:44px}
+@media(max-height:360px){#finish.lost38{max-height:calc(100dvh - 20px);overflow-y:auto}}
