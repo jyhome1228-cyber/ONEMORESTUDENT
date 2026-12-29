@@ -10153,6 +10153,92 @@ let last=performance.now(),safeWalk60=null
 built33=true;showSheet();boot33.hidden=true
 prepare23()
 const held=k=>+!!keys[k]
+
+// A single damped piano key, with two slightly detuned strings and hammer noise.
+function pianoKey63(){
+ if(!ac||ac.state!=='running')return
+ const t=ac.currentTime,pan=ac.createStereoPanner()
+ pan.pan.value=Math.max(-.8,Math.min(.8,((21.9-x)*Math.cos(yaw)+(10.43+z)*Math.sin(yaw))*.23))
+ pan.connect(ac.destination)
+ hit(720,.009,.104,0,0,false,pan)
+ for(const [freq,vol,life] of [[146.83,.024,3.7],[147.42,.017,3.5],[294.1,.014,2.8],[442,.008,1.65],[592,.004,.93],[896,.003,.4]]){
+  const o=ac.createOscillator(),g=ac.createGain()
+  o.frequency.value=freq
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.009)
+  g.gain.exponentialRampToValueAtTime(.00001,t+life)
+  o.connect(g).connect(pan);o.start(t);o.stop(t+life)
+ }
+}
+const pianist63=(()=>{
+ const root=new T.Group(),head=new T.Group(),arms=new T.Group()
+ root.name='MusicRoom-Pianist';root.position.set(21.9,0,-10.43)
+ scene.add(root);root.add(head,arms);root.visible=false
+ head.position.set(0,1.13,-.175)
+ const bone=new T.SphereGeometry(1,14,10),ink=0x100d12,skin=0xa59986,dress=0x847f79
+ function batch(group,draw){
+  const parts=[],m=new T.Object3D()
+  function oval(c,x,y,z,w,h,d,rx=0,rz=0){
+   m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(rx,0,rz);m.updateMatrix()
+   parts.push([m.matrix.clone(),new T.Color(c)])
+  }
+  draw(oval)
+  const mesh=new T.InstancedMesh(bone,new T.MeshStandardMaterial({roughness:.94,emissive:0x050405}),parts.length)
+  parts.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,c)})
+  group.add(mesh)
+ }
+ batch(root,o=>{
+  o(dress,0,.815,-.08,.196,.35,.126,-.28)
+  o(dress,0,.992,-.136,.24,.108,.112)
+  o(skin,0,1.117,-.17,.069,.105,.068)
+  o(0x25222a,0,.59,-.16,.226,.124,.326)
+  for(const s of [-1,1]){
+   o(0x34303a,s*.094,.542,-.32,.114,.093,.24)
+   o(0x524848,s*.111,.305,-.49,.06,.254,.06,.12)
+   o(ink,s*.111,.058,-.561,.071,.055,.14)
+   o(dress,s*.213,.878,-.21,.072,.19,.073,.42,s*.11)
+  }
+ })
+ batch(arms,o=>{
+  for(const s of [-1,1]){
+   o(dress,s*.222,.802,-.45,.058,.214,.061,-1.27)
+   o(skin,s*.22,.861,-.693,.05,.029,.098)
+   for(let k=-2;k<=2;k++)o(skin,s*.22+k*.019,.84,-.795,.008,.009,.065,-.32)
+  }
+ })
+ batch(head,o=>{
+  o(skin,0,.123,-.025,.113,.151,.107)
+  o(ink,0,.186,.026,.131,.127,.126)
+  o(ink,0,-.005,.092,.133,.288,.073,-.23)
+  for(const s of [-1,1]){
+   o(0x281c22,s*.046,.143,-.12,.035,.025,.013,0,s*.12)
+   o(0xc2b8a5,s*.046,.142,-.133,.005,.005,.004)
+   for(let j=0;j<11;j++)o(ink,s*(.105+.016*Math.sin(j)),.006-.043*Math.sin(j*3),.119-j*.023,.018,.247+.06*Math.cos(j),.031,-.18+j*.028,s*.048)
+  }
+  o(0x26131a,0,.064,-.118,.022,.036,.012)
+  o(skin,0,.107,-.126,.013,.027,.018)
+ })
+ let start=-1,turn=0,spent=false
+ return dt=>{
+  const inside=level===3&&x>18.12&&x<25.84&&z> -14.9&&z< -6.1
+  if(!inside){
+   root.visible=false;start=-1
+   if(level!==3||x<17.6||z< -15.4||z> -5.6)spent=false
+   return
+  }
+  if(start<0){
+   if(spent||refuge)return
+   spent=true;start=elapsed;turn=0;pianoKey63()
+  }
+  const age=elapsed-start
+  root.visible=age>=1.55&&age<11
+  if(!root.visible)return
+  if(age>3.6||Math.hypot(x-21.9,z+10.43)<2.35)turn=Math.min(1,turn+dt*.71)
+  const u=T.MathUtils.smoothstep(turn,0,1)
+  head.rotation.set(-.42+.46*u,2.72*u,.04+.32*u,'YXZ')
+  arms.position.y=.006*Math.sin(age*4)
+ }
+})()
+
 function frame(now){
  pending23=0
  if(won||paused||document.hidden||gpu6.isContextLost())return
@@ -10242,7 +10328,7 @@ function frame(now){
  if(refuge&&refuge.searching34&&$('count').textContent!=='숨을 죽이세요.')$('count').textContent='숨을 죽이세요.'
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
- updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();render41(dt);submit23()
+ pianist63(dt);updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();render41(dt);submit23()
 }
 }
 load()
