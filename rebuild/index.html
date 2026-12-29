@@ -10415,17 +10415,42 @@ const gallery64=(()=>{
    m.position.set(a,b,d);m.scale.set(w,h,l);m.rotation.z=rz;m.updateMatrix()
    parts.push([m.matrix.clone(),new T.Color(color)])
   }
-  const skin=art?0xb5a287:0x9fa59c,hair=0x171317
+  const skin=art?0x938371:0x837878,hair=0x110f12
   oval(hair,0,.015,-.04,.167,.216,.137)
   const mask65=sculpt65(face,art?7:1)
   for(const a of [-1,1]){
    for(let j=0;j<8;j++)oval(hair,a*(.117+j*.006),.018-.012*j,.075-j*.017,.018,.18+.024*Math.sin(j*5),.033,a*.11)
-   oval(skin,a*.224,-.142,.039,.053,.077,.027)
-   for(let j=-2;j<=2;j++)oval(skin,a*(.222+.022*j),-.05+.011*Math.cos(j),.044,.009,.069-.008*Math.abs(j),.011,-a*j*.12)
+   for(let k=0;k<9;k++){
+    const sway=Math.sin(k*4.7+a)
+    oval(k%2?0x201b1b:0x121012,a*(.098+k*.007),-.115-.021*sway,.11-k*.016,.007,.153+.087*(.5+.5*sway),.011,a*(.016+.075*sway))
+   }
   }
   const mesh=new T.InstancedMesh(sphere,new T.MeshStandardMaterial({roughness:.86,emissive:0x070606}),parts.length)
   parts.forEach(([mat,col],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,col)})
   face.add(mesh)
+  // Leave the wrists planted while the skull turns.
+  const trunk=new T.Group();root.add(trunk)
+  parts.length=0
+  oval(0x544443,0,-.223,-.078,.076,.155,.073)
+  oval(0x252529,0,-.328,-.105,.197,.104,.095)
+  for(const a of [-1,1]){
+   const tilt=a===1?.021:0
+   oval(0x4b4042,a*.191,-.31,-.023,.049,.151,.049,-a*.13)
+   oval(0x695b5b,a*.209,-.212,.028,.036,.09,.033,-a*.15)
+   oval(skin,a*.216,-.157+tilt,.061,.046,.065,.024,-a*.13)
+   oval(0x766865,a*.19,-.167+tilt,.073,.024,.044,.018,-a*.41)
+   oval(skin,a*.168,-.133+tilt,.096,.014,.041,.014,-a*.63)
+   for(let j=0;j<4;j++){
+    const x1=a*(.185+j*.021),y1=-.088+tilt-.008*Math.abs(j-1),bend=a*(j-1.5)*.085
+    oval(skin,x1,y1,.074,.010,.043,.013,-bend)
+    oval(0x655657,x1+bend*.045,y1+.031,.085,.010,.016,.012,-bend)
+    oval(skin,x1+bend*.06,y1+.049,.096,.009,.024,.012,-bend)
+    oval(0x4e4040,x1+bend*.07,y1+.064,.106,.008,.014,.007)
+   }
+  }
+  const body=new T.InstancedMesh(sphere,mesh.material,parts.length)
+  parts.forEach(([mat,col],i)=>{body.setMatrixAt(i,mat);body.setColorAt(i,col)})
+  trunk.add(body)
   let sounded=false,delay=0,life=0
   return ()=>{
    const a=x-(art?16:0),b=z+(art?18:9)
@@ -10457,9 +10482,16 @@ const gallery64=(()=>{
    const u=T.MathUtils.smoothstep(age,0,art?1.85:1.32)*(1-T.MathUtils.smoothstep(age,life-.34,life))
    const look=Math.atan2(x-root.position.x,z-root.position.z)
    face.position.set(0,art?.04*Math.sin(age*2):-.24+.56*u,art?-.32+.78*u:0)
+   trunk.position.copy(face.position)
+   trunk.scale.copy(face.scale)
+   trunk.rotation.y=art?0:look
+   if(art){
+    trunk.position.z-=.13*u
+    trunk.position.y-=.042
+   }
    mask65(age)
    face.scale.set(art?1.75:1,art?1.75:1,art?1.65:1)
-   face.rotation.set(.12*(1-u),art?T.MathUtils.clamp(look,-.9,.9)*u:look,.38*u*Math.sin(age*1.7),'YXZ')
+   face.rotation.set(.12*(1-u)-.18*u,art?T.MathUtils.clamp(look,-.9,.9)*u:look,.26*u*Math.sin(age*1.7),'YXZ')
   }
  }
  const lab=make(false),art=make(true)
