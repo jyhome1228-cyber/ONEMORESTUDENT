@@ -449,6 +449,7 @@ document.body.prepend(gl.domElement)
 const gpu6=gl.getContext(),debug6=gpu6.getExtension('WEBGL_debug_renderer_info')
 const cpu6=debug6&&/swiftshader|llvmpipe|software|softpipe/i.test(gpu6.getParameter(debug6.UNMASKED_RENDERER_WEBGL))
 const coarse6=matchMedia('(pointer:coarse)').matches
+const lowMemory65=cpu6||coarse6||navigator.deviceMemory<=4
 const pixels6=cpu6?420000:coarse6?845000:1600000
 let parked10=false,scale10=cpu6?.42:1,samples10=0,cost10=0
 let streak33=0,changed33=0
@@ -4641,8 +4642,9 @@ async function prepare23(){
    if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
    if(tex?.image){gl.initTexture(tex);await yield33()}
   }
-  for(let id=0;id<8;id++){floors[0].prepare39(id);if(id%2)await yield33()}
-  if(!started)for(let id=0;id<11;id++){floors[0].build41(id);if(id%2)await yield33()}
+  if(!lowMemory65)for(let id=0;id<8;id++){floors[0].prepare39(id);if(id%2)await yield33()}
+  if(!started&&!lowMemory65)for(let id=0;id<11;id++){floors[0].build41(id);if(id%2)await yield33()}
+  if(!lowMemory65){
   // Compile each shader configuration once, rather than once per material or
   // per copy of a student. Include hidden morphing ghosts and distant rooms.
   const stage=new T.Group(),seen=new Set()
@@ -4811,6 +4813,9 @@ async function prepare23(){
      level22=0;shadowTime22=1;scene.updateMatrixWorld(true)
     }
    }
+  }
+  }
+  if(!ready23){
    // Warm the exact two-pass world and flashlight render.
    scene.updateMatrixWorld();cast10(.08);world25()
    if(gpu6.fenceSync){
@@ -10246,7 +10251,7 @@ function world25(){
   pack46(false)
   // Keep the hardware depth prepass. Avoid replaying the same wall meshes
   // on a software renderer in the small washroom or during a sprint.
-  if(!cpu6||(!wash37&&!breach&&!pressure54)){
+  if(!cpu6){
    cam.layers.set(9);scene.overrideMaterial=shell25
    gl.render(scene,cam)
    cam.layers.mask=mask;scene.overrideMaterial=null
@@ -10316,6 +10321,28 @@ function visit64(){
   return elapsed-cue
  }
 }
+// Contoured facial surface sharing the resident hall portrait atlas.
+function sculpt65(parent,tile){
+ const geo=new T.SphereGeometry(1,44,36),p=geo.attributes.position,uv=geo.attributes.uv
+ const bell=(a,b)=>Math.exp(-a*a-b*b)
+ for(let i=0;i<p.count;i++){
+  const a=p.getX(i),b=p.getY(i),d=p.getZ(i),s=Math.abs(a)
+  const relief=.036*bell(a/.159,(b+.12)/.18)+.016*bell(a/.13,(b-.06)/.32)
+    -.021*bell((s-.4)/.22,(b-.28)/.135)+.012*bell((s-.4)/.31,(b-.43)/.09)
+    +.014*bell((s-.52)/.23,b/.2)+.011*bell(a/.4,(b+.45)/.19)
+    -.014*bell(a/.18,(b+.5)/.09)+.009*bell(a/.35,(b+.74)/.12)
+  p.setXYZ(i,a*.131*(1+.24*Math.min(0,b)),b*.18,d*.133+relief*Math.max(0,d))
+  uv.setXY(i,(tile%4+T.MathUtils.clamp(.5+.585*a,.01,.99))/4,1-(Math.floor(tile/4)+.5-.486*b)/2)
+ }
+ geo.computeVertexNormals()
+ const mat=new T.MeshStandardMaterial({map:hallAtlas27.value,roughness:.73,color:0xe2d8cc})
+ const skin=new T.Mesh(geo,mat);parent.add(skin)
+ return t=>{
+  if(mat.map!==hallAtlas27.value)mat.map=hallAtlas27.value
+  skin.rotation.x=.037*Math.sin(t*2.6)
+  skin.scale.y=1+.018*Math.sin(t*3.1)
+ }
+}
 const gallery64=(()=>{
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=640
  const c=canvas.getContext('2d')
@@ -10339,6 +10366,15 @@ const gallery64=(()=>{
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
  const portrait=new T.Mesh(new T.PlaneGeometry(1.35,1.68),new T.MeshStandardMaterial({map,roughness:1}))
  portrait.position.set(21.9,1.79,-23.48);scene.add(portrait)
+ const frame65=new T.Group()
+ scene.add(frame65);frame65.position.copy(portrait.position)
+ const oak65=new T.MeshStandardMaterial({color:0x4d3525,roughness:.74})
+ const edge65=new T.MeshStandardMaterial({color:0x98744b,metalness:.38,roughness:.48})
+ for(const sign of [-1,1])for(const v of [true,false])for(const trim of [true,false]){
+  const w=trim?.014:.074,off=trim?-.032:0
+  const rail=new T.Mesh(new T.BoxGeometry(v?w:1.414,v?1.68:w,trim?.022:.086),trim?edge65:oak65)
+  rail.position.set(v?sign*(.67+off):0,v?0:sign*(.84+off),trim?.052:0);frame65.add(rail)
+ }
  const sphere=new T.SphereGeometry(1,16,12)
  function make(art){
   const root=new T.Group(),face=new T.Group(),visit=visit64()
@@ -10351,14 +10387,8 @@ const gallery64=(()=>{
   }
   const skin=art?0xb5a287:0x9fa59c,hair=0x171317
   oval(hair,0,.015,-.04,.167,.216,.137)
-  oval(skin,0,0,0,.126,.175,.124)
-  oval(skin,0,-.02,.12,.016,.04,.021)
-  oval(0x382021,0,-.09,.106,.036,.058,.016)
-  oval(0x0d080a,0,-.091,.116,.027,.047,.011)
+  const mask65=sculpt65(face,art?7:1)
   for(const a of [-1,1]){
-   oval(0x292027,a*.052,.023,.112,.039,.025,.014,a*.16)
-   oval(0xdad5c6,a*.052,.023,.127,.006,.006,.005)
-   oval(0x5a3430,a*.055,-.019,.111,.005,.046,.006)
    for(let j=0;j<8;j++)oval(hair,a*(.117+j*.006),.018-.012*j,.075-j*.017,.018,.18+.024*Math.sin(j*5),.033,a*.11)
    oval(skin,a*.224,-.142,.039,.053,.077,.027)
    for(let j=-2;j<=2;j++)oval(skin,a*(.222+.022*j),-.05+.011*Math.cos(j),.044,.009,.069-.008*Math.abs(j),.011,-a*j*.12)
@@ -10370,7 +10400,7 @@ const gallery64=(()=>{
   return ()=>{
    const a=x-(art?16:0),b=z+(art?18:9)
    const floor=level===(art?4:2)
-   if(art)portrait.visible=floor
+   if(art)portrait.visible=frame65.visible=floor
    const t=visit(floor&&a>2.12&&a<9.9&&b> -5.95&&b<2.96,!floor||a<1.7||b< -6.4||b>3.4)
    root.visible=false
    if(t<0){sounded=false;return}
@@ -10396,8 +10426,9 @@ const gallery64=(()=>{
    root.visible=true
    const u=T.MathUtils.smoothstep(age,0,art?1.85:1.32)*(1-T.MathUtils.smoothstep(age,life-.34,life))
    const look=Math.atan2(x-root.position.x,z-root.position.z)
-   face.position.set(0,art?0:-.24+.56*u,art?.44*u:0)
-   face.scale.set(art?1.75:1,art?1.75:1,art?.025+1.6*u:1)
+   face.position.set(0,art?.04*Math.sin(age*2):-.24+.56*u,art?-.32+.78*u:0)
+   mask65(age)
+   face.scale.set(art?1.75:1,art?1.75:1,art?1.65:1)
    face.rotation.set(.12*(1-u),art?T.MathUtils.clamp(look,-.9,.9)*u:look,.38*u*Math.sin(age*1.7),'YXZ')
   }
  }
@@ -10442,17 +10473,15 @@ const pianist63=(()=>{
   }
  })
  batch(head,o=>{
-  o(skin,0,.123,-.025,.113,.151,.107)
+  
   o(ink,0,.186,.026,.131,.127,.126)
   o(ink,0,-.005,.092,.133,.288,.073,-.23)
   for(const s of [-1,1]){
-   o(0x281c22,s*.046,.143,-.12,.035,.025,.013,0,s*.12)
-   o(0xc2b8a5,s*.046,.142,-.133,.005,.005,.004)
    for(let j=0;j<11;j++)o(ink,s*(.105+.016*Math.sin(j)),.006-.043*Math.sin(j*3),.119-j*.023,.018,.247+.06*Math.cos(j),.031,-.18+j*.028,s*.048)
   }
-  o(0x26131a,0,.064,-.118,.022,.036,.012)
-  o(skin,0,.107,-.126,.013,.027,.018)
  })
+ const skull65=new T.Group();head.add(skull65);skull65.position.set(0,.123,-.024);skull65.rotation.y=Math.PI;skull65.scale.setScalar(.91)
+ const pianistSkin65=sculpt65(skull65,0)
  const visit=visit64()
  let turn=0,sounded=false,delay=0
  return dt=>{
@@ -10463,7 +10492,9 @@ const pianist63=(()=>{
   if(!root.visible)return
   if(age>3.6||Math.hypot(x-21.9,z+10.43)<2.35)turn=Math.min(1,turn+dt*.71)
   const u=T.MathUtils.smoothstep(turn,0,1)
-  head.rotation.set(-.42+.46*u,2.72*u,.04+.32*u,'YXZ')
+  pianistSkin65(age)
+  const bearing65=Math.atan2(x-root.position.x,z-root.position.z)
+  head.rotation.set(-.42+.46*u,(bearing65<0?1:-1)*(Math.PI-Math.min(1.75,Math.abs(bearing65)))*u,.04+.32*u,'YXZ')
   arms.position.y=.006*Math.sin(age*4)
  }
 })()
