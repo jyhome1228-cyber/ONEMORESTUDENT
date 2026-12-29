@@ -4865,7 +4865,10 @@ function trimInactive66(peer){
  clearTimeout(trim65)
  if(!peer&&!document.hidden)return
  trim65=setTimeout(function releaseParked10(){
-  if(!document.hidden||!paused||gpu6.isContextLost())return
+  // A covered window may stay visible to the browser. Only release a paused,
+  // parked session when another game has focus. A fast focus return cancels it.
+  const inactivePeer=nightMode&&peer&&parked10&&!document.hasFocus()
+  if((!document.hidden&&!inactivePeer)||!paused||gpu6.isContextLost())return
   if(!built33||building23){
    if(nightMode)trim65=setTimeout(releaseParked10,750)
    return
@@ -4917,7 +4920,13 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('blur',()=>{if(started&&paused)park10()})
 window.addEventListener('pagehide',()=>{if(started&&!won&&(!paused||window.OMSStageGuide?.entryActive()))showSheet();park10()})
 window.addEventListener('pageshow',()=>{if(!paused)schedule23()})
-window.addEventListener('focus',()=>{if(!paused){wake10();schedule23()}})
+window.addEventListener('focus',()=>{
+ if(nightMode&&built33&&!document.hidden&&!won){
+  clearTimeout(trim65)
+  if(!ready23){wake10();prepare23();return}
+ }
+ if(!paused){wake10();schedule23()}
+})
 document.onpointerlockchange=()=>{
  mouseFallback=false;edge=0;firstMove=!!document.pointerLockElement
  if(!firstMove&&started&&!paused&&!won){
