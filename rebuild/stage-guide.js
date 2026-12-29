@@ -2,11 +2,11 @@
 (() => {
   'use strict';
   const stages=[
-    {image:'hall.webp',alt:'불이 꺼진 학교 복도',title:'학교를 수색하세요.',body:'본관 1~4층 어딘가에 진짜 학생 한 명이 숨어 있습니다. 복도와 교실을 직접 돌아다니며 학생을 찾으세요.',pc:[['WASD','이동'],['마우스','시점 이동'],['F','손전등']],mobile:[['왼쪽 스틱','이동'],['오른쪽 드래그','시점 이동'],['손전등','켜기 · 끄기']]},
-    {image:'main-2f-classroom.webp',alt:'어두운 교실과 책상',title:'학생의 정체를 확인하세요.',body:'교실과 화장실을 꼼꼼히 살피세요. 학생에게 다가가 어깨를 두드리면 정체를 확인할 수 있습니다. 모든 학생이 진짜는 아닙니다.',pc:[['E / R','학생의 어깨 두드리기']],mobile:[['학생 터치','또는 어깨 두드리기 버튼']]},
-    {image:'door.webp',alt:'닫을 수 있는 교실문',title:'문을 닫고 잠그세요.',body:'교실문과 화장실 칸 문은 직접 열고 닫을 수 있습니다. 추격당할 때는 문을 닫아 시간을 벌고, 닫힌 문을 잠가 귀신이 들어오는 것을 막으세요.',pc:[['E','문 열기 · 닫기'],['L','닫힌 문 잠금 · 해제']],mobile:[['문 열기 · 닫기','상호작용 버튼'],['잠그기','닫힌 문 잠금']]},
-    {image:'lost.webp',alt:'어두운 복도에 나타난 귀신',title:'귀신을 피해서 살아남으세요.',body:'귀신이 나타나면 시야에서 벗어나세요. 캐비닛이나 책상 아래에 숨을 수 있습니다. 달리기는 스태미너를 소모하므로 안전한 곳에서 걷거나 멈춰 회복하세요.',pc:[['Shift','달리기'],['Space','뒤돌아 질주'],['E','사물함 · 책상 아래 숨기']],mobile:[['달리기','길게 누르기'],['뒤돌기','반대 방향 이동'],['숨기','사물함 · 책상 버튼']]},
-    {image:'main-1f-entrance.webp',alt:'학교 1층 출입구',title:'학생과 함께 탈출하세요.',body:'구조 완료 안내가 나오면 1층으로 내려가세요. 동쪽 끝 초록 불빛을 따라 운동장 출입문을 찾아 나가면 스테이지 1이 끝납니다.',pc:[['P / Esc','지도 · 일시정지']],mobile:[['일시정지','지도 확인']]}
+    {image:'hall.webp',alt:'불이 꺼진 학교 복도',title:'학생이 남아 있다.',body:'본관 1~4층 어딘가에 진짜 학생 한 명이 숨어 있습니다. 복도와 교실을 직접 돌아다니며 학생을 찾으세요.',pc:[['WASD','이동'],['마우스','시점 이동'],['F','손전등']],mobile:[['왼쪽 스틱','이동'],['오른쪽 드래그','시점 이동'],['손전등','켜기 · 끄기']]},
+    {image:'main-2f-classroom.webp',alt:'어두운 교실과 책상',title:'모든 학생이 사람은 아니다.',body:'교실과 화장실을 꼼꼼히 살피세요. 학생에게 다가가 어깨를 두드리면 정체를 확인할 수 있습니다. 모든 학생이 진짜는 아닙니다.',pc:[['E / R','학생의 어깨 두드리기']],mobile:[['학생 터치','또는 어깨 두드리기 버튼']]},
+    {image:'door.webp',alt:'닫을 수 있는 교실문',title:'문을 닫아라.',body:'교실문과 화장실 칸 문은 직접 열고 닫을 수 있습니다. 추격당할 때는 문을 닫아 시간을 벌고, 닫힌 문을 잠가 귀신이 들어오는 것을 막으세요.',pc:[['E','문 열기 · 닫기'],['L','닫힌 문 잠금 · 해제']],mobile:[['문 열기 · 닫기','상호작용 버튼'],['잠그기','닫힌 문 잠금']]},
+    {image:'lost.webp',alt:'어두운 복도에 나타난 귀신',title:'귀신에게서 살아남아라.',body:'귀신이 나타나면 시야에서 벗어나세요. 캐비닛이나 책상 아래에 숨을 수 있습니다. 달리기는 스태미너를 소모하므로 안전한 곳에서 걷거나 멈춰 회복하세요.',pc:[['Shift','달리기'],['Space','뒤돌아 질주'],['E','사물함 · 책상 아래 숨기']],mobile:[['달리기','길게 누르기'],['뒤돌기','반대 방향 이동'],['숨기','사물함 · 책상 버튼']]},
+    {image:'main-1f-entrance.webp',alt:'학교 1층 출입구',title:'학교를 빠져나가라.',body:'구조 완료 안내가 나오면 1층으로 내려가세요. 동쪽 끝 초록 불빛을 따라 운동장 출입문을 찾아 나가면 스테이지 1이 끝납니다.',pc:[['P / Esc','지도 · 일시정지']],mobile:[['일시정지','지도 확인']]}
   ];
   let sheet,root,resume,mobile=false,index=0,ready=false,menu;
   const $=id=>document.getElementById(id);
@@ -21,7 +21,7 @@
     sheet.classList.add('stageSelect');
     if(!menu){
       menu=document.createElement('div');menu.id='stageMenu';menu.setAttribute('aria-label','스테이지 선택');
-      menu.innerHTML='<div class="sg-stage sg-available"><span class="sg-stage-number">STAGE 01</span><strong>본관 수색</strong><div class="sg-stage-start"></div></div><div class="sg-stage sg-upcoming"><span class="sg-stage-number">STAGE 02</span><strong>준비 중</strong><span class="sg-stage-notice">추후 공개</span></div>';
+      menu.innerHTML='<div class="sg-stage sg-available"><span class="sg-stage-number">STAGE 01</span><strong>본관 수색</strong><div class="sg-stage-start"></div></div><div class="sg-stage sg-upcoming"><span class="sg-stage-number">STAGE 02</span><strong>다음 수색</strong><span class="sg-stage-notice">준비 중</span></div>';
       sheet.querySelector('.brief').insertBefore(menu,sheet.querySelector('#keys'));
     }
     resume.hidden=false;resume.textContent='스테이지 1 시작';menu.querySelector('.sg-stage-start').append(resume);
@@ -30,7 +30,7 @@
   function build(){
     const el=document.createElement('section');
     el.id='omsStageGuide';el.hidden=true;el.setAttribute('aria-label','스테이지 1 게임 방법');
-    el.innerHTML='<div class="sg-top"><span>STAGE 01 · 본관 수색</span><span>게임 방법</span></div><div class="sg-content"><div class="sg-visual"><img class="sg-image" alt=""><span class="sg-image-label"></span></div><div class="sg-copy"><div class="sg-progress"><span class="sg-position" aria-live="polite"></span><div class="sg-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><h2 id="sgTitle60" class="sg-title" tabindex="-1"></h2><p class="sg-body"></p><div class="sg-controls"></div></div></div><div class="sg-bottom"><button type="button" class="sg-skip">건너뛰기</button><div class="sg-actions"><button type="button" class="sg-prev">이전</button><button type="button" class="sg-next">다음</button></div></div>';
+    el.innerHTML='<div class="sg-top"><span>STAGE 01 · 본관 수색</span><span>수색 안내</span></div><div class="sg-content"><div class="sg-visual"><img class="sg-image" alt=""><span class="sg-image-label"></span></div><div class="sg-copy"><div class="sg-progress"><span class="sg-position" aria-live="polite"></span><div class="sg-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><h2 id="sgTitle60" class="sg-title" tabindex="-1"></h2><p class="sg-body"></p><div class="sg-controls"></div></div></div><div class="sg-bottom"><button type="button" class="sg-skip">건너뛰기</button><div class="sg-actions"><button type="button" class="sg-prev">이전</button><button type="button" class="sg-next">다음</button></div></div>';
     el.querySelector('.sg-prev').onclick=()=>go(index-1,true);
     el.querySelector('.sg-next').onclick=()=>go(index+1,true);
     el.querySelector('.sg-skip').onclick=()=>go(stages.length-1,true);
