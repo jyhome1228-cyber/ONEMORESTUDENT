@@ -23,7 +23,7 @@
 }
 #sheet.opening17.stageSelect #title5{margin:0;max-width:100%}
 #sheet.opening17.stageSelect #title5 img{
- width:clamp(245px,30vw,385px);max-width:100%;height:auto;max-height:none;filter:drop-shadow(0 3px 12px #000);
+ width:clamp(172px,21vw,270px);max-width:100%;height:auto;max-height:none;filter:drop-shadow(0 3px 12px #000);
 }
 #sheet.opening17.stageSelect #goal{
  align-self:start;margin:15px 0 0;padding:0;max-width:350px;color:#bdb6a7;
@@ -44,11 +44,11 @@
  font:500 11px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.21em;color:#cb8979;text-shadow:0 2px 5px #000;
 }
 #stageMenu strong{
- font:400 clamp(34px,3.7vw,51px)/1.16 var(--sg-serif);letter-spacing:-.07em;color:#f1e6d3;
+ font:400 clamp(24px,2.6vw,36px)/1.16 var(--sg-serif);letter-spacing:-.07em;color:#f1e6d3;
  text-shadow:1px 1px #5c2520,-1px 0 #000,0 3px 13px #000;
 }
 #stageMenu .sg-upcoming .sg-stage-number{color:#8e8376}
-#stageMenu .sg-upcoming strong{font-size:27px;color:#9c9486;text-shadow:0 2px 5px #000}
+#stageMenu .sg-upcoming strong{font-size:19px;color:#9c9486;text-shadow:0 2px 5px #000}
 #stageMenu .sg-stage-notice{font:400 12px/1.5 system-ui;color:#a39888;letter-spacing:-.01em}
 #stageMenu .sg-stage-start{margin-top:2px;max-width:100%}
 /* No boxed buttons. The primary action sits on a narrow, eroded red ink mark. */
@@ -57,7 +57,7 @@
  position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:auto;min-width:78px;
  min-height:45px;height:auto;margin:0;padding:9px 20px;
  border:0;border-radius:0;background:none;box-shadow:none;color:var(--sg-ink);
- font:400 17px/1.4 var(--sg-serif);letter-spacing:-.055em;text-shadow:0 2px 4px #000;
+ font:400 13px/1.4 var(--sg-serif);letter-spacing:-.055em;text-shadow:0 2px 4px #000;
  backdrop-filter:none;cursor:pointer;transition:color .18s;touch-action:manipulation;
 }
 #sheet.opening17.stageSelect #stageMenu #resume{
@@ -141,7 +141,7 @@
 #omsStageGuide .sg-bars i{position:static;display:block;width:auto;height:2px;flex:1;border:0;border-radius:0;background:#74624d55;transform:rotate(-2deg)}
 #omsStageGuide .sg-bars i.active{background:#b76451}
 #omsStageGuide .sg-title{
- font:400 clamp(38px,4.1vw,54px)/1.28 var(--sg-serif);letter-spacing:-.075em;color:#f2e6d1;
+ font:400 clamp(27px,2.9vw,38px)/1.28 var(--sg-serif);letter-spacing:-.075em;color:#f2e6d1;
  margin:0 0 23px;outline:none;word-break:keep-all;overflow-wrap:break-word;
  text-shadow:1px 1px #672c24,0 5px 18px #000;max-width:520px;
 }
@@ -172,19 +172,19 @@
  #sheet.opening17.stageSelect{background-position:center,center,58% center}
  #sheet.opening17.stageSelect .filegrid{padding:max(24px,env(safe-area-inset-top)) 38px max(24px,env(safe-area-inset-bottom))}
  #sheet.opening17.stageSelect .brief{width:min(420px,100%);align-items:flex-start}
- #sheet.opening17.stageSelect #title5 img{width:min(74vw,300px,35dvh)}
+ #sheet.opening17.stageSelect #title5 img{width:min(52vw,210px,25dvh)}
  #sheet.opening17.stageSelect #goal{font-size:14px;line-height:1.65;margin-top:12px;max-width:270px}
  #stageMenu{gap:22px;margin-top:31px}
- #stageMenu strong{font-size:39px}
- #stageMenu .sg-upcoming strong{font-size:24px}
+ #stageMenu strong{font-size:28px}
+ #stageMenu .sg-upcoming strong{font-size:18px}
  #stageMenu .sg-available::before{left:-15px;width:4px}
- #sheet.opening17.stageSelect #stageMenu #resume{min-height:44px;min-width:152px;font-size:16px}
+ #sheet.opening17.stageSelect #stageMenu #resume{min-height:44px;min-width:130px;font-size:13px}
  #omsStageGuide{padding:max(10px,env(safe-area-inset-top)) 19px max(9px,env(safe-area-inset-bottom));justify-content:flex-start}
  #omsStageGuide .sg-top{padding:8px 0;font-size:10.5px}
  #omsStageGuide .sg-top span:last-child{font-size:12px}
  #omsStageGuide .sg-content{flex:1 0 auto;display:flex;flex-direction:column;align-items:stretch;gap:0}
  #omsStageGuide .sg-visual{
-  position:relative;inset:auto;width:calc(100% + 38px);height:clamp(165px,32dvh,270px);margin:0 -19px;flex:none;
+  position:relative;inset:auto;width:calc(100% + 38px);height:clamp(140px,27dvh,230px);margin:0 -19px;flex:none;
  }
  #omsStageGuide .sg-image{object-position:center 46%}
  #omsStageGuide .sg-visual::before{
@@ -194,7 +194,7 @@
  #omsStageGuide .sg-image-label{left:19px;bottom:14px;right:19px;font-size:11px}
  #omsStageGuide .sg-copy{flex:1 0 auto;padding:6px 3px 12px;align-self:stretch;justify-content:center}
  #omsStageGuide .sg-progress{margin:0 0 11px;font-size:11px}
- #omsStageGuide .sg-title{font-size:clamp(29px,8vw,37px);line-height:1.31;margin:0 0 12px}
+ #omsStageGuide .sg-title{font-size:clamp(22px,5.6vw,27px);line-height:1.31;margin:0 0 12px}
  #omsStageGuide .sg-body{font-size:14px;line-height:1.66;margin-bottom:18px}
  #omsStageGuide .sg-controls{gap:5px}
  #omsStageGuide .sg-control-title{margin-bottom:2px}
@@ -202,17 +202,17 @@
  #omsStageGuide .sg-control-row kbd{font-size:11.5px;min-height:19px}
  #omsStageGuide .sg-bottom{position:sticky;bottom:0;margin-top:auto;min-height:0;gap:8px;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#050605 0 92%,#05060500)}
  #omsStageGuide .sg-actions{gap:5px}
- #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:62px;min-height:44px;padding:10px 13px;font-size:16px}
+ #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:62px;min-height:44px;padding:10px 13px;font-size:13px}
  #sheet.stageGuide #omsStageGuide button.sg-skip{padding:10px 0}
  #sheet.stageGuide #omsStageGuide button.sg-next,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:100px}
 }
 @media(max-width:700px) and (max-height:730px) and (orientation:portrait){
- #sheet.opening17.stageSelect #title5 img{width:min(66vw,260px,28dvh)}
+ #sheet.opening17.stageSelect #title5 img{width:min(49vw,182px,23dvh)}
  #stageMenu{margin-top:22px;gap:17px}
- #stageMenu strong{font-size:34px}
- #omsStageGuide .sg-visual{height:clamp(118px,24dvh,175px)}
+ #stageMenu strong{font-size:24px}
+ #omsStageGuide .sg-visual{height:clamp(88px,17dvh,128px)}
  #omsStageGuide .sg-copy{padding:3px 3px 8px}
- #omsStageGuide .sg-title{font-size:27px;margin-bottom:8px}
+ #omsStageGuide .sg-title{font-size:22px;margin-bottom:8px}
  #omsStageGuide .sg-body{font-size:13px;line-height:1.56;margin-bottom:11px}
  #omsStageGuide .sg-progress{margin-bottom:8px}
  #omsStageGuide .sg-controls{gap:4px}
@@ -221,25 +221,25 @@
  #sheet.opening17.stageSelect .filegrid{padding:14px 7vw}
  #sheet.opening17.stageSelect .brief{width:min(780px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:5px 36px;align-items:center}
  #sheet.opening17.stageSelect #title5{grid-area:1/1;align-self:end}
- #sheet.opening17.stageSelect #title5 img{width:min(100%,300px,67dvh)}
+ #sheet.opening17.stageSelect #title5 img{width:min(74%,210px,47dvh)}
  #sheet.opening17.stageSelect #goal{grid-area:2/1;align-self:start;font-size:12px;line-height:1.6;margin:4px 0 0}
  #stageMenu{grid-area:1/2/3/3;gap:14px;margin:0}
  #stageMenu .sg-stage{gap:3px}
- #stageMenu strong{font-size:31px}
- #stageMenu .sg-upcoming strong{font-size:22px}
- #sheet.opening17.stageSelect #stageMenu #resume{min-height:40px;padding:7px 13px;font-size:16px}
+ #stageMenu strong{font-size:23px}
+ #stageMenu .sg-upcoming strong{font-size:17px}
+ #sheet.opening17.stageSelect #stageMenu #resume{min-height:40px;padding:7px 13px;font-size:13px}
  #omsStageGuide{padding:7px 24px}
  #omsStageGuide .sg-top,#omsStageGuide .sg-bottom{padding:7px 0;min-height:0}
  #omsStageGuide .sg-content{grid-template-columns:minmax(0,.9fr) minmax(0,1.12fr);gap:25px}
  #omsStageGuide .sg-copy{padding:7px 0}
  #omsStageGuide .sg-progress{margin-bottom:7px}
- #omsStageGuide .sg-title{font-size:28px;line-height:1.25;margin-bottom:8px}
+ #omsStageGuide .sg-title{font-size:22px;line-height:1.25;margin-bottom:8px}
  #omsStageGuide .sg-body{font-size:13px;line-height:1.55;margin-bottom:10px}
  #omsStageGuide .sg-controls{gap:4px}
  #omsStageGuide .sg-control-title{margin-bottom:1px}
  #omsStageGuide .sg-control-row{font-size:11.5px}
  #omsStageGuide .sg-control-row kbd{min-height:18px;font-size:11px}
- #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-height:40px;padding:8px 14px;font-size:15px}
+ #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-height:40px;padding:8px 14px;font-size:12px}
 }
 /* Paused search: matching ink and typography. Retain the actual floor-plan and HUD controls. */
 #sheet.field38.stageSelect:not(.opening17):not(.mission32){
@@ -248,22 +248,22 @@
 }
 #sheet.field38.stageSelect .filebar,#sheet.field38.stageSelect .footbar{background:#090706;border-color:#aa8b6a33}
 #sheet.field38.stageSelect .filegrid{background:linear-gradient(100deg,#0c0a09,#130f0ce8),url("../assets/backgrounds/door.webp") center/cover}
-#sheet.field38.stageSelect #title5{font:400 clamp(28px,3.5vw,40px)/1.24 Gungsuh,"궁서","Noto Serif CJK KR","OMS School Serif",Batang,serif;letter-spacing:-.065em;color:#f1e4d0;text-shadow:1px 1px #602820}
+#sheet.field38.stageSelect #title5{font:400 clamp(23px,2.5vw,29px)/1.24 Gungsuh,"궁서","Noto Serif CJK KR","OMS School Serif",Batang,serif;letter-spacing:-.065em;color:#f1e4d0;text-shadow:1px 1px #602820}
 #sheet.field38.stageSelect .mapcard{border:0;background-color:#100e0c}
 #sheet.field38.stageSelect #resume{background:#5e2a23;border:0;color:#f4e3d0;box-shadow:none}
 #sheet.field38.stageSelect #resume:hover{background:#7d382c}
 #sheet.field38.stageSelect #resume kbd{color:#e6c9b6;background:transparent}
 #sheet.field38.stageSelect #exposure{border:0;background:transparent;color:#c9b9a8}
 #sheet.field38.stageSelect #exposure[aria-pressed="true"]{background:#34231c;color:#f3e5d0}
-@media(max-width:650px) and (orientation:portrait){#sheet.field38.stageSelect #title5{font-size:28px}}
-@media(max-height:530px) and (orientation:landscape){#sheet.field38.stageSelect #title5{font-size:24px}}
+@media(max-width:650px) and (orientation:portrait){#sheet.field38.stageSelect #title5{font-size:23px}}
+@media(max-height:530px) and (orientation:landscape){#sheet.field38.stageSelect #title5{font-size:21px}}
 @media(prefers-reduced-motion:reduce){#sheet.opening17.stageSelect #stageMenu #resume,#sheet.stageGuide #omsStageGuide button,#sheet.stageGuide #omsStageGuide button::before{transition:none}}
 /* Pause uses the same unboxed text actions; the map itself remains a practical diagram. */
 #sheet.field38.stageSelect #pauseStatus60{padding:6px 0 6px 10px;background:none;border-inline-start:1px solid #ad6250}
 #sheet.field38.stageSelect #keys kbd{background:none;border:0;border-bottom:1px solid #ab8c7255;padding-inline:2px;color:#e0c6ad}
 #sheet.field38.stageSelect #resume{
  position:relative;isolation:isolate;background:none;color:#f0dfcc;
- font:400 17px/1.35 var(--sg-serif);letter-spacing:-.045em;text-shadow:0 2px 5px #000;
+ font:400 13px/1.35 var(--sg-serif);letter-spacing:-.045em;text-shadow:0 2px 5px #000;
 }
 #sheet.field38.stageSelect #resume::before{
  content:"";display:block;position:absolute;z-index:-1;inset:1px -4px;pointer-events:none;
@@ -274,4 +274,45 @@
 #sheet.field38.stageSelect #resume:hover::before{filter:brightness(1.35)}
 #sheet.field38.stageSelect button:focus-visible{outline:none;text-decoration:underline;text-decoration-color:#e0bca4;text-underline-offset:4px}
 #sheet.field38.stageSelect #exposure[aria-pressed="true"]{background:none;color:#efcbb2;text-decoration:underline;text-underline-offset:4px}
-@media(max-width:650px) and (orientation:portrait){#sheet.field38.stageSelect #resume{font-size:16px}}
+@media(max-width:650px) and (orientation:portrait){#sheet.field38.stageSelect #resume{font-size:13px}}
+
+/* The stamina explanation shares the same quiet ink treatment as the key guide. */
+.sg-stamina{display:grid;grid-template-columns:auto minmax(32px,94px);gap:5px 12px;align-items:center;justify-content:start;margin-top:12px;padding-top:12px;border-top:1px solid #aa8b6a33;max-width:460px;text-align:left;min-width:0}
+.sg-stamina-label{font:600 11px/1.4 system-ui,sans-serif;color:#d19a87;letter-spacing:-.02em}
+.sg-stamina-meter{height:3px;width:100%;background:#552a23;box-shadow:0 0 0 1px #a68c7350;overflow:hidden}
+.sg-stamina-meter i{display:block;width:64%;height:100%;background:#ded6c0}
+.sg-stamina-text{grid-column:1/-1;color:#cfc4b2;font:400 12px/1.55 system-ui,sans-serif;letter-spacing:-.03em;word-break:keep-all}
+#sheet.field38.stageSelect #keys .sg-stamina{grid-column:1/-1;width:100%;margin-top:6px;display:grid}
+#sheet.field38.stageSelect #keys .sg-stamina span{display:block;white-space:normal}
+@media(max-width:700px),(max-height:530px){.sg-stamina{margin-top:5px;padding-top:6px;gap:4px 9px}.sg-stamina-text{font-size:11.5px;line-height:1.45}}
+/* First entry only: black, restrained letterform, then a soft black curtain lifts. */
+#omsEntry{position:fixed;inset:0;z-index:2147483647;isolation:isolate;display:grid;place-items:center;overflow:hidden;pointer-events:auto;touch-action:none;overscroll-behavior:none}
+#omsEntry .oe-curtain{position:absolute;inset:0 0 auto;height:142%;background:linear-gradient(180deg,#000 0 73%,#000e 81%,#0009 90%,transparent 100%);transform:translateY(0);transition:transform 1050ms cubic-bezier(.32,.06,.55,1);will-change:transform}
+#omsEntry p{position:relative;margin:0;color:#e7dbca;text-shadow:1px 1px #6e2c24,0 0 22px #8a342b55;font:400 clamp(23px,3.1vw,32px)/1.4 Gungsuh,"궁서","OMS School Serif",Batang,serif;letter-spacing:-.035em;animation:omsEntryText 300ms ease-out;transition:opacity 300ms ease}
+#omsEntry.revealing .oe-curtain{transform:translateY(-100%)}
+#omsEntry.revealing p{opacity:0}
+@keyframes omsEntryText{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#omsEntry .oe-curtain{transition:opacity 180ms linear}#omsEntry.revealing .oe-curtain{transform:none;opacity:0}#omsEntry p{animation:none;transition:opacity 180ms}}
+/* Ending: the same ink, torn red action and photographic darkness as the entrance. */
+#finish,#finish.lost38{
+ --end-serif:Gungsuh,"궁서","OMS School Serif",Batang,serif;
+ box-sizing:border-box;width:min(560px,91vw);max-height:94dvh;overflow:auto;padding:clamp(23px,4.8vw,43px);
+ border:0;border-radius:0;outline:0;color:#e6daca;box-shadow:0 12px 70px #000a;
+ background:linear-gradient(100deg,#0b0a09f7,#0a0908e0),url("../assets/backgrounds/hall.webp") center/cover;
+ letter-spacing:-.035em;
+}
+#finish.lost38{background:linear-gradient(0deg,#090807 0%,#090807 29%,#090807dc 45%,transparent 85%),linear-gradient(90deg,#090807f7 0%,#090807de 24%,#09080770 57%,transparent 100%),url("../assets/backgrounds/lost.webp") right top/auto 75% no-repeat,#090807}
+#finish::before,#finish.lost38::before{display:none}
+#finish::backdrop,#finish.lost38::backdrop{background:radial-gradient(ellipse,#09080794,#030302ed);backdrop-filter:blur(2px)}
+#finish small,#finish.lost38 small{max-width:100%;padding:0;margin:0;color:#c7b8a7;font:400 12px/1.55 system-ui,sans-serif;letter-spacing:.015em}
+#finish small::before,#finish.lost38 small::before{content:"ONE MORE STUDENT";display:block;color:#c88876;font:500 10px/1.4 ui-monospace,monospace;letter-spacing:.19em;margin-bottom:22px}
+#finish h2,#finish.lost38 h2{font:400 clamp(27px,3vw,38px)/1.23 var(--end-serif);letter-spacing:-.07em;color:#f2e1ce;text-shadow:1px 1px #75332b,0 4px 15px #000;margin:14px 0 12px}
+#finish p,#finish.lost38 p{font:400 14px/1.7 system-ui,sans-serif;color:#d9cdbd;max-width:85%;text-shadow:0 2px 6px #000}
+#finish .record,#finish.lost38 .record{display:grid;gap:8px;margin:28px 0 13px;padding:13px 0;border:0;border-top:1px solid #9b796346;font:400 13px/1.6 system-ui,sans-serif;color:#cdbdab}
+#finish #recordTime,#finish.lost38 #recordTime{font:500 12px/1.5 ui-monospace,monospace;color:#ce927d}
+#finish #restart,#finish.lost38 #restart{position:relative;isolation:isolate;min-height:46px;width:auto;min-width:146px;padding:10px 22px;border:0;background:none;color:#f1dfce;font:400 14px/1.4 var(--end-serif);text-shadow:0 2px 5px #000;box-shadow:none;justify-content:center;margin:0}
+#finish #restart::before,#finish.lost38 #restart::before{content:"";position:absolute;inset:0 -5px;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#481a1400,#63261eb3 10%,#80362bcf 43%,#65261d91 85%,#401b1800);clip-path:polygon(0 35%,7% 22%,28% 14%,49% 11%,72% 16%,88% 10%,100% 22%,93% 33%,100% 42%,95% 54%,98% 68%,80% 73%,100% 81%,64% 87%,45% 83%,25% 93%,5% 78%,0 65%,6% 52%)}
+#finish #restart:hover,#finish.lost38 #restart:hover{background:none;color:#fff3dc}
+#finish #restart:hover::before{filter:brightness(1.3)}
+@media(max-width:650px){#finish,#finish.lost38{width:calc(100% - 32px);padding:25px 22px 22px}#finish h2,#finish.lost38 h2{font-size:27px}#finish.lost38{background-size:auto,auto,auto 67%,auto}#finish p,#finish.lost38 p{font-size:13px}}
+@media(max-height:530px){#finish,#finish.lost38{padding:18px 24px}#finish small::before,#finish.lost38 small::before{margin-bottom:10px}#finish h2,#finish.lost38 h2{font-size:24px;margin:8px 0}#finish .record,#finish.lost38 .record{margin:12px 0 6px;padding:8px 0;gap:4px}}
