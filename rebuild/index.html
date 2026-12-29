@@ -5027,6 +5027,16 @@ function act22(w,t){
 const pace19=4.9
 // One horizontal running limit for player pursuit, including stair and escape routes.
 const ghostPace25=pace19*.9
+function contactPlane61(pos,px=x,pz=z){
+ const playerGround=stairHeight(px,pz)-floorY()
+ return Math.abs(pos.y-playerGround)<.64
+}
+// Normal ghost routing cannot cross the switchback landing to a different
+// vertical flight. Actual inter-floor relay/trail movement uses physical height.
+function ghostFree61(a,b,fromX,fromZ){
+ if(fromX!=null&&fromZ<=-31.5&&b<=-31.5&&laneAt(fromX)===laneAt(a)&&flightAt(fromX)!==flightAt(a))return false
+ return free(a,b,fromX,fromZ)
+}
 function lose19(){
  if(won)return
  won=true;cancel23();mix57(0);mix45(0);reset();tap17=null;hint.hidden=student11.hidden=action.hidden=latch.hidden=true
@@ -7473,7 +7483,7 @@ function buildStudent(profile,index){
   let px=u,pz=v
   for(let i=1;i<=n;i++){
    const nx=u+(a-u)*i/n,nz=v+(b-v)*i/n
-   if(!free(nx,nz,px,pz))return false
+   if(!ghostFree61(nx,nz,px,pz))return false
    px=nx;pz=nz
   }
   return true
@@ -7591,8 +7601,8 @@ function buildStudent(profile,index){
    goalX=x;goalZ=z;seen=0;switchTo('rush');progress()
   }
  }
- profile.canReach18=()=>clear(x,z)
- profile.grab18=()=>switchTo('caught')
+ profile.canReach18=()=>contactPlane61(root.position)&&clear(x,z)
+ profile.grab18=()=>{if(profile.canReach18())switchTo('caught')}
  const focus43=new T.Vector3()
  function inside43(o){return Math.abs(x-o.x)<.78&&z>o.z+.21&&z<12.6}
  function above43(w,dt){
@@ -8027,7 +8037,7 @@ function buildStudent(profile,index){
        if(seen[key]===stamp)continue
        seen[key]=stamp
        const a=task.x+i*.27,b=task.z+j*.27
-       if(free(a,b)&&free((a+cx)*.5,(b+cz)*.5)){
+       if(ghostFree61(a,b,cx,cz)&&ghostFree61((a+cx)*.5,(b+cz)*.5,cx,cz)){
         const p=task.end++
         ix[p]=i;iz[p]=j;prev[p]=q
        }
@@ -8051,7 +8061,7 @@ function buildStudent(profile,index){
     }
    }
    if(routing21){
-    if(hunting&&state==='rush'&&!refuge&&!bridge21.length&&age>.15&&elapsed>=exposed34&&line&&dist<.84&&clear(x,z))switchTo('caught')
+    if(hunting&&state==='rush'&&!refuge&&!bridge21.length&&age>.15&&elapsed>=exposed34&&line&&dist<.84&&contactPlane61(pos)&&clear(x,z))switchTo('caught')
    }
   }
   if(state==='caught'){
@@ -8170,12 +8180,12 @@ function buildStudent(profile,index){
    if(u>=1)launch22=null
   }
   else if(relay21)pos.set(tx,relay21.h-floorY(),tz)
-  else if((routing21||state==='retreat19'||nz>=-27.6)&&free(nx,nz,ox,oz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
+  else if((routing21||state==='retreat19'||nz>=-27.6)&&ghostFree61(nx,nz,ox,oz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
   else if((routing21||crossing16&&!pivoting||state==='retreat19')&&travel>.001){
    // A steering arc must not jam an actor at an otherwise walkable bend.
    for(const a of [walkAngle21,walkAngle21-.45,walkAngle21+.45,walkAngle21-.88,walkAngle21+.88]){
     const u=ox+sin(a)*travel,v=oz+cos(a)*travel
-    if((routing21||state==='retreat19'||v>=-27.6)&&free(u,v,ox,oz)&&clear(u,v)){pos.x=u;pos.z=v;break}
+    if((routing21||state==='retreat19'||v>=-27.6)&&ghostFree61(u,v,ox,oz)&&clear(u,v)){pos.x=u;pos.z=v;break}
    }
   }
   if(routing21&&!relay21&&!track)pos.y=stairHeight(pos.x,pos.z)-floorY()
@@ -8188,13 +8198,13 @@ function buildStudent(profile,index){
     const amount=Math.min(.14,Math.max(.04,ghostPace25*dt))
     for(let k=0;k<16;k++){
      const heading=walkAngle21+k*pi/8,u=pos.x+sin(heading)*amount,v=pos.z+cos(heading)*amount
-     if(free(u,v,pos.x,pos.z)&&clear(u,v)){pos.x=u;pos.z=v;path19.length=0;search22=null;replan19=0;break}
+     if(ghostFree61(u,v,pos.x,pos.z)&&clear(u,v)){pos.x=u;pos.z=v;path19.length=0;search22=null;replan19=0;break}
     }
     overlap60=0
    }
   }else overlap60=0
   if(state==='rush'&&!track&&!relay21&&!watch21){
-   blocked29=distance<dt*.19&&(dist>.84||obstructed29)?blocked29+dt:Math.max(0,blocked29-dt*2.5)
+   blocked29=distance<dt*.19&&(dist>.84||obstructed29||!contactPlane61(pos))?blocked29+dt:Math.max(0,blocked29-dt*2.5)
    if(blocked29>.55&&pos.z>10.8&&z<10.55){
     const inside=stalls23.find(d=>Math.abs(d.x-pos.x)<.78&&!d.open&&!d.goal&&!d.locked)
     if(inside&&!obstruct42(inside,1)&&!sweep42(inside,x,z,0,1)){inside.goal=1;blocked29=0}
@@ -8209,7 +8219,7 @@ function buildStudent(profile,index){
     // Retry the route at its latest physical position; don't dissolve on contact.
     search22=null;path19.length=0;replan19=0;blockedRetry36=elapsed+2.1
    }
-   if(blocked29>9.1&&obstructed29&&!clear(x,z)){profile.safe19();return}
+   if(blocked29>9.1&&(obstructed29&&!clear(x,z)||!contactPlane61(pos))){profile.safe19();return}
   }else blocked29=blockedRetry36=0
   if(crossing16)crossing16.stall=speed>0&&distance<dt*.15?crossing16.stall+dt:0
   if(state==='retreat19'){
