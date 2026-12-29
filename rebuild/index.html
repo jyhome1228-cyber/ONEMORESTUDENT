@@ -421,7 +421,7 @@ body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:
 #actions:has(#student11:not([hidden])) #student11{border-color:#bf806b;color:#efc9b7;background:linear-gradient(90deg,#28130fef,#100b09e8)}
 #actions:has(#student11:not([hidden])) #action{border-left-color:#8c9884}
 </style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">챕터 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>다음 챕터 · 야간경비</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=10"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=10"></script><script src="./night-watch.js?v=6"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=10"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=10"></script><script src="./night-watch.js?v=7"></script><script src="./watch-office.js?v=7"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const nightMode=new URLSearchParams(location.search).get("chapter")==="2";
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
@@ -687,7 +687,7 @@ const cubicleX18=(side,n)=>1.39+8*side+1.78*n
 let won=false
 floors.forEach((f,i)=>{
  f.power=Array(13).fill(0)
- f.hidden=[0,1].flatMap(side=>{
+ f.hidden=nightMode?[]:[0,1].flatMap(side=>{
   const wing=i*2+side
   const draw=wing===winner?rescueDraw18%24:Math.floor(Math.random()*24)
   const first=draw%2,ticket=Math.floor(draw/2)
@@ -1069,21 +1069,11 @@ const watchMetal=nightMode?new T.MeshStandardMaterial({color:0x87958d,metalness:
 const watchRubber=nightMode?new T.MeshStandardMaterial({color:0x161e20}):null
 const watchBrass=nightMode?new T.MeshStandardMaterial({color:0xb59762,metalness:.43,roughness:.38,emissive:0x25190c}):null
 // One seeded texture per surface, shared by the night patrol windows.
-function watchSurface(kind){
- const c=document.createElement('canvas'),g=c.getContext('2d'),tape=kind==='tape'
- c.width=tape?64:384;c.height=384
+function watchSurface(){
+ const c=document.createElement('canvas'),g=c.getContext('2d')
+ c.width=64;c.height=384
  let seed=715
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- if(kind==='trail'){
-  for(const [u,w] of [[101,13],[153,16],[205,17],[254,15],[295,11]]){
-   for(let i=0;i<48;i++){
-    const x=u+(rnd()-.5)*2*w
-    g.strokeStyle='rgba(198,220,223,'+(.025+.16*rnd())+')'
-    g.lineWidth=.5+2*rnd();g.beginPath();g.moveTo(x,rnd()*42)
-    g.bezierCurveTo(x-8,135,x+7,230,x-2,305+79*rnd());g.stroke()
-   }
-  }
- }else if(tape){
   g.fillStyle='#cca15a';g.fillRect(0,0,64,384)
   for(let j=0;j<384;j+=6)for(let i=0;i<64;i+=6){
    g.fillStyle='rgba(255,238,179,'+rnd()*.45+')';g.fillRect(i,j,4,3)
@@ -1092,56 +1082,9 @@ function watchSurface(kind){
    g.fillStyle='rgba(48,37,26,'+rnd()*.7+')';g.fillRect(rnd()*64,rnd()*384,rnd()*6,1+rnd()*5)
   }
   for(let i=0;i<140;i++)g.clearRect((rnd()<.5?0:64)-rnd()*10,rnd()*384,12,rnd()*10)
- }else{
-  const haze=(x,y,w,h,r,a)=>{
-   g.save();g.translate(x,y);g.rotate(r);g.scale(w,h)
-   const v=g.createRadialGradient(0,0,0,0,0,1)
-   v.addColorStop(0,'rgba(209,229,225,'+a+')');v.addColorStop(.66,'rgba(182,208,213,'+a*.64+')');v.addColorStop(1,'rgba(156,191,202,0)')
-   g.fillStyle=v;g.fillRect(-1,-1,2,2);g.restore()
-  }
-  if(kind==='fog'){
-   for(let i=0;i<65;i++)haze(115+rnd()*150,130+rnd()*115,40+rnd()*77,30+rnd()*64,rnd(),.041)
-  }else{
-   haze(191,238,84,95,.1,.63);haze(154,268,41,65,-.45,.52);haze(226,261,42,68,.38,.53)
-   for(const [x,y,r,len] of [[109,126,-.23,50],[157,104,-.13,62],[204,99,.02,65],[251,111,.19,59],[297,213,.72,53]]){
-    haze(x,y,21,len,r,.86);haze(x+Math.sin(r)*len,y-Math.cos(r)*len,20,27,r,.82)
-    haze(x-Math.sin(r)*len,y+Math.cos(r)*len,15,32,r,.5)
-   }
-   for(let i=0;i<9;i++)g.clearRect(125+rnd()*73,200+rnd()*80,rnd()*43,1+rnd()*1.5)
-  }
-  for(let i=0;i<(kind==='fog'?2600:5300);i++)g.clearRect(rnd()*384,rnd()*384,rnd()*3,rnd()*4)
- }
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex
 }
-const watchTape=nightMode?new T.MeshStandardMaterial({map:watchSurface('tape'),alphaTest:.45,metalness:.21,roughness:.53,emissive:0x916126,emissiveIntensity:.54}):null
-const watchPrints=nightMode?['palm','fog','trail'].map(kind=>{
- const mat=new T.MeshBasicMaterial({map:watchSurface(kind),transparent:true,depthWrite:false,side:T.DoubleSide})
- const m=new T.Mesh(new T.PlaneGeometry(1,1),mat);m.renderOrder=90;m.visible=false;return m
-}):[]
-let residue=null
-function slideGlass(t){return .43*T.MathUtils.smoothstep(t,.98,1.76)}
-function markPane(s,kind,drop=0){
- if(residue?.s!==s||residue.floor!==level)residue={s,floor:level,times:[-100,-100,-100]}
- residue.times[kind]=elapsed
- const dir=s.x<0?1:-1,m=watchPrints[kind]
- s.group.add(m);m.rotation.set(0,dir*Math.PI/2,kind?0:.15*dir,'YXZ')
- m.scale.set(dir*(kind?.62:.245),kind?.29:.325,1)
- m.position.set(dir*.008,kind?-.24:-.055-drop,kind?.41:.20)
- if(kind===2){
-  m.position.set(dir*.006,.055-drop/2,.20)
-  m.scale.set(dir*.245,Math.max(.001,drop),1)
- }
-}
-function fadePane(){
- if(!residue)return
- watchPrints.forEach((m,i)=>{
-  const t=elapsed-residue.times[i]
-  m.visible=residue.floor===level&&t<(i===1?5:11)
-  m.material.opacity=(i===1?.4:i===2?.43:.54)*(1-T.MathUtils.smoothstep(t,i===1?.65:2,i?5:11))
- })
- if(!watchPrints.some(m=>m.visible))residue=null
-}
-
+const watchTape=nightMode?new T.MeshStandardMaterial({map:watchSurface(),alphaTest:.45,metalness:.21,roughness:.53,emissive:0x916126,emissiveIntensity:.54}):null
 const paneGeo=new T.PlaneGeometry(2.68,2.01)
 function windows(x,z){
  if(nightMode){
@@ -3371,7 +3314,7 @@ hint.hidden=true
 let paused=true,started=false,elapsed=0,caughtCount=0
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 if(nightMode){
- watch=new NightWatch(watchSlots,{maxReopens:3});x=21;z=11.4;gate=1
+ watch=new NightWatch(watchSlots);x=21.16;z=12.38;yaw=touch?.46:.30;pitch=-.095;gate=1
  document.title='마지막 출석 · CHAPTER 02 야간경비'
  document.body.classList.add('nightWatch')
  document.querySelector('header small').textContent='CHAPTER 02 · 야간경비'
@@ -3379,13 +3322,13 @@ if(nightMode){
  $('clock').textContent='02:00'
  document.querySelector('#fieldKeys50 .tips52 li:nth-child(3)').textContent='귀신에게 손전등을 반 초간 비추면 잠시 물러납니다.'
  const rKey=[...document.querySelectorAll('#fieldKeys50 > span')].find(s=>s.querySelector('kbd')?.textContent==='R')
- if(rKey)rKey.firstChild.textContent='정체 확인'
+ if(rKey)rKey.remove()
 
 }
 if(nightMode)watchPose(true)
 function watchTarget(){
  if(!nightMode||refuge||won||z< -24||threat18().root.userData.phase==='caught')return null
- if(watch.complete&&returnScare&&level===1&&z>10.4&&x>19&&x<23)return {watchReturn:true}
+ if(watch.complete&&level===1&&z>10.4&&x>19&&x<23)return {watchReturn:true}
  let best=null,dist=Infinity
  for(const slot of watchSlots){
   if(!watch.at(level,slot.id)?.open||slot.zone!==circuit(x,z))continue
@@ -3407,69 +3350,10 @@ function watchPose(snap=false,dt=0){
   slot.tape.position.y=.75-slot.tape.scale.y/2
  }
 }
-let afterPane=null,nextPane=0,returnScare=false,returnStart=null
-function paneAftermath(){
- const u=paneMat.uniforms
- if(watch.complete&&!returnScare){
-  if(!returnStart)returnStart={x,z,level}
-  if(level!==returnStart.level||Math.hypot(x-returnStart.x,z-returnStart.z)>4){
-   const pool=watch.targets.filter(t=>t.floor===level&&watchSlots[t.id].x<0&&!t.open)
-   if(!pool.length)pool.push(...watch.targets.filter(t=>t.floor===level&&!t.open))
-   const t=pool.sort((a,b)=>Math.abs(watchSlots[a.id].z-z)-Math.abs(watchSlots[b.id].z-z))[0]
-   if(t&&!refuge){
-    returnScare=true;t.open=true;t.reopened=true;watch.reopened++
-    const slot=watchSlots[t.id]
-    hit(220,.25,.4,0,-.65);hit(1860,.18,.21,.22,-.65)
-    cue17('peek',slot.x,slot.z);progress()
-    $('urgent').hidden=true;urgentUntil56=0
-    notify(level+'층 '+(slot.x<0?'서쪽 복도':powerName(slot.zone))+' 창문이 다시 열렸다')
-   }
-  }
- }
- if(!afterPane)return
- const a=afterPane,t=elapsed-a.start,dir=a.s.x<0?1:-1
- const clear=()=>{u.echo7.value.w=0;afterPane=null;visitor.root.visible=false}
- if(level!==a.floor||refuge||won||breach||threat18().root.visible||t>4||Math.hypot(x-a.x,z-a.z)>3.6)return clear()
- const facing=dir*Math.sin(yaw+glance+offset)
- if(a.show){
-  if(elapsed-a.show>.83)return clear()
-  visitor.pose18.neck.rotation.z=.22+.13*Math.sin(9*t)
-  return
- }
- if(t>.32&&facing>.25){
-  const strength=T.MathUtils.smoothstep(t,.32,.64)*(1-T.MathUtils.smoothstep(t,1.58,2.1))
-  u.echo7.value.set(a.s.z+.52,1.62+.018*Math.sin(t*6),dir*1.24,strength)
-  u.echoFace7.value.set((level-.5)/5,.27,.123,.25)
- }else u.echo7.value.w=0
- if(t>.32&&facing<-.48){
-  const dx=-Math.sin(yaw+glance+offset),dz=-Math.cos(yaw+glance+offset)
-  for(const d of [1.55,1.25,.98,.8]){
-   const px=x+dx*d,pz=z+dz*d
-   if(!free(px,pz)||circuit(px,pz)!==a.s.zone||!openLine22(x,z,px,pz))continue
-   visitor.poseWindow(a.s,.8,.06,0,0)
-   visitor.pose18.head.scale.setScalar(1);visitor.root.position.set(px,0,pz);visitor.root.rotation.y=Math.atan2(-dx,-dz)
-   a.show=elapsed;cue17('inhale',px,pz);hit(134,.19,.29,0,0,true);return
-  }
-  clear()
- }
-}
-function watchTick(dt){
- outsideTick(dt);fadePane()
- const events=watch.tick(elapsed,level,id=>{const s=watchSlots[id];return Math.hypot(x-s.x,z-s.z)<4})
- if(events.length){progress();notify(events.map(e=>e.floor+'층').join(', ')+' 창문이 다시 열렸다.');hit(1050,.1,.2);hit(270,.11,.38,.07)}
- watchPose(false,dt)
-}
+function watchTick(dt){watchPose(false,dt)}
 function watchUse(o){
  if(o.watchReturn){if(watch.complete&&level===1)finishRun();return}
- if(visit?.s===o.watchSlot&&visit.floor===level&&visit.hold&&elapsed-visit.start<1.65){
-  notify('창틀을 붙잡고 있다 · 손이 놓이면 다시 닫으세요');return
- }
  if(!watch.close(level,o.watchSlot.id,elapsed))return
- if(visit?.s===o.watchSlot){visitor.root.visible=false;visit=null}
- if(!visit&&!afterPane&&elapsed>=nextPane&&!threat18().root.visible&&Math.random()<.48){
-  afterPane={s:o.watchSlot,x,z,floor:level,start:elapsed};nextPane=elapsed+8
-  hit(870,.05,.21,.36,.55)
- }
  hit(430,.16,.24);hit(180,.12,.22,.2);progress()
  if(watch.complete){notify('순찰 완료 · 1층 동쪽 경비실로 복귀하세요');signal47(false)}
  else notify(level+'층 창문 폐쇄 · 남은 창문 '+watch.remaining+'개')
@@ -4432,7 +4316,7 @@ function react17(dt){
 }
 const student11=$('student11')
 function studentTarget(){
- if(tap17||refuge||won||z< -28||unlocked)return null
+ if(nightMode||tap17||refuge||won||z< -28||unlocked)return null
  // A live pursuer does not remove a valid interaction; only an actual grab does.
  if(threat18().root.userData.phase==='caught')return null
  let best=null,score=-Infinity
@@ -4601,7 +4485,7 @@ function updateUse(dt){
  $('stance31').hidden=!!refuge||!crouched31()
  action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
-  const msg=o.watchSlot?(visit?.s===o.watchSlot&&visit.hold&&elapsed-visit.start<1.65?'창틀을 붙잡고 있다':'창문 닫기'):o.watchReturn?'경비실 복귀':o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'비상등 2초 켜기'):refuge?'나오기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
+  const msg=o.watchSlot?'창문 닫기':o.watchReturn?'경비실 복귀':o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'비상등 2초 켜기'):refuge?'나오기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
   const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
   if(action.textContent!==a)action.textContent=a
   if(latch.textContent!==b)latch.textContent=b
@@ -5063,7 +4947,7 @@ function free(a,b,fromX=null,fromZ=null){
  if(a< -1.55||a>25.55||b< -33.87||b>14.3)return false
  if(b>6.66&&a>17){
   if(level!==1||gate<.94)return false
-  if(nightMode)return b<9.6?Math.abs(a-21)<.83:b<13.35&&a>19.1&&a<22.95&&!(a<20.57&&b<11.45)&&!(a>22.13&&b>12.2)
+  if(nightMode)return b<9.6?Math.abs(a-21)<.83:b<13.35&&a>19.1&&a<22.95&&!(a<20.87&&b<11.32)&&!(a<20.46&&b<11.95)&&!(a>22.13&&b>12.2)
   return b<9.67?Math.abs(a-21)<.84:Math.abs(a-21)<2.12
  }
  if(b>7&&(a<.35||a>15.65||b>12.6))return false
@@ -5186,7 +5070,7 @@ function still22(o){
  for(const m of o.grips22||[])m.position.set(0,0,0)
 }
 function visit22(o){
- const kinds=o.stall?['knock','handle']:['knock','handle','glass']
+ const kinds=nightMode||o.stall?['knock','handle']:['knock','handle','glass']
  const pool=kinds.filter(k=>k!==lastVisit22)
  const kind=lastVisit22=pool[Math.floor(Math.random()*pool.length)]
  const events=[],add=(k,start)=>{
@@ -5197,13 +5081,13 @@ function visit22(o){
  }
  let end=add(kind,.45+Math.random()*.85)
  // A pause, a step along the door and a second inspection before leaving.
- end=add(o.stall?(kind==='knock'?'handle':'knock'):kind==='glass'?'handle':'glass',end+.7+Math.random()*1.15)
+ end=add(nightMode||o.stall?(kind==='knock'?'handle':'knock'):kind==='glass'?'handle':'glass',end+.7+Math.random()*1.15)
  if(Math.random()<.43)end=add(Math.random()<.55?'knock':'handle',end+.55+Math.random()*.9)
  return {o,events,t:0,walk:0,side:Math.random()<.5?-1:1,hold:end+1.15+Math.random()*1.55}
 }
 function planGlass35(w,id,hall){
  const o=w.o
- if(w.glassConsidered35||o.stall||!o.glass35?.length||!o.locked||w.t<.15)return
+ if(nightMode||w.glassConsidered35||o.stall||!o.glass35?.length||!o.locked||w.t<.15)return
  w.glassConsidered35=true
  if(hall?.kind==='headless'||hall?.kind==='tall'||Math.random()>(id%4===1||id%4===3?.76:.35))return
  const pane=o.broken35?o.broken35-1:Math.random()<.5?0:1
@@ -8184,7 +8068,7 @@ function buildStudent(profile,index){
     }
     // A locked classroom is not safe if the player crowds the pane.
     // Only the same physical pane and the room side can trigger the grab.
-    if(!o.stall&&o.locked&&!o.open&&!o.goal&&o.glass35?.length&&t>.15&&!refuge&&circuit(x,z)===o.id-1){
+    if(!nightMode&&!o.stall&&o.locked&&!o.open&&!o.goal&&o.glass35?.length&&t>.15&&!refuge&&circuit(x,z)===o.id-1){
      const sill=o.g.position.x,panes=o.glass35
      const pane=o.broken35?o.broken35-1:panes.reduce((best,p,i)=>Math.abs(z-o.z-p.pane.position.z)<Math.abs(z-o.z-panes[best].pane.position.z)?i:best,0)
      const lane=o.z+panes[pane].pane.position.z
@@ -8217,7 +8101,7 @@ function buildStudent(profile,index){
     if(w.force24)pullDoor24(w,t,pos)
     if(event22){
      const e=event22,approach=o.stall?o.x:o.g.position.x-(e.smash35?.49:e.glass?.395:.61)
-     if(e.climb42&&e.through35&&o.locked&&!o.open&&!o.goal&&!refuge&&circuit(x,z)===o.id-1){
+     if(!nightMode&&e.climb42&&e.through35&&o.locked&&!o.open&&!o.goal&&!refuge&&circuit(x,z)===o.id-1){
       const sill=o.g.position.x,lane=o.z+e.z
       if(Math.abs(pos.z-lane)<.25&&pos.x<sill&&sill-pos.x<.8&&
          free(sill+.38,lane)&&free(sill+.74,lane)&&free(sill+1.14,lane)){
@@ -9080,50 +8964,10 @@ function buildStudent(profile,index){
   if(state!=='ceiling30')profile.ceiling30(u,v)
   switchTo('drop')
  }
- const contactBox=profile.outsideWatch?new T.Box3():null
- if(profile.outsideWatch)profile.poseWindow=(s,t,dt,grip,pulse)=>{
-  const dir=s.x<0?1:-1, rise=T.MathUtils.smoothstep(t,0,.36)*(1-T.MathUtils.smoothstep(t,1.65,2.13))
-  root.visible=true;shade.visible=false
-  const lean=T.MathUtils.smoothstep(t,.28,.67)
-  shade.scale.setScalar(0)
-  root.position.set(s.x-dir*(.59-.26*lean-.03*pulse),-1.02+rise*1.35,s.z-.16)
-  head.scale.setScalar(1+.23*lean)
-  root.rotation.set(0,dir*pi/2,0)
-  hips.position.set(0,.87,0);body.rotation.set(.21,0,.04*sin(t*5))
-  neck.position.set(0,.57,.026+.13*lean);head.position.set(0,.148,.025)
-  neck.rotation.set(-.19,.12*sin(t*4),.23)
-  change.value=face.morphTargetInfluences[0]=1;actorLight.value=2.05;veil20.value=1
-  for(const l of limbs){
-   const reach=l.s===dir
-   articulate(l,dt,t,reach?-.63-.27*pulse:-.28,.08,reach?-1.73-.25*grip:-.24,.03,reach?.12+.14*grip:.28,.28,.04)
-  }
-  hair16(dt,t,0,0,1)
-  // Fit the posed head to the exterior surface before solving the planted arm.
-  root.updateMatrixWorld(true)
-  const edge=node=>{
-   contactBox.setFromObject(node,true)
-   return dir>0?contactBox.max.x:-contactBox.min.x
-  }
-  const glass=dir*s.x,press=T.MathUtils.smoothstep(t,.32,.78)*(1-T.MathUtils.smoothstep(t,1.72,2.08))
-  root.position.x+=dir*(glass-edge(head)-.009-.21*(1-press))
-  root.updateMatrixWorld(true)
-  const l=limbs.find(v=>v.s===dir),drop=slideGlass(t)
-  const point=new T.Vector3(s.x-dir*(.055+.095*(1-press)),1.80-drop,s.z-.41)
-  l.shoulder.worldToLocal(point).sub(l.arm.position)
-  l.elbow.rotation.set(0,0,0)
-  solveArm44(l,point,1,0)
-  l.elbow.getWorldQuaternion(localPalm44)
-  floorPalm44.setFromEuler(palmEuler44.set(0,0,pi+dir*.09,'YXZ'))
-  l.hand.quaternion.copy(localPalm44.invert()).multiply(floorPalm44)
-  root.updateMatrixWorld(true)
-  const excess=Math.max(0,edge(root)-glass+.006)
-  root.position.x-=dir*excess
-  root.updateMatrixWorld(true)
- }
  return update
 }
 const helpers=[]
-for(const [i,person] of rooms.entries()){
+for(const [i,person] of (nightMode?[]:rooms).entries()){
  await yield33()
  const h={helper:true,person,role:i,scale:[.94,1.02,.96,1,.92][i],coat:[0x475b59,0x324259,0x553c41,0x433f32,0x3d3854][i]}
  h.x=person.id>3?24.65:8.65;h.z=1.23-9*((person.id-1)%3)
@@ -9157,31 +9001,6 @@ for(const [i,f] of floors.entries()){
   return {open,goal:open,locked:i===3&&o.id===3,broken35:0}
  })
 }
-const visitor=nightMode?{...floors[1],outsideWatch:true,helper:false}:null
-if(visitor){buildStudent(visitor,1);visitor.root.visible=false;visitor.root.name='Window visitor'}
-let visit=null,visitAfter=0
-function outsideTick(dt){
- if(visit&&(threat18().root.visible||breach||visit.floor!==level||elapsed-visit.start>2.15||refuge||won)){
-  visitor.root.visible=false;visit=null
- }
- if(!threat18().root.visible&&!breach&&!afterPane&&!visit&&elapsed>=visitAfter&&!refuge&&!won){
-  const s=watchTarget()?.watchSlot,t=s&&watch.at(level,s.id)
-  if(t&&!t.seen){
-   t.seen=true
-   if(Math.random()<.43){visit={s,floor:level,start:elapsed,n:0,hold:Math.random()<.54};visitAfter=elapsed+6}
-  }
- }
- if(!visit)return
- const {s,start,hold}=visit,t=elapsed-start,beats=[.42,.66,1.08]
- if(t>=beats[visit.n]){
-  markPane(s,0,slideGlass(t));visit.n++;const pan=Math.max(-1,Math.min(1,((s.x-x)*Math.cos(yaw)-(s.z-z)*Math.sin(yaw))*.6))
-  hit(365,.19,.085,0,pan,true);hit(2380,.12,.13,.008,pan)
- }
- const pulse=Math.max(...beats.map(b=>Math.exp(-((t-b)**2)/.005)))
- if(t>.98&&t<1.88){markPane(s,0,slideGlass(t));markPane(s,2,slideGlass(t))}
- if(t>.76&&t<1.24)markPane(s,1)
- visitor.poseWindow(s,t,dt,hold?T.MathUtils.smoothstep(t,.55,1):0,pulse)
-}
 if(nightMode)doors.forEach((o,i)=>{Object.assign(o,current().doors[i]);pose(o);doorGlass35(o);o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)})
 function progress(){
  if(nightMode){
@@ -9206,7 +9025,7 @@ function syncStorey(direction){
   o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)
  })
 
- boards.forEach(paint=>paint());selectRoom();if(nightMode){watchPose(true);visit=null;visitor.root.visible=false}
+ boards.forEach(paint=>paint());selectRoom();if(nightMode)watchPose(true)
  if(next!==flightChase18.actor)next.root.visible=false
  shatter35=null;splinters35.visible=false
  if(handoff21)next.receive21(handoff21)
@@ -9261,29 +9080,7 @@ if(nightMode){
  for(const {leaf,s} of leaves)leaf.rotation.y=s*1.53
  indicator.color.setHex(0x8adbc2)
  const office=new T.Group();forecourt.add(office)
- const paint=new T.MeshStandardMaterial({color:0x837e6c,emissive:0x141716})
- const oak=new T.MeshStandardMaterial({color:0x75533b,emissive:0x170e09})
- const lamp=new T.MeshBasicMaterial({color:0xffe6b7})
- const B=(...args)=>piece(office,...args)
- for(const d of [-1,1]){
-  B(paint,21+d*1.16,1.5,8.22,.12,3,2.46)
-  B(paint,21+d*1.7,1.5,9.4,1.18,3,.15)
-  B(paint,21+d*2.28,1.5,11.6,.14,3,4.5)
-  B(iron,21+d*2.18,.15,11.6,.06,.3,4.5)
- }
- B(paint,21,1.5,13.73,4.6,3,.15);B(paint,21,3.02,10.4,4.7,.12,6.9)
- B(lamp,21,2.93,11.4,1.12,.04,.2)
- B(oak,19.61,.77,10.49,1.37,.09,1.2)
- for(const dx of [-.59,.59])for(const dz of [-.47,.47])B(iron,19.61+dx,.37,10.49+dz,.07,.74,.07)
- B(iron,19.61,.97,10.22,.08,.32,.09);B(iron,19.61,1.32,10.22,1.04,.62,.08)
- for(const a of [-1,1])for(const b of [-1,1])B(new T.MeshBasicMaterial({color:a===b?0x365454:0x213737}),19.61+.245*a,1.32+.142*b,10.27,.47,.265,.02)
- B(iron,19.57,.84,10.64,.62,.04,.22);B(lamp,20.06,.822,10.8,.28,.007,.36)
- B(iron,22.62,1.04,13,.72,2.08,.83)
- for(let k=0;k<6;k++){B(oak,22.62,.19+k*.335,12.57,.67,.31,.04);B(iron,22.62,.24+k*.335,12.53,.18,.034,.04)}
- const board=document.createElement('canvas');board.width=512;board.height=112
- const ctx=board.getContext('2d');ctx.fillStyle='#18352f';ctx.fillRect(0,0,512,112);ctx.fillStyle='#e7e2ce';ctx.font='bold 64px sans-serif';ctx.textAlign='center';ctx.fillText('경 비 실',256,79)
- const plate=new T.Mesh(new T.PlaneGeometry(1.65,.36),new T.MeshBasicMaterial({map:new T.CanvasTexture(board)}))
- plate.position.set(21,2.83,6.85);plate.rotation.y=Math.PI;office.add(plate)
+ window.buildNightOffice(T,office,surfaces,loadTexture33)
 }
 glowLamp17.visible=glowTile17.visible=false
 function guide(){
@@ -9508,7 +9305,7 @@ function scareSites38(px,pz,fx,fz){
    if(sites.some(q=>q.kind==='desk'))break
   }
   for(const a of [3.2,4.3,5.4,6.7,7.8,9])offer('blackboard',wing+a,top-5.05,wing+a,top-4.4)
-  for(const b of [-4.8,-2.8,-.8,1.4])offer('window',wing+9.24,top+b,wing+8.86,top+b)
+  if(!nightMode)for(const b of [-4.8,-2.8,-.8,1.4])offer('window',wing+9.24,top+b,wing+8.86,top+b)
  }else if(zone===11||zone===12){
   const side=zone===11?0:8
   // Empty closed cubicles only. Real students never get replaced.
@@ -9657,7 +9454,7 @@ function showMission32(){
  $('chapter').textContent=''
  $('title5').textContent=nightMode?'열린 창문을 모두 닫으세요.':'진짜 학생은 단 한 명뿐입니다.'
  $('goal').textContent=nightMode?'1층부터 4층까지 순찰하며 '+watch.total+'개의 창문을 닫으세요.': '교실과 화장실을 수색해 '+(touch?'학생을 터치하세요.':'R키로 학생의 정체를 확인하세요.')
- $('guideText').textContent=nightMode?'주황색 표시가 있는 창문을 닫으세요. 닫은 창문도 다시 열릴 수 있습니다. 모두 닫으면 1층 동쪽 경비실로 복귀하세요.':'귀신을 피해 학생과 함께 1층 운동장으로 탈출하세요.'
+ $('guideText').textContent=nightMode?'주황색 표시가 있는 창문을 닫으세요. 모두 닫으면 1층 동쪽 경비실로 복귀하세요.':'귀신을 피해 학생과 함께 1층 운동장으로 탈출하세요.'
  $('keys').textContent=''
  sheet5.querySelector('.brief').append($('resume'))
  syncMission33();if(ready23)$('resume').focus()
@@ -9681,7 +9478,7 @@ function showSheet(){
   $('goal').textContent=nightMode?'CHAPTER 02 · 야간경비 — 모든 창문을 닫고 복귀하세요.':'귀신을 피해 학생을 찾아 1층으로 탈출하세요.'
   $('guideText').textContent=''
   $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>뒤돌기 한 번으로 180° 회전 후 1초 자동 질주':[
-   ['WASD','이동'],['Space','180° 회전 후 1초 자동 질주'],['Shift','이동 중 누르면 달리기'],['C','앉기/일어서기'],['Q','누르는 동안 뒤보기'],['E','문 · 사물'],['R',nightMode?'정체 확인':'학생 확인'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
+   ['WASD','이동'],['Space','180° 회전 후 1초 자동 질주'],['Shift','이동 중 누르면 달리기'],['C','앉기/일어서기'],['Q','누르는 동안 뒤보기'],['E','문 · 사물'],...(nightMode?[]:[['R','학생 확인']]),['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
   $('keys').append(fieldKeys50.querySelector('.tips52').cloneNode(true))
   $('resume').textContent=nightMode?'야간경비 시작':'게임 시작하기';if(!nightMode)window.OMSStageGuide?.opening(sheet5,$('resume'));else $('title5').textContent='야간경비';sheet5.showModal();return
@@ -9692,7 +9489,7 @@ function showSheet(){
  $('guideText').textContent=nightMode?[1,2,3,4].map(f=>f+'층 '+watch.floorRemaining(f)+'개').join(' · ')+' ─ '+(touch?'창문 닫기 버튼':'E 키')+'으로 닫으세요.':unlocked?guide():'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
  $('keys').innerHTML=touch?'<span class="touchGuide31">왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러보세요.<br><br>‘뒤돌기’를 한 번 누르면 제자리에서도 180° 돌아 1초간 자동으로 달립니다.<br> 걷거나 멈추면 체력이 회복됩니다.</span>':[
   ['WASD','이동'],['Space','180° 회전 후 1초 자동 질주'],['Shift','이동 중 길게 눌러 달리기'],['C','앉기 / 일어서기'],
-  ['Q','누르는 동안 뒤보기'],['F','손전등'],['E','문 · 사물'],['R',nightMode?'정체 확인':'학생 확인'],['L','잠금'],['G','조명'],['P','지도']
+  ['Q','누르는 동안 뒤보기'],['F','손전등'],['E','문 · 사물'],...(nightMode?[]:[['R','학생 확인']]),['L','잠금'],['G','조명'],['P','지도']
  ].map(([k,label])=>'<span><kbd>'+k+'</kbd>'+label+'</span>').join('')
  window.OMSStageGuide?.pauseStamina($('keys'))
  sheet5.querySelector('.footbar').append($('resume'))
@@ -10051,7 +9848,7 @@ const haunt7=(()=>{
    if(Math.abs(dir.z)>.91&&sight>8&&sight<31)offer('hall')
    if(lane===0&&dir.x<-.93&&z<2&&z> -23&&Math.abs(dir.y)<.37){
     const panelZ=z+dir.z*(x+1.81)/-dir.x
-    if(panelZ<2.82&&panelZ> -23.8)offer('glass')
+    if(!nightMode&&panelZ<2.82&&panelZ> -23.8)offer('glass')
    }
    if(glanceOnly&&!choices.includes("glass"))return
    const door=doors.find(o=>!o.stall&&!o.locked&&o.goal===o.open&&Math.abs(o.x-lane)<3&&Math.abs(o.z-z)<7&&(o.z-z)*dir.z+(o.x-x)*dir.x>2.45)
@@ -10754,7 +10551,7 @@ function frame(now){
  cam.getWorldDirection(forward.value)
  cue17.track();trackVoices18()
  mix45(won?0:breach||refuge||pursuer.root.visible&&pursuer.root.userData.phase!=='patrol'?.042:.115)
- swing34(dt);glassTick35(dt);updateLighting(dt);if(nightMode)watchTick(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick();if(nightMode)paneAftermath()
+ swing34(dt);glassTick35(dt);updateLighting(dt);if(nightMode)watchTick(dt);updateUse(dt);exitTick(dt);echoes8.tick(dt,distance,running,crouch);haunt7(dt,distance,oz);hide9.tick()
  const label=level+'F · '+(refuge?(refuge.locker?'사물함 안':'책상 아래')+' · 숨는 중':locationName(x,z).replace('본관 '+level+'층 · ',''))
  if(room.textContent!==label)room.textContent=label
  if(refuge&&refuge.searching34&&$('count').textContent!=='숨을 죽이세요.')$('count').textContent='숨을 죽이세요.'

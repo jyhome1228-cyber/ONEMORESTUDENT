@@ -29,11 +29,7 @@ with sync_playwright() as p:
   go('#resume');t.wait_for_function('window.__watchQA.state().ready')
   go('#resume');t.wait_for_function('!window.__watchQA.state().paused')
 
-  import base64
   a=t.evaluate('()=>{window.fast=true;return audit()}')
   print(mobile,len(a),[x for x in a if x[2]!='ok'],errors,flush=True)
   assert len(a)==72 and all(row[2]=="ok" for row in a) and not errors
-  for mode in ['ghost']:
-   url=t.evaluate("m=>m==='east'?shot(1,10,2.1,'open'):shot(1,1,m==='ghost'?(innerWidth<500?.56:.44):2.84,m)",mode)
-   Path('/tmp/w6-'+str(mobile)+'-'+mode+'.jpg').write_bytes(base64.b64decode(url.split(',')[1]))
   b.close()

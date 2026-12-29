@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  class NightWatch {
-  constructor(slots,{random=Math.random,perFloor=[5,5,5,5],maxReopens=4}={}){
+  constructor(slots,{random=Math.random,perFloor=[1,2,2,1],maxReopens=0}={}){
    this.random=random;this.maxReopens=maxReopens;this.reopened=0;this.pending=[];
    this.targets=[];
    perFloor.forEach((count,i)=>{

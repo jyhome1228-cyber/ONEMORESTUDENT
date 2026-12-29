@@ -3,7 +3,7 @@ from pathlib import Path
 import mimetypes,os,json
 root=Path.cwd()
 src=(root/'rebuild/index.html').read_text()
-hook="""window.__watchQA={state:()=>({level,x,z,started,paused,ready:ready23,won,watch:watch&&{closed:watch.closed,remaining:watch.remaining,reopened:watch.reopened,pending:watch.pending.length,targets:watch.targets.map(t=>({...t})),slots:watchSlots.map(s=>({id:s.id,x:s.x,z:s.z,zone:s.zone,slide:s.slide}))},decoys:helpers.filter(h=>h.root.visible&&!h.person.real).length,ghost:current().root.userData.phase}),go:(f,id)=>{while(level<f)syncStorey(1);while(level>f)syncStorey(-1);const s=watchSlots[id];const inward=s.x<0?1:-1;for(let d=.45;d<=2.05;d+=.15)for(const dz of [0,.3,-.3,.6,-.6]){const a=s.x+inward*d,b=s.z+dz;if(free(a,b)&&circuit(a,b)===s.zone){x=a;z=b;yaw=Math.atan2(-(s.x-x),-(s.z-z));pitch=0;return true}}return false},returnHome:()=>{while(level>1)syncStorey(-1);x=21;z=11.4;yaw=0},reopen:()=>{for(const p of watch.pending)p.due=elapsed-1},quiet:()=>{visitAfter=elapsed+999;quiet22=elapsed+999;current().dismiss()},step:(dt)=>{watchTick(dt);updateUse(dt)}};"""
+hook="""window.__watchQA={state:()=>({level,x,z,started,paused,ready:ready23,won,watch:watch&&{closed:watch.closed,remaining:watch.remaining,reopened:watch.reopened,pending:watch.pending.length,targets:watch.targets.map(t=>({...t})),slots:watchSlots.map(s=>({id:s.id,x:s.x,z:s.z,zone:s.zone,slide:s.slide}))},decoys:helpers.filter(h=>h.root.visible&&!h.person.real).length,ghost:current().root.userData.phase}),go:(f,id)=>{while(level<f)syncStorey(1);while(level>f)syncStorey(-1);const s=watchSlots[id];const inward=s.x<0?1:-1;for(let d=.45;d<=2.05;d+=.15)for(const dz of [0,.3,-.3,.6,-.6]){const a=s.x+inward*d,b=s.z+dz;if(free(a,b)&&circuit(a,b)===s.zone){x=a;z=b;yaw=Math.atan2(-(s.x-x),-(s.z-z));pitch=0;return true}}return false},returnHome:()=>{while(level>1)syncStorey(-1);x=21;z=11.4;yaw=0},reopen:()=>{for(const p of watch.pending)p.due=elapsed-1},quiet:()=>{quiet22=elapsed+999;current().dismiss()},step:(dt)=>{watchTick(dt);updateUse(dt)}};"""
 src=src.replace('built33=true;showSheet();boot33.hidden=true',hook+'\nbuilt33=true;showSheet();boot33.hidden=true')
 with sync_playwright() as p:
  for mobile in [False,True]:
@@ -31,7 +31,7 @@ with sync_playwright() as p:
   t.evaluate('window.__watchQA.quiet()')
   def state():return t.evaluate('window.__watchQA.state()')
   st=state();print('start',mobile,st['level'],st['watch']['remaining'],len(st['watch']['slots']),flush=True)
-  assert st['level']==1 and st['watch']['remaining']==20 and st['decoys']>0
+  assert st['level']==1 and st['watch']['remaining']==6 and st['decoys']==0
   for floor in range(1,5):
    for slot in st['watch']['slots']:
     assert t.evaluate('a=>window.__watchQA.go(a.floor,a.id)',{'floor':floor,'id':slot['id']}), (floor,slot['id'])
@@ -44,24 +44,15 @@ with sync_playwright() as p:
   else:t.keyboard.press('KeyE')
   t.wait_for_function('window.__watchQA.state().watch.closed===1')
   print('closed 1',mobile,flush=True)
-  t.evaluate('window.__watchQA.go(2,0);window.__watchQA.reopen()')
-  t.wait_for_function('window.__watchQA.state().watch.reopened===1')
-  assert state()['watch']['remaining']==20
   for target in state()['watch']['targets']:
+   if not target['open']:continue
    if not t.evaluate('a=>window.__watchQA.go(a.floor,a.id)',target):raise RuntimeError('unreachable '+str(target))
    t.wait_for_function('document.querySelector("#action").textContent.includes("창문 닫기")&&!document.querySelector("#action").hidden')
    if mobile:t.tap('#action')
    else:t.keyboard.press('KeyE')
    t.wait_for_function('a=>!window.__watchQA.state().watch.targets.find(t=>t.floor===a.floor&&t.id===a.id).open',arg=target)
   assert state()['watch']['remaining']==0
-  t.evaluate('window.__watchQA.returnHome()')
-  t.wait_for_function('window.__watchQA.state().watch.remaining===1')
-  q=next(q for q in state()['watch']['targets'] if q['open'])
-  assert t.evaluate('a=>window.__watchQA.go(a.floor,a.id)',q)
-  t.wait_for_function('!document.querySelector("#action").hidden && document.querySelector("#action").textContent.includes("창문 닫기")')
-  if mobile:t.tap('#action')
-  else:t.keyboard.press('KeyE')
-  t.wait_for_function('window.__watchQA.state().watch.closed===20')
+  assert state()['watch']['reopened']==0
   t.evaluate('window.__watchQA.returnHome()')
   t.wait_for_function('document.querySelector("#action").textContent.includes("경비실 복귀")&&!document.querySelector("#action").hidden')
   if mobile:t.tap('#action')

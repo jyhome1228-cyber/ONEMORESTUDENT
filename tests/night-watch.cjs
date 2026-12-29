@@ -1,7 +1,13 @@
 require('../rebuild/night-watch.js');
 const assert=require('node:assert/strict');
 const slots=Array.from({length:18},(_,id)=>({id}));
-const w=new global.NightWatch(slots,{random:()=>0,maxReopens:4});
+const game=new global.NightWatch(slots);
+assert.deepEqual([1,2,3,4].map(f=>game.floorRemaining(f)),[1,2,2,1]);
+for(const q of game.targets){
+ assert(game.close(q.floor,q.id,0));assert.deepEqual(game.tick(90,1,()=>false),[]);
+}
+assert(game.complete && game.closed===6 && game.reopened===0);
+const w=new global.NightWatch(slots,{random:()=>0,perFloor:[5,5,5,5],maxReopens:4});
 assert.equal(w.total,20);assert.equal(w.remaining,20);
 assert.equal(new Set(w.targets.map(t=>t.floor+':'+t.id)).size,20);
 assert.equal(w.close(1,0,0),true);assert.equal(w.close(1,0,0),false);

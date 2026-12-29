@@ -1,15 +1,13 @@
 window.patrol=()=>{
- let room306=0,eastFloors=new Set(),eastCount=0,rush=0,mirror=0,turns=0,meters=0
+ let room306=0,eastFloors=new Set(),eastCount=0,rush=0,meters=0
  const seen=new Set(),path=[];mark(torch,true)
  function step(n=1){while(n--){
   const a=x,b=z
-  const tag=afterPane?.show?'turn':afterPane&&paneMat.uniforms.echo7.value.w>.1?'reflection':threat18().root.userData.phase==='rush'?'rush'+level:visit?'visitor':returnScare?'return':level
-  if(!seen.has(tag)){window.sampleShot=tag==='visitor'||tag==='return'||tag==='rush3';seen.add(tag)}
+  const tag=threat18().root.userData.phase==='rush'?'rush'+level:watch.complete?'return':level
+  if(!seen.has(tag)){window.sampleShot=tag==='return'||tag==='rush3';seen.add(tag)}
   frame(last+75)
   meters+=Math.hypot(x-a,z-b)
   if(threat18().root.userData.phase==='rush')rush++
-  if(afterPane?.show)turns++
-  if(afterPane&&paneMat.uniforms.echo7.value.w>.1)mirror++
   if(won||threat18().root.userData.phase==='caught')throw Error('caught')
  }}
  function defend(){
@@ -91,7 +89,6 @@ window.patrol=()=>{
    yaw=Math.atan2(x-s.x,z-s.z);step();press()
    for(let k=0;k<65&&q.open;k++){if(defend())continue;yaw=Math.atan2(x-s.x,z-s.z);step();press()}
    if(q.open)throw Error('close '+q.id+' '+action.textContent)
-   if(afterPane&&!threat18().root.visible){for(let j=0;j<6&&!threat18().root.visible;j++)step();yaw+=Math.PI;step(2)}
    if(east){eastFloors.add(level);eastCount++;across(16,doorZ)}
   }
   if(x>12)walk(16,-26)
@@ -111,5 +108,5 @@ window.patrol=()=>{
    walk(21,5);walk(21,11.4);step();press();break
   }
  }catch(e){result=e.message}
- return {result,room306,eastFloors:[...eastFloors],eastCount,seen:[...seen],path,rush,turns,mirror,meters:Math.round(meters),won:won&&$('finish').open,closed:watch.closed,reopened:watch.reopened,x,z}
+ return {result,room306,eastFloors:[...eastFloors],eastCount,seen:[...seen],path,rush,meters:Math.round(meters),won:won&&$('finish').open,closed:watch.closed,reopened:watch.reopened,x,z}
 }
