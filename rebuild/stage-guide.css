@@ -1,99 +1,226 @@
-/* Stage selection and game guide, isolated from the in-game HUD. */
-#sheet.opening17.stageSelect .filegrid{padding:clamp(12px,4dvh,36px) 18px;min-height:100%;min-height:100dvh}
-#sheet.opening17.stageSelect .brief{max-width:680px}
-#sheet.opening17.stageSelect #keys{display:none!important}
-#sheet.opening17.stageSelect #title5 img{width:min(72vw,360px,40dvh)}
-#sheet.opening17.stageSelect #goal{margin:12px 0 0}
-#stageMenu{display:grid;grid-template-columns:1fr 1fr;width:min(540px,100%);gap:10px;margin:clamp(20px,4.8dvh,46px) 0 0;text-align:left;text-shadow:none}
+/* ONE MORE STUDENT — stage selection and the five-page search briefing.
+   Uses the game's own hall, classroom and door artwork and existing Korean serif font.
+   No effects are attached to the gameplay canvas. */
+@font-face{font-family:"OMS School Serif";src:url("../assets/fonts/school-serif.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
+#sheet.stageSelect{
+ --sg-serif:Gungsuh,"궁서","OMS School Serif","Noto Serif CJK KR",Batang,"바탕",serif;
+ --sg-ink:#e7ded0;--sg-dim:#b9b3a8;--sg-rust:#b97464;--sg-line:#a38e762f;
+}
 #stageMenu[hidden],#omsStageGuide[hidden],#omsStageGuide [hidden]{display:none!important}
-#stageMenu .sg-stage{display:flex;flex-direction:column;min-width:0;padding:18px 20px;background:#080d0de6;border:1px solid #b5c0b047;gap:7px}
-#stageMenu .sg-available{border-top:2px solid #c6ccbc}
-#stageMenu .sg-upcoming{background:#080d0dbb;border-color:#b5c0b02d;color:#a9b1a7}
-#stageMenu .sg-stage-number{font:11px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#bdc5b8}
-#stageMenu strong{font-size:19px;font-weight:620;letter-spacing:-.04em}
-#stageMenu .sg-stage-notice{font-size:12px;color:#bbc3ba;min-height:42px;display:flex;align-items:center;margin-top:3px}
-#sheet.opening17.stageSelect #stageMenu #resume{width:100%;min-width:0;min-height:42px;margin:4px 0 0;padding:8px 13px;background:#dadbd0;color:#101615;letter-spacing:-.025em;text-shadow:none;font-size:13px;font-weight:650}
-#sheet.opening17.stageSelect #stageMenu #resume:hover{background:#f5f5ed}
-#sheet.opening17.stageSelect #stageMenu #resume::before,#sheet.opening17.stageSelect #stageMenu #resume::after{display:none}
-#sheet.mission32.stageGuide:not(.opening17){width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0;overflow:auto;background:radial-gradient(ellipse at 50% 45%,#0d1414ed,#040707f9),url('../assets/backgrounds/hall.webp') center/cover no-repeat #040707}
+/* Opening: one dim corridor, an illuminated entry, a sealed future stage. */
+#sheet.opening17.stageSelect{
+ background:radial-gradient(ellipse at 54% 46%,#0000 0%,#06050555 51%,#030302e8 100%),
+ linear-gradient(90deg,#080807e8 0%,#080807a0 42%,#0808074f 66%,#08080799 100%),
+ url("../assets/backgrounds/hall.webp") center/cover no-repeat #080807;
+ color:var(--sg-ink);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+}
+#sheet.opening17.stageSelect::backdrop{background:#080706}
+#sheet.opening17.stageSelect .filegrid{
+ min-height:100%;min-height:100dvh;padding:max(32px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
+ place-items:center;
+}
+#sheet.opening17.stageSelect .brief{
+ width:min(1080px,100%);max-width:none;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);
+ grid-template-rows:auto auto;gap:12px clamp(30px,7vw,108px);align-content:center;align-items:center;justify-items:start;text-align:left;
+}
+#sheet.opening17.stageSelect #title5{grid-area:1/1;align-self:end;margin:0;max-width:100%}
+#sheet.opening17.stageSelect #title5 img{width:min(100%,430px);height:auto;max-height:none;filter:drop-shadow(0 5px 16px #000)}
+#sheet.opening17.stageSelect #goal{
+ grid-area:2/1;align-self:start;margin:10px 0 0;padding-left:2px;max-width:340px;color:#ddd5c6;
+ font:400 clamp(14px,1.35vw,17px)/1.85 var(--sg-serif);letter-spacing:-.035em;word-break:keep-all;
+}
+#sheet.opening17.stageSelect #keys,#sheet.opening17.stageSelect #guideText{display:none!important}
+#stageMenu{grid-area:1/2/3/3;display:flex;flex-direction:column;width:100%;gap:12px;margin:0;text-align:left;text-shadow:none;min-width:0}
+#stageMenu .sg-stage{
+ isolation:isolate;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;
+ padding:clamp(22px,3vw,34px);gap:10px;overflow:hidden;border:1px solid #a68c6859;border-radius:0;
+ box-shadow:inset 0 0 0 1px #05050480,0 14px 30px #0005;
+}
+#stageMenu .sg-available{
+ min-height:220px;border-left:3px solid #a86654;
+ background:linear-gradient(90deg,#090807f5 0%,#090807df 41%,#0d0c0b52 100%),url("../assets/backgrounds/main-2f-classroom.webp") center/cover no-repeat;
+}
+#stageMenu .sg-upcoming{
+ min-height:112px;background:linear-gradient(90deg,#080807f8,#080807a8),url("../assets/backgrounds/door.webp") 70% 45%/cover no-repeat;
+ border-color:#95836c40;color:#9e978b;box-shadow:none;
+}
+#stageMenu .sg-stage-number{
+ font:500 11px/1.25 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.17em;color:#b77f6e;
+}
+#stageMenu .sg-upcoming .sg-stage-number{color:#9b9389}
+#stageMenu strong{font:400 clamp(26px,3.4vw,38px)/1.12 var(--sg-serif);letter-spacing:-.055em;color:#ede5d5;text-shadow:0 3px 12px #000}
+#stageMenu .sg-upcoming strong{font-size:22px;color:#b4ab9d}
+#stageMenu .sg-stage-notice{position:absolute;right:24px;bottom:24px;padding:4px 8px;border:1px solid #9d887e46;color:#bdb0a2;font:500 11px/1.4 system-ui}
+#stageMenu .sg-stage-start{margin-top:8px;max-width:100%}
+#sheet.opening17.stageSelect #stageMenu #resume{
+ display:flex;width:auto;min-width:170px;min-height:48px;height:auto;margin:0;padding:12px 20px;justify-content:center;
+ border:1px solid #b37c68;background:#241715e8;color:#f3e7d6;
+ font:600 14px/1.4 system-ui,sans-serif;letter-spacing:-.02em;text-shadow:none;box-shadow:inset 0 0 0 1px #0c0806;
+ transition:background .2s,border-color .2s,color .2s;cursor:pointer;
+}
+#sheet.opening17.stageSelect #stageMenu #resume:hover{background:#503026;border-color:#d69a83;color:#fff3df}
+#sheet.opening17.stageSelect #stageMenu #resume:focus-visible{outline:2px solid #e3c0a4;outline-offset:4px}
+#sheet.opening17.stageSelect #stageMenu #resume::before,#sheet.opening17.stageSelect #stageMenu #resume::after{display:none!important}
+/* Briefing: cinematic stills and a clear, weathered record of what to do. */
+#sheet.mission32.stageGuide:not(.opening17){
+ width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0;
+ overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ background:radial-gradient(ellipse at 30% 40%,#0d0b09a0,#060605ee 80%),url("../assets/backgrounds/hall.webp") center/cover no-repeat #080706;
+ color:var(--sg-ink);
+}
 #sheet.stageGuide .filegrid,#sheet.stageGuide .filebar,#sheet.stageGuide .footbar{display:none!important}
-#omsStageGuide{width:min(1040px,100%);min-height:100%;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;margin:auto;padding:max(24px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));text-align:left;text-shadow:none;letter-spacing:-.035em;color:#e3e5da}
-#omsStageGuide .sg-top,#omsStageGuide .sg-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0}
-#omsStageGuide .sg-top{font:500 12px/1.5 ui-monospace,monospace;letter-spacing:.06em;color:#c0c8bd;border-bottom:1px solid #b4bfb136}
-#omsStageGuide .sg-top span:first-child{color:#e0e4d8}
-#omsStageGuide .sg-content{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:0;min-width:0;background:#111818}
-#omsStageGuide .sg-visual{position:relative;min-width:0;min-height:clamp(260px,42dvh,450px);overflow:hidden;background:#08100e}
-#omsStageGuide .sg-image{width:100%;height:100%;display:block;position:absolute;inset:0;object-fit:cover}
-#omsStageGuide .sg-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#020605b3,transparent 30%);pointer-events:none}
-#omsStageGuide .sg-image-label{position:absolute;bottom:14px;left:16px;right:16px;z-index:1;color:#f0f1e8;font:12px/1.4 system-ui;text-shadow:0 2px 5px #000}
-#omsStageGuide .sg-copy{padding:clamp(24px,4vw,44px);align-self:stretch;display:flex;flex-direction:column;justify-content:center;min-width:0}
-#omsStageGuide .sg-progress{display:flex;align-items:center;gap:14px;color:#d3a18b;font:12px/1.4 ui-monospace,monospace;letter-spacing:.05em;margin-bottom:20px}
-#omsStageGuide .sg-bars{display:flex;gap:4px;flex:1;max-width:120px}
-#omsStageGuide .sg-bars i{position:static;width:auto;height:3px;flex:1;background:#7a8a8152;border-radius:0}
-#omsStageGuide .sg-bars i.active{background:#bd917a}
-#omsStageGuide .sg-title{font-size:clamp(23px,3vw,34px);font-weight:650;line-height:1.3;letter-spacing:-.045em;color:#f0efe5;margin:0 0 13px;outline:none;word-break:keep-all}
-#omsStageGuide .sg-body{font-size:clamp(14px,1.3vw,16px);line-height:1.75;color:#c6cec4;word-break:keep-all;margin:0 0 21px}
-#omsStageGuide .sg-controls{display:grid;gap:8px;padding-top:13px;border-top:1px solid #b4bfb136}
-#omsStageGuide .sg-control-title{font-size:12px;color:#bfc7bc;font-weight:600}
-#omsStageGuide .sg-control-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#e1e5db;font-size:13px;line-height:1.4}
-#omsStageGuide .sg-control-row kbd{display:inline-flex;min-height:26px;align-items:center;padding:3px 8px;font:600 12px/1.25 system-ui;color:#ecece1;background:#212b29;border:1px solid #a7b7aa54;border-radius:0;white-space:nowrap}
-#omsStageGuide .sg-bottom{border-top:1px solid #b4bfb136;min-height:78px}
-#omsStageGuide .sg-actions{display:flex;gap:8px;align-items:center}
-#sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{position:static;display:flex;align-items:center;justify-content:center;min-width:84px;width:auto;min-height:44px;height:auto;padding:10px 20px;margin:0;border-radius:0;border:1px solid #a8b6aa59;box-shadow:none;background:#101817;color:#e1e5d7;font:600 14px/1.4 system-ui;letter-spacing:-.025em;text-shadow:none;cursor:pointer}
-#sheet.stageGuide #omsStageGuide button.sg-next,#sheet.mission32.stageGuide #omsStageGuide #resume{background:#dadbd0;color:#101615;border-color:#dadbd0;min-width:120px}
-#sheet.stageGuide #omsStageGuide button.sg-skip{background:none;border:0;color:#b9c1b5;padding-left:0;min-width:0}
-#sheet.stageGuide #omsStageGuide button:disabled,#sheet.mission32.stageGuide #omsStageGuide #resume:disabled{opacity:.45;cursor:default}
-#sheet.stageGuide #omsStageGuide button:focus-visible{outline:2px solid #bd917a;outline-offset:2px}
+#omsStageGuide{
+ width:min(1100px,100%);min-height:100%;min-height:100dvh;margin:auto;display:flex;flex-direction:column;justify-content:center;
+ padding:max(24px,env(safe-area-inset-top)) max(30px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(30px,env(safe-area-inset-left));
+ text-align:left;text-shadow:none;letter-spacing:-.025em;color:var(--sg-ink);touch-action:pan-y;
+}
+#omsStageGuide *,#stageMenu *{touch-action:pan-y}
+#omsStageGuide button,#stageMenu button{touch-action:manipulation;backdrop-filter:none}
+#omsStageGuide .sg-top,#omsStageGuide .sg-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+#omsStageGuide .sg-top{font:500 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.085em;color:#be9584;border-bottom:1px solid #907e6566}
+#omsStageGuide .sg-top span:first-child{color:#c4b8a5}
+#omsStageGuide .sg-top span:last-child{font:400 13px/1.4 var(--sg-serif);letter-spacing:0;color:#c9b6a1}
+#omsStageGuide .sg-content{
+ display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0;min-width:0;
+ background:#141210;border-inline:1px solid #82725a31;box-shadow:0 16px 36px #0005;
+}
+#omsStageGuide .sg-visual{
+ position:relative;isolation:isolate;min-width:0;min-height:clamp(350px,56dvh,550px);overflow:hidden;background:#0a0908;
+ border-right:1px solid #6f5a483f;
+}
+#omsStageGuide .sg-image{
+ width:100%;height:100%;display:block;position:absolute;inset:0;object-fit:cover;
+ filter:saturate(.63) brightness(.78) contrast(1.1);
+}
+#omsStageGuide .sg-visual::before{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 43%,transparent 27%,#06050369 100%),linear-gradient(0deg,#060503ed 0%,#06050324 34%,transparent 65%,#06050345);
+}
+#omsStageGuide .sg-visual::after{
+ content:"";position:absolute;inset:12px;z-index:1;border:1px solid #d2b69b32;pointer-events:none;
+}
+#omsStageGuide .sg-image-label{
+ position:absolute;bottom:25px;left:25px;right:25px;z-index:2;color:#e3d9c7;
+ font:400 12px/1.5 var(--sg-serif);letter-spacing:.07em;text-shadow:0 2px 6px #000;
+}
+#omsStageGuide .sg-copy{
+ padding:clamp(26px,4vw,49px);display:flex;flex-direction:column;justify-content:center;min-width:0;
+ background:repeating-linear-gradient(0deg,#b4a18a04 0 1px,transparent 1px 5px),radial-gradient(ellipse at left top,#221c17,#110f0d 72%);
+}
+#omsStageGuide .sg-progress{
+ display:flex;align-items:center;gap:12px;color:#c68c7c;font:500 11px/1.4 ui-monospace,Consolas,monospace;
+ letter-spacing:.1em;margin:0 0 22px;
+}
+#omsStageGuide .sg-bars{display:flex;gap:5px;flex:1;max-width:112px}
+#omsStageGuide .sg-bars i{position:static;display:block;width:auto;height:2px;flex:1;background:#ad96733b;border:0;border-radius:0}
+#omsStageGuide .sg-bars i.active{background:#bd7561}
+#omsStageGuide .sg-title{
+ font:400 clamp(26px,3.1vw,37px)/1.4 var(--sg-serif);letter-spacing:-.065em;color:#f0e5d1;
+ margin:0 0 15px;outline:none;word-break:keep-all;overflow-wrap:break-word;text-shadow:0 2px 8px #0008;
+}
+#omsStageGuide .sg-body{
+ font:400 clamp(14px,1.25vw,16px)/1.8 system-ui,sans-serif;letter-spacing:-.035em;
+ color:#d3c9bc;word-break:keep-all;overflow-wrap:break-word;margin:0 0 25px;
+}
+#omsStageGuide .sg-controls{display:grid;gap:8px;padding-top:14px;border-top:1px solid #8f79585c}
+#omsStageGuide .sg-control-title{font:600 11px/1.4 system-ui;letter-spacing:.015em;color:#c18e7b;margin-bottom:2px}
+#omsStageGuide .sg-control-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#d6ccbe;font:400 13px/1.5 system-ui}
+#omsStageGuide .sg-control-row kbd{
+ display:inline-flex;min-height:26px;align-items:center;padding:3px 8px;border:1px solid #a993744d;border-radius:0;
+ background:#2a2420;color:#eee0c9;white-space:nowrap;font:600 11.5px/1.3 system-ui;
+}
+#omsStageGuide .sg-bottom{border-top:1px solid #907e6566;min-height:76px}
+#omsStageGuide .sg-actions{display:flex;gap:9px;align-items:center}
+#sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{
+ position:static;display:flex;align-items:center;justify-content:center;min-width:86px;width:auto;min-height:46px;height:auto;
+ padding:10px 20px;margin:0;border-radius:0;border:1px solid #9f897154;box-shadow:none;background:#181410;color:#d9cdbc;
+ font:600 14px/1.4 system-ui;letter-spacing:-.02em;text-shadow:none;cursor:pointer;backdrop-filter:none;transition:background .2s,border-color .2s;
+}
+#sheet.stageGuide #omsStageGuide button.sg-next,#sheet.mission32.stageGuide #omsStageGuide #resume{
+ background:#3c211c;color:#f7e8d5;border-color:#a46a57;min-width:122px;
+}
+#sheet.stageGuide #omsStageGuide button:not(:disabled):hover{background:#4d2e25;border-color:#bd8c75}
+#sheet.stageGuide #omsStageGuide button.sg-skip{background:transparent;border:0;color:#aca092;padding-left:0;min-width:0}
+#sheet.stageGuide #omsStageGuide button.sg-skip:hover{background:transparent;color:#eee0ca}
+#sheet.stageGuide #omsStageGuide button:disabled,#sheet.mission32.stageGuide #omsStageGuide #resume:disabled{opacity:.46;cursor:default}
+#sheet.stageGuide #omsStageGuide button:focus-visible{outline:2px solid #d3a18b;outline-offset:3px}
 #sheet.stageGuide #omsStageGuide button::before,#sheet.stageGuide #omsStageGuide button::after{display:none!important}
-@media(max-width:650px) and (orientation:portrait){
- #stageMenu{gap:8px;margin-top:22px}
- #stageMenu .sg-stage{padding:15px 13px}
- #stageMenu strong{font-size:17px}
- #omsStageGuide{padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));justify-content:flex-start}
+/* Touch screens: use the same typography and photography, and keep controls on screen. */
+@media(max-width:700px) and (orientation:portrait){
+ #sheet.opening17.stageSelect{background-position:center,center,58% center}
+ #sheet.opening17.stageSelect .filegrid{padding:max(22px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+ #sheet.opening17.stageSelect .brief{display:flex;flex-direction:column;gap:0;align-items:center;justify-content:center;text-align:center;width:min(450px,100%)}
+ #sheet.opening17.stageSelect #title5{align-self:center;max-width:100%}
+ #sheet.opening17.stageSelect #title5 img{width:min(74vw,300px,34dvh)}
+ #sheet.opening17.stageSelect #goal{align-self:center;margin:8px 0 21px;font-size:14px;line-height:1.65;max-width:280px;padding:0}
+ #stageMenu{gap:8px}
+ #stageMenu .sg-stage{padding:20px;gap:7px}
+ #stageMenu .sg-available{min-height:164px}
+ #stageMenu strong{font-size:30px}
+ #stageMenu .sg-upcoming{min-height:94px}
+ #stageMenu .sg-upcoming strong{font-size:21px}
+ #stageMenu .sg-stage-notice{right:18px;bottom:17px}
+ #stageMenu .sg-stage-start{margin-top:6px;width:100%}
+ #sheet.opening17.stageSelect #stageMenu #resume{width:100%;min-width:0;min-height:44px}
+ #omsStageGuide{padding:max(12px,env(safe-area-inset-top)) 15px max(12px,env(safe-area-inset-bottom));justify-content:flex-start}
  #omsStageGuide .sg-top{padding:10px 0;font-size:11px}
  #omsStageGuide .sg-content{grid-template-columns:1fr}
- #omsStageGuide .sg-visual{min-height:clamp(148px,25dvh,240px)}
- #omsStageGuide .sg-copy{padding:17px 17px 20px}
- #omsStageGuide .sg-progress{margin-bottom:12px}
- #omsStageGuide .sg-title{font-size:24px;margin-bottom:9px}
+ #omsStageGuide .sg-visual{min-height:clamp(155px,28dvh,250px);border-right:0;border-bottom:1px solid #75624a47}
+ #omsStageGuide .sg-visual::after{inset:8px}
+ #omsStageGuide .sg-image-label{bottom:17px;left:17px}
+ #omsStageGuide .sg-copy{padding:18px 18px 20px}
+ #omsStageGuide .sg-progress{margin-bottom:11px}
+ #omsStageGuide .sg-title{font-size:26px;margin-bottom:9px;line-height:1.35}
  #omsStageGuide .sg-body{font-size:14px;margin-bottom:14px;line-height:1.65}
  #omsStageGuide .sg-controls{padding-top:10px;gap:6px}
- #omsStageGuide .sg-bottom{padding:12px 0;min-height:0;gap:8px}
- #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:64px;min-height:44px;padding:10px 12px;font-size:13px}
+ #omsStageGuide .sg-control-row{font-size:12px;gap:8px}
+ #omsStageGuide .sg-control-row kbd{min-height:24px}
+ #omsStageGuide .sg-bottom{position:sticky;bottom:0;z-index:3;min-height:0;gap:8px;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:#0d0b09}
+ #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-width:62px;min-height:44px;padding:10px 13px;font-size:13px}
  #sheet.stageGuide #omsStageGuide button.sg-skip{padding:10px 0}
- #sheet.mission32.stageGuide #omsStageGuide #resume{min-width:104px}
+ #sheet.mission32.stageGuide #omsStageGuide #resume{min-width:102px}
 }
-@media(max-height:500px) and (orientation:landscape){
- #sheet.opening17.stageSelect .filegrid{padding:9px 16px}
- #sheet.opening17.stageSelect #title5 img{width:min(46vw,260px,34dvh)}
- #stageMenu{margin-top:12px;width:min(460px,100%)}
- #stageMenu .sg-stage{padding:9px 14px;gap:3px}
- #stageMenu strong{font-size:16px}
- #stageMenu .sg-stage-notice{min-height:34px}
- #sheet.opening17.stageSelect #stageMenu #resume{min-height:34px}
- #omsStageGuide{padding:8px 20px}
- #omsStageGuide .sg-top,#omsStageGuide .sg-bottom{padding:8px 0;min-height:0}
- #omsStageGuide .sg-visual{min-height:200px}
- #omsStageGuide .sg-copy{padding:15px 19px}
- #omsStageGuide .sg-progress{margin-bottom:8px}
- #omsStageGuide .sg-title{font-size:22px;margin-bottom:6px}
- #omsStageGuide .sg-body{font-size:13px;line-height:1.5;margin-bottom:9px}
- #omsStageGuide .sg-controls{padding-top:7px;gap:4px}
- #omsStageGuide .sg-control-row{font-size:12px}
- #omsStageGuide .sg-control-row kbd{min-height:22px;font-size:11px}
- #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-height:39px;padding:8px 14px;font-size:13px}
-}
-/* Keep navigation visible on smaller portrait screens; the content remains scrollable. */
-@media(max-width:650px) and (orientation:portrait){
- #sheet.stageGuide{overscroll-behavior:contain}
- #omsStageGuide .sg-bottom{position:sticky;bottom:0;z-index:2;background:#080e0d;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-}
-@media(max-width:650px) and (max-height:730px) and (orientation:portrait){
- #omsStageGuide .sg-visual{min-height:clamp(118px,22dvh,170px)}
+@media(max-width:700px) and (max-height:730px) and (orientation:portrait){
+ #sheet.opening17.stageSelect #title5 img{width:min(66vw,260px,29dvh)}
+ #sheet.opening17.stageSelect #goal{margin-bottom:15px}
+ #stageMenu .sg-stage{padding:14px 17px}
+ #stageMenu .sg-available{min-height:140px}
+ #stageMenu .sg-upcoming{min-height:78px}
+ #omsStageGuide .sg-visual{min-height:clamp(120px,21dvh,169px)}
  #omsStageGuide .sg-copy{padding:14px 16px 15px}
- #omsStageGuide .sg-title{font-size:22px;margin-bottom:7px}
- #omsStageGuide .sg-body{font-size:13px;line-height:1.58;margin-bottom:11px}
- #omsStageGuide .sg-control-row{font-size:12px}
- #omsStageGuide .sg-progress{margin-bottom:9px}
+ #omsStageGuide .sg-title{font-size:23px;margin-bottom:7px}
+ #omsStageGuide .sg-body{font-size:13px;line-height:1.55;margin-bottom:11px}
+ #omsStageGuide .sg-progress{margin-bottom:8px}
  #omsStageGuide .sg-controls{gap:5px}
 }
+@media(max-height:530px) and (orientation:landscape){
+ #sheet.opening17.stageSelect .filegrid{padding:14px 26px}
+ #sheet.opening17.stageSelect .brief{width:min(850px,100%);gap:4px 30px}
+ #sheet.opening17.stageSelect #title5 img{width:min(100%,310px,67dvh)}
+ #sheet.opening17.stageSelect #goal{font-size:13px;margin-top:4px}
+ #stageMenu{gap:8px}
+ #stageMenu .sg-stage{padding:13px 19px;gap:6px}
+ #stageMenu .sg-available{min-height:124px}
+ #stageMenu strong{font-size:28px}
+ #stageMenu .sg-upcoming{min-height:76px}
+ #stageMenu .sg-upcoming strong{font-size:19px}
+ #stageMenu .sg-stage-notice{right:15px;bottom:14px}
+ #stageMenu .sg-stage-start{margin-top:2px}
+ #sheet.opening17.stageSelect #stageMenu #resume{min-height:40px;padding:8px 13px;font-size:13px}
+ #omsStageGuide{padding:8px 20px}
+ #omsStageGuide .sg-top,#omsStageGuide .sg-bottom{padding:8px 0;min-height:0}
+ #omsStageGuide .sg-visual{min-height:216px}
+ #omsStageGuide .sg-copy{padding:13px 18px}
+ #omsStageGuide .sg-progress{margin-bottom:7px}
+ #omsStageGuide .sg-title{font-size:23px;margin-bottom:5px;line-height:1.32}
+ #omsStageGuide .sg-body{font-size:12.5px;line-height:1.55;margin-bottom:9px}
+ #omsStageGuide .sg-controls{padding-top:7px;gap:4px}
+ #omsStageGuide .sg-control-row{font-size:11.5px}
+ #omsStageGuide .sg-control-row kbd{min-height:22px;font-size:11px}
+ #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-height:40px;padding:8px 14px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ #sheet.opening17.stageSelect #stageMenu #resume,#sheet.stageGuide #omsStageGuide button{transition:none}
+}
+/* The threatening figure is on the right of the original still; keep it in frame. */
+#omsStageGuide .sg-image[src$="/lost.webp"]{object-position:77% center;filter:saturate(.78) brightness(.88) contrast(1.08)}
