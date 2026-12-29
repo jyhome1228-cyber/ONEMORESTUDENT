@@ -879,7 +879,7 @@ function box(x,y,z,w,h,d,c,solid=false){
 }
 function printSurface(x,y,z,w,h,angle,width,draw,alpha=false){
  const a=document.createElement('canvas');a.width=width;a.height=Math.round(width*h/w)
- const g=a.getContext('2d');draw(g,width,a.height)
+ const g=a.getContext('2d',nightMode?{willReadFrequently:true}:undefined);draw(g,width,a.height)
  const map=new T.CanvasTexture(a);map.colorSpace=T.SRGBColorSpace;map.anisotropy=cpu6?1:Math.min(4,gl.capabilities.getMaxAnisotropy())
  const obj=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:alpha,depthWrite:!alpha}))
  obj.position.set(x+shift,y,z);obj.rotation.y=angle;scene.add(obj)
@@ -952,7 +952,7 @@ function sign(x,y,z,w,h,str,angle=0,bg='#153f37',ink='#e6f5d9'){
  const board=printSurface(x,y,z,w,h,angle,384,draw)
  if(dynamic)boards.push(()=>{
   const map=board.material.map,a=map.image
-  draw(a.getContext('2d'),a.width,a.height);map.needsUpdate=true
+  draw(a.getContext('2d',nightMode?{willReadFrequently:true}:undefined),a.width,a.height);map.needsUpdate=true
  })
 }
 function schoolNotice(z,k){
@@ -1552,7 +1552,7 @@ function swing34(dt){
 function labels(z,dir){
  const sheet=document.createElement('canvas')
  sheet.width=2048;sheet.height=512
- const c=sheet.getContext('2d')
+ const c=sheet.getContext('2d',nightMode?{willReadFrequently:true}:undefined)
  c.font='bold 13px monospace';c.textAlign='center'
  for(let n=0;n<16;n++)for(let r=0;r<4;r++){
   if(openCells34.get(z).has(n*4+r))continue
@@ -1650,7 +1650,7 @@ const mirrorSurfaces=[],mirrorBoxes36=[]
 // One mask for the two panes. Dark flecks mark lost silver, pale rings dry on the glass.
 function makePatina36(){
  const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=384
- const c=sheet.getContext('2d')
+ const c=sheet.getContext('2d',nightMode?{willReadFrequently:true}:undefined)
  let seed=36
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  for(const left of [0,578]){
@@ -2042,7 +2042,7 @@ for(const lane of [0,8,16]){
   }
   solidStep(lane,base+2.17,-34.15,3.73,.88,.08,0x23342f)
   const board=document.createElement('canvas');board.width=512;board.height=142
-  const ctx=board.getContext('2d');ctx.fillStyle='#1b302c';ctx.fillRect(0,0,512,142)
+  const ctx=board.getContext('2d',nightMode?{willReadFrequently:true}:undefined);ctx.fillStyle='#1b302c';ctx.fillRect(0,0,512,142)
   ctx.fillStyle='#c1ccb6';ctx.font='bold 54px sans-serif';ctx.textAlign='center'
   ctx.fillText('←  '+(k+2)+'F     ·     '+(k+1)+'F  →',256,91)
   ctx.fillStyle='#c8c6ac';ctx.fillRect(8,8,496,3);ctx.fillRect(8,131,496,3)
@@ -2185,7 +2185,7 @@ async function contacts57(){
 const ao=await contacts57()
 const grain=document.createElement('canvas')
 grain.width=grain.height=512
-const g=grain.getContext('2d'),data=g.createImageData(512,512)
+const g=grain.getContext('2d',nightMode?{willReadFrequently:true}:undefined),data=g.createImageData(512,512)
 for(let i=0;i<data.data.length;i+=4){data.data[i]=Math.random()*255;data.data[i+3]=255}
 g.putImageData(data,0,0)
 const noise=new T.CanvasTexture(grain);noise.wrapS=noise.wrapT=T.RepeatWrapping
@@ -3377,9 +3377,35 @@ function watchPose(snap=false,dt=0){
   slot.tape.position.y=.75-slot.tape.scale.y/2
  }
 }
-let visitor9=null,figure9=null
+let visitor9=null,figure9=null,trail10=null
+function followWindow10(){
+ const v=trail10
+ if(!v)return
+ // Never replace a live chase or undo a successful flashlight defence.
+ if(level!==v.floor||won||refuge||breach||tap17||flightChase18.actor||current().root.visible||
+    z< -24||protected41()||elapsed>v.until||Math.hypot(v.slot.x-x,v.slot.z-z)>7){
+  trail10=null;return
+ }
+ if(elapsed<v.next)return
+ v.next=elapsed+.23
+ const inward=v.slot.x<0?1:-1
+ // A moving player can leave a desk aisle after the pane closes.
+ // Keep the visitor off camera, with clear walking space to the player.
+ const angle=yaw+glance+offset
+ for(const d of [5.4,4.7,4.1]){
+  for(const [dx,dz] of [[inward,0],[0,v.side],[0,-v.side],[inward*.8,.6],[inward*.8,-.6],[0.6*inward,.8*v.side]]){
+   const a=x+dx*d,b=z+dz*d
+   if(-dx*Math.sin(angle)-dz*Math.cos(angle)>.05||b< -25||b>4.8||!free(a,b)||!openLine22(a,b,x,z))continue
+   if(current().ambush38({kind:'blackout',x:a,z:b,tx:a,tz:b})){
+    cue17('scuff',a,b)
+    nextScare38=elapsed+20;scareTravel38=0;trail10=null;return
+   }
+  }
+ }
+}
 function watchTick(dt){
  watchPose(false,dt)
+ followWindow10()
  const v=visitor9
  if(!v)return
  const t=elapsed-v.start
@@ -3388,32 +3414,25 @@ function watchTick(dt){
  }
  const {root,face,trunk,mask65}=figure9
  const ease=T.MathUtils.smoothstep,inward=v.slot.x<0?1:-1
- const rise=ease(t,0,.29),fall=ease(t,.75,1.12)
- root.visible=t<1.12
+ if(threat18().root.visible)v.follow=false
+ const rise=ease(t,0,.29),fall=ease(t,.81,1.19)
+ root.visible=t<1.19
  root.rotation.y=inward*Math.PI/2
  // Keep the nose and both hands on the exterior side of the moving pane.
  root.position.set(v.slot.x-inward*(.28+.29*(1-rise)+.35*fall),.55+1.09*rise-1.23*fall,v.slot.z+.47)
- face.rotation.set(-.12+.19*rise,.17*Math.sin(t*4),v.tilt*(1-ease(t,.46,.61)),'YXZ')
+ const look=T.MathUtils.clamp(Math.atan2(-inward*(z-root.position.z),Math.abs(x-root.position.x)),-.33,.33)
+ face.rotation.set(-.12+.19*rise,look*ease(t,.16,.52),v.tilt*(1-ease(t,.46,.69)),'YXZ')
  trunk.position.y=-.066*ease(t,.38,.87)
  mask65(t)
  if(t>.25&&!v.knock){v.knock=true;hit(265,.16,.16);hit(710,.055,.08,.11)}
- if(t<1.16)return
+ if(t<1.2)return
  visitor9=null
- // An active pursuer always keeps its own path and flashlight cooldown.
- if(!v.follow||flightChase18.actor||current().root.visible||breach||tap17||z< -24||protected41()||Math.hypot(v.slot.x-x,v.slot.z-z)>6)return
- for(const d of [5.4,4.7,4.1]){
-  for(const [dx,dz] of [[inward,0],[0,v.side],[0,-v.side],[inward*.8,.6],[inward*.8,-.6]]){
-   const a=x+dx*d,b=z+dz*d
-   if(b< -25||b>4.8||!openLine22(a,b,x,z))continue
-   if(current().ambush38({kind:'blackout',x:a,z:b,tx:a,tz:b})){
-    nextScare38=elapsed+20;scareTravel38=0;return
-   }
-  }
- }
+ if(v.follow)trail10={...v,next:elapsed+.12,until:elapsed+2.15}
 }
 function watchUse(o){
  if(o.watchReturn){if(watch.complete&&level===1)finishRun();return}
  if(!watch.close(level,o.watchSlot.id,elapsed))return
+ trail10=null
  if(watch.at(level,o.watchSlot.id).haunted&&!visitor9){
   visitor9={slot:o.watchSlot,floor:level,start:elapsed,tilt:Math.random()<.5?-.32:.32,
    side:Math.random()<.5?-1:1,follow:!threat18().root.visible}
@@ -4705,14 +4724,29 @@ async function prepare23(){
   // Decode photographic textures and upload them before permitting movement.
   const textures=await Promise.race([Promise.all(textureJobs33),new Promise(done=>setTimeout(()=>done([]),6500))])
   if(studentAtlas.image)for(const f of floors)if(f.root)f.root.userData.loaded=true
-  let batchStart=performance.now()
+  // Limit in-flight texture copies, including mipmaps, even on drivers where
+  // initTexture returns immediately. Keep source pixels for context restoration.
+  let batchStart=performance.now(),pendingPixels=0
   for(const tex of textures){
    if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
    if(tex?.image){
     gl.initTexture(tex)
+    pendingPixels+=tex.image.width*tex.image.height
+    if(nightMode&&pendingPixels>=1024*1024&&gpu6.fenceSync){
+     pendingPixels=0
+     const sync=gpu6.fenceSync(gpu6.SYNC_GPU_COMMANDS_COMPLETE,0)
+     if(sync)try{
+      gpu6.flush()
+      const until=performance.now()+1500
+      while(performance.now()<until&&!document.hidden&&epoch57===generation57&&!gpu6.isContextLost()&&
+            gpu6.clientWaitSync(sync,0,0)===gpu6.TIMEOUT_EXPIRED)
+       await new Promise(done=>setTimeout(done,8))
+     }finally{if(epoch57===generation57&&!gpu6.isContextLost())gpu6.deleteSync(sync)}
+    }
     if(!nightMode||performance.now()-batchStart>=6){await yield33();batchStart=performance.now()}
    }
   }
+  if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
   // Build alternate rigs on encounter. Never simulate attacks during startup.
   if(!ready23){
    // Warm the exact two-pass world and flashlight render.
@@ -4814,8 +4848,12 @@ let trim65=0
 document.addEventListener('visibilitychange',()=>{
  clearTimeout(trim65)
  if(!document.hidden)return
- trim65=setTimeout(()=>{
-  if(!document.hidden||!built33||!paused||building23||gpu6.isContextLost())return
+ trim65=setTimeout(function releaseParked10(){
+  if(!document.hidden||!paused||gpu6.isContextLost())return
+  if(!built33||building23){
+   if(nightMode)trim65=setTimeout(releaseParked10,750)
+   return
+  }
   const buffers=new Set(),images=new Set(),programs66=new Set()
   scene.traverse(m=>{
    if(m.geometry)buffers.add(m.geometry)
@@ -4830,6 +4868,14 @@ document.addEventListener('visibilitychange',()=>{
    if(m.geometry)buffers.add(m.geometry)
    if(m.material?.isMaterial)programs66.add(m.material)
   })
+  if(nightMode){
+   // Traversal alone misses offscreen LOD variants and shader-only textures.
+   images.add(ao);images.add(noise)
+   for(const [mesh,near,box,mid,far] of lod22)
+    for(const g of [near,mid,far])if(g?.isBufferGeometry)buffers.add(g)
+   for(const a of programs66)if(a.uniforms)
+    for(const u of Object.values(a.uniforms))if(u?.value?.isTexture)images.add(u.value)
+  }
   for(const a of programs66)a.dispose()
   for(const t of [hallAtlas27.value,apparition15.value,studentAtlas,moss,outside,...surfaces])if(t?.isTexture)images.add(t)
   for(const g of buffers)g.dispose()
@@ -10332,7 +10378,7 @@ function sculpt65(parent,tile){
 }
 const gallery64=(()=>{
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=640
- const c=canvas.getContext('2d')
+ const c=canvas.getContext('2d',nightMode?{willReadFrequently:true}:undefined)
  c.fillStyle='#574030';c.fillRect(0,0,512,640)
  c.fillStyle='#bea982';c.fillRect(13,13,486,614)
  c.fillStyle='#89806b';c.fillRect(32,32,448,576)
