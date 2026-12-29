@@ -5102,11 +5102,11 @@ const flightChase18=(()=>{
    if(level===1&&actor?.root.visible)return
    reset(.65);return
   }
-  if(!exitPlaced&&level===1&&!refuge&&z>3.08&&z<6.3&&x>12.8&&x<24.8){
-   const p=actor?.root.position,near=p&&actor.root.visible&&Math.abs(p.y)<.65&&Math.hypot(p.x-x,p.z-z)<2.8
-   const watched=p&&actor.root.visible&&Math.abs(p.y)<.65&&Math.hypot(p.x-x,p.z-z)<12&&((p.x-x)*(-Math.sin(yaw))+(p.z-z)*(-Math.cos(yaw)))>0
+  if(!exitPlaced&&level===1&&!refuge&&z>2.35&&z<6.3&&x>12.8&&x<25){
+   const p=actor?.root.position,near=p&&actor.root.visible&&Math.abs(p.y)<.65&&Math.hypot(p.x-x,p.z-z)<1.75
+   const watched=p&&actor.root.visible&&Math.abs(p.y)<.65&&Math.hypot(p.x-x,p.z-z)<7&&((p.x-x)*(-Math.sin(yaw+glance+offset))+(p.z-z)*(-Math.cos(yaw+glance+offset)))>Math.hypot(p.x-x,p.z-z)*.35
    if(!near&&!watched){
-    const candidates=[[23.2,5.55],[22.9,4.35],[19.1,5.65],[18.6,4.42]]
+    const candidates=[[24.45,5.45],[23.2,5.55],[22.9,4.35],[19.1,5.65],[18.6,4.42],[17.35,5.35],[16.7,4.15]]
      .filter(([u,v])=>free(u,v)&&Math.hypot(u-x,v-z)>=3.4&&Math.hypot(u-x,v-z)<=10.2&&free(u,v-.45))
      .sort((a,b)=>Math.hypot(b[0]-x,b[1]-z)-Math.hypot(a[0]-x,a[1]-z))
     if(candidates.length){
@@ -7962,15 +7962,17 @@ function buildStudent(profile,index){
      const near=x>=sill+.26&&x<=sill+.98&&Math.abs(z-lane)<.48&&!crouch
      const atPane=pos.x<sill&&sill-pos.x<1.15&&Math.abs(pos.z-lane)<1.0
      if(!w.windowGrab62&&near&&atPane){
-      w.windowGrab62={pane,t:0,broken:false};w.hold=Math.max(w.hold,t+1.2)
+      w.windowGrab62={pane,t:0,broken:false};w.hold=Math.max(w.hold,t+3.4)
+      // Prioritize the existing punch/reach animation rather than teleporting straight to a grab.
+      w.glassConsidered35=true;w.events=[{k:'breakglass35',start:t,duration:3.15,strikes:[.52,.86],i:0,pane,climb42:false}]
       hit(580,.14,.16);cue17('peek',sill,lane);notify('창문에서 물러나세요!')
      }
      const q=w.windowGrab62
-     if(q?.done&&!near&&q.t>=.62)w.windowGrab62=null
+     if(q?.done&&!near&&t>(w.events[0]?.start??0)+3.15)w.windowGrab62=null
      if(q&&!q.done){
       q.t+=dt;const qLane=o.z+panes[q.pane].pane.position.z
-      if(q.t>=.42&&!q.broken){q.broken=true;shatterDoor35(o,q.pane)}
-      if(q.t>=.62){
+      if(q.t>=.88&&!q.broken){q.broken=true;shatterDoor35(o,q.pane)}
+      if(q.t>=1.42){
        q.done=true
        const close=x>=sill+.26&&x<=sill+.98&&Math.abs(z-qLane)<.48&&!crouch
        if(close&&o.broken35===q.pane+1&&pos.x<sill&&sill-pos.x<1.15&&Math.abs(pos.z-qLane)<1.0&&free(sill+.42,qLane)){
