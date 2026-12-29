@@ -83,3 +83,17 @@
  #omsStageGuide .sg-control-row kbd{min-height:22px;font-size:11px}
  #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{min-height:39px;padding:8px 14px;font-size:13px}
 }
+/* Keep navigation visible on smaller portrait screens; the content remains scrollable. */
+@media(max-width:650px) and (orientation:portrait){
+ #sheet.stageGuide{overscroll-behavior:contain}
+ #omsStageGuide .sg-bottom{position:sticky;bottom:0;z-index:2;background:#080e0d;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-width:650px) and (max-height:730px) and (orientation:portrait){
+ #omsStageGuide .sg-visual{min-height:clamp(118px,22dvh,170px)}
+ #omsStageGuide .sg-copy{padding:14px 16px 15px}
+ #omsStageGuide .sg-title{font-size:22px;margin-bottom:7px}
+ #omsStageGuide .sg-body{font-size:13px;line-height:1.58;margin-bottom:11px}
+ #omsStageGuide .sg-control-row{font-size:12px}
+ #omsStageGuide .sg-progress{margin-bottom:9px}
+ #omsStageGuide .sg-controls{gap:5px}
+}
