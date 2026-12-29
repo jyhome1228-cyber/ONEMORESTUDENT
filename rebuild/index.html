@@ -10504,7 +10504,7 @@ const pianist63=(()=>{
  root.name='MusicRoom-Pianist';root.position.set(21.9,0,-10.43)
  scene.add(root);root.add(head,arms);root.visible=false
  head.position.set(0,1.13,-.175)
- const bone=new T.SphereGeometry(1,14,10),ink=0x100d12,skin=0xa59986,dress=0x847f79
+ const bone=new T.SphereGeometry(1,14,10),ink=0x100d12,skin=0xa59986,dress=0x565255
  function batch(group,draw){
   const parts=[],m=new T.Object3D()
   function oval(c,x,y,z,w,h,d,rx=0,rz=0){
@@ -10516,16 +10516,38 @@ const pianist63=(()=>{
   parts.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,c)})
   group.add(mesh)
  }
+ // Closed rings follow the bent spine and shoulder blades. Duplicate each
+ // colour seam on the same surface so the yoke never floats off the back.
+ function garment66(rows,skirt){
+  const pos=[],tone=[],idx=[],N=48
+  for(let r=0;r<rows.length;r++){
+   const [y,w,d,z]=rows[r]
+   for(let i=0;i<N;i++){
+    const a=i*2*Math.PI/N,b=Math.sin(a),h=Math.cos(a),k=i+r*N,l=(i+1)%N+r*N
+    const pleat=skirt?.011*Math.cos(16*a):.005*Math.sin(a*9+3*y)+.003*Math.sin(a*15-14*y)
+    const cloth=skirt?0x26232e:y>1.039?0x292633:y>1.025?0xada397:0x625d60
+    const c=new T.Color(cloth).multiplyScalar(.82+pleat*13+.08*Math.cos(12*y+2*b)+(i===0?-.26:0))
+    tone.push(c.r,c.g,c.b)
+    pos.push((w+pleat)*b,y-(skirt?.013*Math.sin(7*a):.028*b*b),z+(d+pleat)*h)
+    if(r)idx.push(k-N,l-N,k,l-N,l,k)
+   }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(tone,3))
+  g.setIndex(idx);g.computeVertexNormals()
+  root.add(new T.Mesh(g,new T.MeshStandardMaterial({roughness:.94,vertexColors:true,side:T.DoubleSide})))
+ }
+ garment66([[.62,.19,.142,-.061],[.659,.199,.147,-.06],[.68,.178,.136,-.058],[.72,.171,.131,-.057],[.751,.181,.132,-.065],[.775,.168,.126,-.07],[.85,.181,.139,-.096],[.936,.21,.134,-.119],[.986,.234,.12,-.131],[1.025,.237,.108,-.138],[1.037,.232,.105,-.14],[1.049,.221,.106,-.143],[1.089,.162,.091,-.153],[1.114,.078,.073,-.17]],false)
+ garment66([[.516,.237,.236,-.112],[.56,.232,.24,-.125],[.62,.214,.193,-.093],[.695,.176,.146,-.076]],true)
  batch(root,o=>{
-  o(dress,0,.815,-.08,.196,.35,.126,-.28)
-  o(dress,0,.992,-.136,.24,.108,.112)
   o(skin,0,1.117,-.17,.069,.105,.068)
-  o(0x25222a,0,.59,-.16,.226,.124,.326)
+  o(0x25222a,0,.59,-.21,.209,.102,.251)
   for(const s of [-1,1]){
    o(0x34303a,s*.094,.542,-.32,.114,.093,.24)
    o(0x524848,s*.111,.305,-.49,.06,.254,.06,.12)
    o(ink,s*.111,.058,-.561,.071,.055,.14)
-   o(dress,s*.213,.878,-.21,.072,.19,.073,.42,s*.11)
+   o(dress,s*.206,.9,-.21,.068,.192,.079,.42,s*.11)
+   o(0x39353a,s*.222,.779,-.288,.069,.053,.073,.42,s*.11)
   }
  })
  batch(arms,o=>{
@@ -10537,7 +10559,8 @@ const pianist63=(()=>{
  })
  batch(head,o=>{
   
-  o(ink,0,.186,.026,.131,.127,.126)
+  o(ink,0,.204,.017,.142,.114,.14)
+  for(let j=-7;j<=7;j++)o(j%2?0x20191e:ink,j*.014,.228,-.078+.00025*j*j,.023,.077,.052,0,j*.095)
   o(ink,0,-.005,.092,.133,.288,.073,-.23)
   for(const s of [-1,1]){
    for(let j=0;j<11;j++)o(ink,s*(.105+.016*Math.sin(j)),.006-.043*Math.sin(j*3),.119-j*.023,.018,.247+.06*Math.cos(j),.031,-.18+j*.028,s*.048)
@@ -10557,7 +10580,7 @@ const pianist63=(()=>{
   const u=T.MathUtils.smoothstep(turn,0,1)
   pianistSkin65(age)
   const bearing65=Math.atan2(x-root.position.x,z-root.position.z)
-  head.rotation.set(-.42+.46*u,(bearing65<0?1:-1)*(Math.PI-Math.min(1.75,Math.abs(bearing65)))*u,.04+.32*u,'YXZ')
+  head.rotation.set(-.42+.64*u,(bearing65<0?1:-1)*(Math.PI-Math.min(1.75,Math.abs(bearing65)))*u,.04+.32*u,'YXZ')
   arms.position.y=(1-u)*.012*Math.sin(age*6.8)
   arms.rotation.z=(1-u)*.032*Math.sin(age*4.8)
   head.position.y=1.13-.027*Math.sin(u*Math.PI)
