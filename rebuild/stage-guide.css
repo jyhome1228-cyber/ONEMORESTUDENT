@@ -52,7 +52,7 @@
 #stageMenu .sg-stage-notice{font:400 12px/1.5 system-ui;color:#a39888;letter-spacing:-.01em}
 #stageMenu .sg-stage-start{margin-top:2px;max-width:100%}
 /* No boxed buttons. The primary action sits on a narrow, eroded red ink mark. */
-#sheet.opening17.stageSelect #stageMenu #resume,
+#sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart),
 #sheet.stageGuide #omsStageGuide button,#sheet.mission32.stageGuide #omsStageGuide #resume{
  position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;width:auto;min-width:78px;
  min-height:45px;height:auto;margin:0;padding:9px 20px;
@@ -60,10 +60,10 @@
  font:400 13px/1.4 var(--sg-serif);letter-spacing:-.055em;text-shadow:0 2px 4px #000;
  backdrop-filter:none;cursor:pointer;transition:color .18s;touch-action:manipulation;
 }
-#sheet.opening17.stageSelect #stageMenu #resume{
+#sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart){
  min-width:160px;padding-inline:19px;justify-content:flex-start;color:#f2e5d2;
 }
-#sheet.opening17.stageSelect #stageMenu #resume::before,
+#sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart)::before,
 #sheet.stageGuide #omsStageGuide button.sg-next::before,
 #sheet.mission32.stageGuide #omsStageGuide #resume::before{
  content:"";display:block!important;position:absolute;z-index:-1;inset:2px -5px;width:auto;height:auto;pointer-events:none;opacity:.93;
@@ -71,12 +71,12 @@
  clip-path:polygon(0 36%,7% 22%,28% 14%,49% 11%,72% 16%,88% 10%,100% 22%,93% 33%,100% 42%,95% 54%,98% 68%,80% 73%,100% 81%,64% 87%,45% 83%,25% 93%,5% 78%,0 65%,6% 52%);
  transition:opacity .2s,filter .2s;
 }
-#sheet.opening17.stageSelect #stageMenu #resume::after,
+#sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart)::after,
 #sheet.stageGuide #omsStageGuide button::after{display:none!important}
 #sheet.stageGuide #omsStageGuide button:not(.sg-next):not(#resume)::before{display:none!important}
-#sheet.opening17.stageSelect #stageMenu #resume:hover::before,
+#sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart):hover::before,
 #sheet.stageGuide #omsStageGuide button:not(:disabled):hover::before{filter:brightness(1.35)}
-#sheet.opening17.stageSelect #stageMenu #resume:focus-visible,
+#sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart):focus-visible,
 #sheet.stageGuide #omsStageGuide button:focus-visible{outline:none;color:#fff2df;text-decoration:underline;text-decoration-color:#d6b8a2;text-decoration-thickness:1px;text-underline-offset:5px}
 #sheet.stageGuide #omsStageGuide button:disabled,#sheet.mission32.stageGuide #omsStageGuide #resume:disabled{opacity:.38;cursor:default}
 /* Full-screen photographs fade into darkness; copy floats directly in the scene. */
@@ -178,7 +178,7 @@
  #stageMenu strong{font-size:28px}
  #stageMenu .sg-upcoming strong{font-size:18px}
  #stageMenu .sg-available::before{left:-15px;width:4px}
- #sheet.opening17.stageSelect #stageMenu #resume{min-height:44px;min-width:130px;font-size:13px}
+ #sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart){min-height:44px;min-width:130px;font-size:13px}
  #omsStageGuide{padding:max(10px,env(safe-area-inset-top)) 19px max(9px,env(safe-area-inset-bottom));justify-content:flex-start}
  #omsStageGuide .sg-top{padding:8px 0;font-size:10.5px}
  #omsStageGuide .sg-top span:last-child{font-size:12px}
@@ -227,7 +227,7 @@
  #stageMenu .sg-stage{gap:3px}
  #stageMenu strong{font-size:23px}
  #stageMenu .sg-upcoming strong{font-size:17px}
- #sheet.opening17.stageSelect #stageMenu #resume{min-height:40px;padding:7px 13px;font-size:13px}
+ #sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart){min-height:40px;padding:7px 13px;font-size:13px}
  #omsStageGuide{padding:7px 24px}
  #omsStageGuide .sg-top,#omsStageGuide .sg-bottom{padding:7px 0;min-height:0}
  #omsStageGuide .sg-content{grid-template-columns:minmax(0,.9fr) minmax(0,1.12fr);gap:25px}
@@ -257,7 +257,7 @@
 #sheet.field38.stageSelect #exposure[aria-pressed="true"]{background:#34231c;color:#f3e5d0}
 @media(max-width:650px) and (orientation:portrait){#sheet.field38.stageSelect #title5{font-size:23px}}
 @media(max-height:530px) and (orientation:landscape){#sheet.field38.stageSelect #title5{font-size:21px}}
-@media(prefers-reduced-motion:reduce){#sheet.opening17.stageSelect #stageMenu #resume,#sheet.stageGuide #omsStageGuide button,#sheet.stageGuide #omsStageGuide button::before{transition:none}}
+@media(prefers-reduced-motion:reduce){#sheet.opening17.stageSelect #stageMenu :is(#resume,#nightStart),#sheet.stageGuide #omsStageGuide button,#sheet.stageGuide #omsStageGuide button::before{transition:none}}
 /* Pause uses the same unboxed text actions; the map itself remains a practical diagram. */
 #sheet.field38.stageSelect #pauseStatus60{padding:6px 0 6px 10px;background:none;border-inline-start:1px solid #ad6250}
 #sheet.field38.stageSelect #keys kbd{background:none;border:0;border-bottom:1px solid #ab8c7255;padding-inline:2px;color:#e0c6ad}
@@ -349,3 +349,5 @@
  #stageMenu .sg-upcoming strong{font-size:16px}
  #stageMenu .sg-stage-desc{font-size:10px;line-height:1.35}
 }
+
+#nightStart{text-decoration:none}

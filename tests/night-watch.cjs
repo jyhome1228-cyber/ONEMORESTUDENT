@@ -1,0 +1,16 @@
+require('../rebuild/night-watch.js');
+const assert=require('node:assert/strict');
+const slots=Array.from({length:18},(_,id)=>({id}));
+const w=new global.NightWatch(slots,{random:()=>0,maxReopens:4});
+assert.equal(w.total,20);assert.equal(w.remaining,20);
+assert.equal(new Set(w.targets.map(t=>t.floor+':'+t.id)).size,20);
+assert.equal(w.close(1,0,0),true);assert.equal(w.close(1,0,0),false);
+assert.equal(w.closed,1);assert.equal(w.floorRemaining(2),5);
+assert.equal(w.tick(60,1,()=>true).length,0);
+assert.equal(w.tick(60,2,()=>false).length,1);assert.equal(w.remaining,20);
+assert.equal(w.close(1,0,60),true);assert.equal(w.pending.length,0);
+for(const t of w.targets.slice(1,5))w.close(t.floor,t.id,60);
+assert.equal(w.tick(120,2,()=>false).length,3);assert.equal(w.reopened,4);
+for(const t of w.targets)if(t.open)assert(w.close(t.floor,t.id,120));
+assert(w.complete);assert.equal(w.tick(999,1,()=>false).length,0);assert.equal(w.closed,20);
+console.log('night watch: all assertions passed');

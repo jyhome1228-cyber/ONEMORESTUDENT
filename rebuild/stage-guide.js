@@ -55,7 +55,7 @@
       menu=document.createElement('div');menu.id='stageMenu';menu.setAttribute('aria-label','챕터 선택');
       const chapters=[
         {title:'학생 구출',description:'학교에 남은 학생을 구출하고 탈출하세요.',available:true},
-        {title:'야간경비',description:'1~4층의 열린 창문을 닫으세요.'},
+        {title:'야간경비',available:true,description:'1~4층의 열린 창문을 닫으세요.'},
         {title:'지하실 정화조',description:'정화조에 갇힌 고양이를 구출하세요.'},
         {title:'저주받은 운동장',description:'운동장에서 학교를 탈출할 열쇠를 찾으세요.'}
       ];
@@ -66,6 +66,7 @@
         (chapter.available?'<div class="sg-stage-start"></div>':'<span class="sg-stage-notice">오픈 예정</span><span class="sg-stage-desc">'+chapter.description+'</span>')+
         '</div>'
       ).join('');
+      menu.querySelectorAll('.sg-stage-start')[1].innerHTML='<a id="nightStart" href="?chapter=2">들어가기</a>';
       sheet.querySelector('.brief').insertBefore(menu,sheet.querySelector('#keys'));
     }
     resume.hidden=false;resume.textContent='들어가기';menu.querySelector('.sg-stage-start').append(resume);
