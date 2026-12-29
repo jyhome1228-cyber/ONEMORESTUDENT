@@ -394,7 +394,7 @@ aside{right:calc(var(--edge) + 52px);line-height:38px;font-size:13px;color:#d4dd
 @media(max-height:500px) and (orientation:landscape) and (min-width:600px){.touch #fieldKeys50{display:grid}}
 @media(max-height:370px){#fieldKeys50 .tips52{display:none}}
 </style>
-<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌아 달리기<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 · 이동 중 질주</em><ul class=tips52 aria-label="생존 팁"><li>캐비닛에 숨으면 귀신은 대개 물러납니다.</li><li>문을 잠그면 귀신은 거의 들어오지 못합니다.</li><li>학생은 교실이나 화장실에 있을 확률이 높습니다.</li><li>체력(스태미너): 달리면 줄고, 걷거나 멈추면 회복됩니다.</li></ul></div>
+<div id=fieldKeys50 aria-label="조작 안내"><span>뒤돌아 달리기<kbd>Space</kbd></span><span>뒤보기<kbd>Q</kbd></span><span>이동<kbd>WASD</kbd></span><span>달리기<kbd>Shift</kbd></span><span>상호작용<kbd>E</kbd></span><span>학생 확인<kbd>R</kbd></span><span>앉기<kbd>C</kbd></span><span>손전등<kbd>F</kbd></span><span>조명<kbd>G</kbd></span><span>잠금<kbd>L</kbd></span><span>지도<kbd>P</kbd></span><em>뒤돌기 · 이동 중 질주</em><ul class=tips52 aria-label="생존 팁"><li>캐비닛에 숨으면 귀신은 대개 물러납니다.</li><li>문을 잠그면 귀신은 거의 들어오지 못합니다.</li><li>학생은 교실이나 화장실에 있을 확률이 높습니다.</li><li>체력(스태미너): 달리면 줄고, 걷거나 멈추면 회복됩니다.</li></ul></div>
 <button id=pivot50>뒤돌기</button><button id=rear>뒤보기</button><button id=duck aria-pressed=false>앉기</button><button id=torch>손전등</button><div id=stance31 hidden>앉은 자세 · C 일어서기</div>
 <div id=effort57 hidden role=meter aria-label="스태미너" aria-valuemin=0 aria-valuemax=100 aria-valuenow=100><b></b></div>
 <div id=count>학생 1명 찾기</div><style>
@@ -415,8 +415,11 @@ body.reviewing #effort57,body.caught15 #effort57{display:none}
 #urgent[hidden],body.caught15 #urgent,body.reviewing #urgent,#urgent:not([hidden])+#note{display:none!important}
 body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:black;pointer-events:auto}
 @media(max-height:480px){#urgent{top:16%}}
+#actions #student11:disabled{opacity:.72;cursor:default}
+#actions:has(#student11:not([hidden])) #student11{border-color:#bf806b;color:#efc9b7;background:linear-gradient(90deg,#28130fef,#100b09e8)}
+#actions:has(#student11:not([hidden])) #action{border-left-color:#8c9884}
 </style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">스테이지 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>스테이지 2는 준비 중입니다.</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=7"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=5"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=8"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=6"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
 function load(n=0){
@@ -3745,23 +3748,41 @@ function obstruct42(o,to){
  const r=threat18().root,p=r.position
  return r.visible&&Math.abs(p.y)<.65&&sweep42(o,p.x,p.z,o.open,to)
 }
-function blocked(a,b){
- if(lockerInUse24&&b>5.21&&b<6.03&&Math.abs(a-lockerInUse24.x)<.85)return true
+// Physical collision uses the current leaf only. A future sweep is checked in updateUse.
+function penetration61(a,b,left,right,near,far){
+ return Math.min(a-left,right-a,b-near,far-b)
+}
+function blocksDepth61(depth,previous){
+ return depth>0&&!(previous>0&&depth<previous-1e-7)
+}
+function panelDepth61(o,a,b){
+ return penetration61(a,b,o.g.position.x-.29,o.g.position.x+.29,o.g.position.z-1.11,o.g.position.z+1.11)
+}
+function stallDepth61(o,a,b){
+ if(Math.abs(a-o.x)>1.12||b<o.z-.3||b>o.z+1.1)return [-1,-1]
+ const dx=a-o.x+.765,dz=b-o.z,c=Math.cos(o.g.rotation.y),s=-Math.sin(o.g.rotation.y)
+ return [dx,1.53*c-dx].map(u=>{
+  const t=T.MathUtils.clamp(u*c+dz*s,0,.765)
+  return .257-Math.hypot(u-c*t,dz-s*t)
+ })
+}
+function blocked(a,b,fromX=null,fromZ=null){
+ const old=fromX!=null
+ if(lockerInUse24){
+  const d=penetration61(a,b,lockerInUse24.x-.85,lockerInUse24.x+.85,5.21,6.03)
+  const prev=old?penetration61(fromX,fromZ,lockerInUse24.x-.85,lockerInUse24.x+.85,5.21,6.03):-1
+  if(blocksDepth61(d,prev))return true
+ }
  if(b<9){
   if(b< -25||b>3||Math.abs(a-1.9)>.45&&Math.abs(a-17.9)>.45)return false
-  for(const o of panels23)if(Math.abs(a-o.g.position.x)<.29&&Math.abs(b-o.g.position.z)<1.11)return true
+  for(const o of panels23)if(blocksDepth61(panelDepth61(o,a,b),old?panelDepth61(o,fromX,fromZ):-1))return true
   return false
  }
  if(b>12.35)return false
  return stalls23.some(o=>{
   if(Math.abs(a-o.x)>1.12)return false
-  if(o.goal!==o.open&&sweep42(o,a,b,o.open,o.goal))return true
-  const dx=a-o.x+.765,dz=b-o.z,c=Math.cos(o.g.rotation.y),s=-Math.sin(o.g.rotation.y)
-  for(const u of [dx,1.53*c-dx]){
-   const t=T.MathUtils.clamp(u*c+dz*s,0,.765)
-   if(Math.hypot(u-c*t,dz-s*t)<.257)return true
-  }
-  return false
+  const now=stallDepth61(o,a,b),prev=old?stallDepth61(o,fromX,fromZ):[-1,-1]
+  return now.some((d,i)=>blocksDepth61(d,prev[i]))
  })
 }
 // Shoe contact, panel travel and latch transients.
@@ -4196,23 +4217,22 @@ function react17(dt){
 const student11=$('student11')
 function studentTarget(){
  if(tap17||refuge||won||z< -28||unlocked)return null
- const hunter=threat18().root
- const danger=hunter.visible&&['caught','rush','change','turn','drop','ceiling30','shelter34'].includes(hunter.userData.phase)
- if(danger&&Math.abs(hunter.position.y)<.8&&Math.hypot(hunter.position.x-x,hunter.position.z-z)<2.2&&circuit(hunter.position.x,hunter.position.z)===circuit(x,z))return null
+ // A live pursuer does not remove a valid interaction; only an actual grab does.
+ if(threat18().root.userData.phase==='caught')return null
  let best=null,score=-Infinity
  const look=yaw+glance+offset
  for(const h of helpers){
   const dx=h.x-x,dz=h.z-z,d=Math.hypot(dx,dz)
   if(!h.root.visible||h.person.checked||circuit(x,z)!==circuit(h.x,h.z))continue
   const facing=-(dx*Math.sin(look)+dz*Math.cos(look))/Math.max(.01,d)
-  if(facing<.12&&d>1.12)continue
+  // Facing ranks candidates but never hides a nearby student when looking away.
   if(h.person.stall18){
-   if(Math.abs(dx)>.85||d>2.15)continue
+   if(Math.abs(dx)>.98||d>2.2)continue
    const panel=doors.find(o=>o.stall&&Math.abs(o.x-h.x)<.015)
    // Do not interact through a shut or partly closed cubicle.
-   if(!panel||panel.open<.96||panel.goal!==1||panel.locked)continue
-  }else if(d>2.08)continue
-  const rank=1.35*facing-d
+   if(!panel||panel.open<.94||panel.goal!==1||panel.locked)continue
+  }else if(d>2.2)continue
+  const rank=.55*facing-d
   if(rank>score){score=rank;best={person:h.person}}
  }
  return best
@@ -4248,7 +4268,7 @@ function target(){
 function use(lock=false,student=null){
  if(paused||window.OMSStageGuide?.entryActive())return
  if(won||threat18().root.userData.phase==='caught')return
- const o=lock||student===false?target():student===true?studentTarget():studentTarget()||target()
+ const o=lock||student===false?target():student===true?studentTarget():target()||studentTarget()
  if(!o)return
  if(refuge){
   if(lock)return
@@ -4271,7 +4291,10 @@ function use(lock=false,student=null){
   return
  }
  if(o.goal!=null){
-  if(o.open!==o.goal)return
+  if(o.open!==o.goal){
+   if(!lock&&o.stall&&o.jam60!=null&&elapsed-o.jam60>.45&&!obstruct42(o,1-o.goal)&&!sweep42(o,x,z,o.open,1-o.goal)){o.goal=1-o.goal;o.jam60=null}
+   return
+  }
   if(threat18().crossing42?.(o))return notify('귀신이 창틀을 붙잡고 있다')
   if(current().root.userData.phase==='peek'&&current().canYield36?.())current().dismiss()
   if(lock){
@@ -4305,7 +4328,10 @@ function use(lock=false,student=null){
  yaw=0;pitch=o.locker?-.016:-.18
  note.textContent="";mark(torch,false);mark(run,false);hit(o.locker?610:320,.13,.26)
 }
-for(const b of [action,latch,student11])b.onpointerdown=e=>{e.preventDefault();use(b===latch,b===student11)}
+for(const b of [action,latch,student11]){
+ b.onpointerdown=e=>{e.preventDefault();if(!b.disabled)use(b===latch,b===student11)}
+ b.onclick=e=>{if(e.detail===0&&!b.disabled)use(b===latch,b===student11)}
+}
 // A single lead per run, measured on the same clock as the search timer.
 const leadFloor53=floors.findIndex(f=>f.hidden.some(p=>p.real))+1
 let heard53=false
@@ -4335,7 +4361,7 @@ function updateUse(dt){
   }
   o.jam60=null
   o.open=T.MathUtils.clamp(old+Math.sign(o.goal-old)*dt*2.6,0,1);pose(o)
-  if(!o.stall&&blocked(x,z)){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
+  if(!o.stall&&panelDepth61(o,x,z)>0){o.open=old;pose(o);o.goal=1-o.goal;notify('문에서 물러나세요');continue}
   if(o.open===o.goal){
    if(o.stall)o.checked43=false
    const actor=threat18(),at=actor.root.position
@@ -4346,14 +4372,16 @@ function updateUse(dt){
    hit(o.stall?850:245,.29,.22);hit(o.open?175:124,.1,.17,0,0,true)}
  }
  const o=target(),person=studentTarget()?.person
- student11.hidden=!person
- if(person){
-  const label=(touch?'':'E / R  ')+'어깨 두드리기'
+ const checking=!!tap17&&!won&&!refuge
+ student11.hidden=!person&&!checking
+ student11.disabled=checking
+ if(person||checking){
+  const label=checking?'학생 확인 중…':(touch?'':o?'R  ':'E / R  ')+'어깨 두드리기'
   if(student11.textContent!==label)student11.textContent=label
  }
  $('veil').classList.toggle('inside',!!refuge)
  $('stance31').hidden=!!refuge||!crouched31()
- action.hidden=!o||(!touch&&!!person);latch.hidden=!o||o.goal!==0||o.open!==0
+ action.hidden=!o;latch.hidden=!o||o.goal!==0||o.open!==0
  if(o){
   const msg=o.switchId!=null?(current().power[o.switchId]?'스위치 끄기':'비상등 2초 켜기'):refuge?'나오기':o.goal!=null?(o.stall?'칸 문 ':'교실문 ')+(o.locked?'잠김':o.goal?'닫기':'열기'):o.locker?'사물함 숨기':'책상 아래 숨기'
   const a=(touch?'':'E  ')+msg,b=(touch?'':'L  ')+(o.locked?'잠금 해제':'잠그기')
@@ -4825,7 +4853,7 @@ function free(a,b,fromX=null,fromZ=null){
   if(a>17.55||Math.abs(u)>1.53)return false
   if(b> -31.5&&(Math.abs(u-.21)<.19||level+flightAt(a)<1||level+flightAt(a)>4))return false
  }
- if(blocked(a,b))return false
+ if(blocked(a,b,fromX,fromZ))return false
  for(const h of helpers)if(h.root.visible){
   const d2=(a-h.x)**2+(b-h.z)**2
   if(d2<.1521){
@@ -4836,7 +4864,7 @@ function free(a,b,fromX=null,fromZ=null){
  const bin=wallBins14[level-1].get(Math.floor(a/2)*64+Math.floor(b/2))
  if(bin)for(let i=0;i<bin.length;i++){
   const w=bin[i]
-  if(a>w[0]&&a<w[1]&&b>w[2]&&b<w[3])return false
+  if(blocksDepth61(penetration61(a,b,w[0],w[1],w[2],w[3]),fromX==null?-1:penetration61(fromX,fromZ,w[0],w[1],w[2],w[3])))return false
  }
  return true
 }
@@ -5001,7 +5029,10 @@ const pace19=4.9
 const ghostPace25=pace19*.9
 function lose19(){
  if(won)return
- won=true;mix57(0);mix45(0);reset();tap17=null;hint.hidden=student11.hidden=action.hidden=latch.hidden=true
+ won=true;cancel23();mix57(0);mix45(0);reset();tap17=null;hint.hidden=student11.hidden=action.hidden=latch.hidden=true
+ student11.disabled=false
+ if(sheet5.open)sheet5.close()
+ window.OMSStageGuide?.cancelEntry()
  if(document.pointerLockElement)document.exitPointerLock()
  document.body.classList.remove('caught15','pursuit16')
  document.body.classList.add('reviewing')
@@ -5020,18 +5051,19 @@ function lose19(){
   clearTimeout(fallback56)
   if(!document.body.classList.contains('finalCry'))return
   document.body.classList.remove('finalCry')
-  $('finish').showModal()
+  if(!$('finish').open)$('finish').showModal()
  }
+ // Schedule before starting audio; a rejected audio node must not strand a black screen.
+ fallback56=setTimeout(showLoss56,2350)
  if(finalCry47&&ac?.state==='running'){
-  const src=ac.createBufferSource(),gain=ac.createGain()
-  src.buffer=finalCry47;gain.gain.value=.64
-  src.onended=()=>{src.disconnect();gain.disconnect();showLoss56()}
-  fallback56=setTimeout(showLoss56,finalCry47.duration*1000+700)
-  src.connect(gain).connect(ac.destination);src.start()
- }else{
-  hauntCue('caught',x,z)
-  fallback56=setTimeout(showLoss56,2350)
- }
+  try{
+   const src=ac.createBufferSource(),gain=ac.createGain()
+   src.buffer=finalCry47;gain.gain.value=.64
+   src.onended=()=>{try{src.disconnect();gain.disconnect()}finally{showLoss56()}}
+   src.connect(gain).connect(ac.destination);src.start()
+   clearTimeout(fallback56);fallback56=setTimeout(showLoss56,Math.min(4500,finalCry47.duration*1000+700))
+  }catch{ /* the bounded fallback still opens the failure panel */ }
+ }else{try{hauntCue('caught',x,z)}catch{}}
 }
 // Save the escape route in absolute coordinates. The camera changes its origin
 // at a landing, but the same pursuer stays on the flight the player just left.
@@ -7188,7 +7220,7 @@ function buildStudent(profile,index){
  }
  const wrap=a=>Math.atan2(sin(a),cos(a))
  const hunt19=()=>state==='rush'||state==='turn'||state==='change'||state==='stare37'
- let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,overlap60=0
+ let replan19=0,watch21=null,bridge21=[],bank21=0,blocked29=0,overlap60=0,catchTimer61=0
  const path19=[]
  let shelter34=null,leave34=false,exposed34=0,surge35=null,retreatLost36=0,retreatStall36=0,blockedRetry36=0
  let stare37=null,doorTried37=new Set()
@@ -7380,6 +7412,7 @@ function buildStudent(profile,index){
  }
  let search22=null,commit23=0,guard23=null
  function switchTo(next){
+  clearTimeout(catchTimer61);catchTimer61=0
   if(next!=='ambush38')ambush38=null
   if(next!=='stare37')stare37=null
   if(next==='hidden'||next==='patrol')doorTried37.clear()
@@ -7406,6 +7439,12 @@ function buildStudent(profile,index){
   if(next==='caught'){
    urgentUntil56=0;$('urgent').hidden=true
    caughtCount++;shriek24=false;voice24.envelope=null
+   const finishCatch=()=>{
+    if(won||state!=='caught'||threat18()!==profile)return
+    if(paused||document.hidden){catchTimer61=setTimeout(finishCatch,900);return}
+    lose19()
+   }
+   catchTimer61=setTimeout(finishCatch,7500)
    hit(117,.19,.14,0,0,true)
   }
   if(next==='retreat19'){exit41=null;path19.length=0;quiet22=Math.max(quiet22,elapsed+8);blocked29=retreatLost36=retreatStall36=0}
@@ -7430,8 +7469,13 @@ function buildStudent(profile,index){
  }
  resetGhost()
  function clear(a,b){
-  const n=Math.ceil(Math.hypot(a-root.position.x,b-root.position.z)/.14)
-  for(let i=1;i<=n;i++)if(!free(root.position.x+(a-root.position.x)*i/n,root.position.z+(b-root.position.z)*i/n))return false
+  const u=root.position.x,v=root.position.z,n=Math.ceil(Math.hypot(a-u,b-v)/.14)
+  let px=u,pz=v
+  for(let i=1;i<=n;i++){
+   const nx=u+(a-u)*i/n,nz=v+(b-v)*i/n
+   if(!free(nx,nz,px,pz))return false
+   px=nx;pz=nz
+  }
   return true
  }
  profile.pursue18=(a,heading)=>{
@@ -8126,12 +8170,12 @@ function buildStudent(profile,index){
    if(u>=1)launch22=null
   }
   else if(relay21)pos.set(tx,relay21.h-floorY(),tz)
-  else if((routing21||state==='retreat19'||nz>=-27.6)&&free(nx,nz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
+  else if((routing21||state==='retreat19'||nz>=-27.6)&&free(nx,nz,ox,oz)&&clear(nx,nz)){pos.x=nx;pos.z=nz}
   else if((routing21||crossing16&&!pivoting||state==='retreat19')&&travel>.001){
    // A steering arc must not jam an actor at an otherwise walkable bend.
    for(const a of [walkAngle21,walkAngle21-.45,walkAngle21+.45,walkAngle21-.88,walkAngle21+.88]){
     const u=ox+sin(a)*travel,v=oz+cos(a)*travel
-    if((routing21||state==='retreat19'||v>=-27.6)&&free(u,v)&&clear(u,v)){pos.x=u;pos.z=v;break}
+    if((routing21||state==='retreat19'||v>=-27.6)&&free(u,v,ox,oz)&&clear(u,v)){pos.x=u;pos.z=v;break}
    }
   }
   if(routing21&&!relay21&&!track)pos.y=stairHeight(pos.x,pos.z)-floorY()
@@ -8140,21 +8184,17 @@ function buildStudent(profile,index){
   // after investigating. Visible or moving pursuers never time out.
   if(routing21&&!track&&!relay21&&!watch21&&travel>.001&&distance<dt*.12&&!free(pos.x,pos.z)){
    overlap60+=dt
-   if(overlap60>.45){
-    const area=circuit(pos.x,pos.z);let escape=null
-    for(const radius of [.12,.24,.36,.48]){
-     for(let k=0;k<12;k++){
-      const u=pos.x+Math.sin(k*pi/6)*radius,v=pos.z+Math.cos(k*pi/6)*radius
-      if(circuit(u,v)===area&&free(u,v)){escape={u,v};break}
-     }
-     if(escape)break
+   if(overlap60>.18){
+    const amount=Math.min(.14,Math.max(.04,ghostPace25*dt))
+    for(let k=0;k<16;k++){
+     const heading=walkAngle21+k*pi/8,u=pos.x+sin(heading)*amount,v=pos.z+cos(heading)*amount
+     if(free(u,v,pos.x,pos.z)&&clear(u,v)){pos.x=u;pos.z=v;path19.length=0;search22=null;replan19=0;break}
     }
-    if(escape){pos.x=escape.u;pos.z=escape.v;path19.length=0;search22=null;replan19=0}
     overlap60=0
    }
   }else overlap60=0
   if(state==='rush'&&!track&&!relay21&&!watch21){
-   blocked29=distance<dt*.19&&dist>.84?blocked29+dt:Math.max(0,blocked29-dt*2.5)
+   blocked29=distance<dt*.19&&(dist>.84||obstructed29)?blocked29+dt:Math.max(0,blocked29-dt*2.5)
    if(blocked29>.55&&pos.z>10.8&&z<10.55){
     const inside=stalls23.find(d=>Math.abs(d.x-pos.x)<.78&&!d.open&&!d.goal&&!d.locked)
     if(inside&&!obstruct42(inside,1)&&!sweep42(inside,x,z,0,1)){inside.goal=1;blocked29=0}
@@ -8165,7 +8205,7 @@ function buildStudent(profile,index){
       .sort((a,b)=>Math.hypot(pos.x-a.x,pos.z-a.z)-Math.hypot(pos.x-b.x,pos.z-b.z))[0]
     if(o){profile.wait21(o);return}
    }
-   if(blocked29>2.8&&elapsed>=blockedRetry36&&(!search22||blocked29>6.5)){
+   if(blocked29>1.65&&elapsed>=blockedRetry36&&(!search22||blocked29>6.5)){
     // Retry the route at its latest physical position; don't dissolve on contact.
     search22=null;path19.length=0;replan19=0;blockedRetry36=elapsed+2.1
    }
@@ -8788,7 +8828,7 @@ function syncStorey(direction){
  level+=direction
  const next=current()
  doors.forEach((o,i)=>{
-  Object.assign(o,{checked43:false},next.doors[i]);pose(o);doorGlass35(o)
+  Object.assign(o,{checked43:false,jam60:null},next.doors[i]);pose(o);doorGlass35(o)
   o.light.material.color.setHex(o.locked?0xcf4838:0x8bae90)
  })
 
@@ -9213,7 +9253,7 @@ function showMission32(){
  if(window.OMSStageGuide){window.OMSStageGuide.show(sheet5,touch,$('resume'));syncMission33();wake();if(!ready23)prepare23();return}
  $('chapter').textContent=''
  $('title5').textContent='진짜 학생은 단 한 명뿐입니다.'
- $('goal').textContent='교실과 화장실을 수색해 '+(touch?'학생을 터치하세요.':'E키로 학생의 정체를 확인하세요.')
+ $('goal').textContent='교실과 화장실을 수색해 '+(touch?'학생을 터치하세요.':'R키로 학생의 정체를 확인하세요.')
  $('guideText').textContent='귀신을 피해 학생과 함께 1층 운동장으로 탈출하세요.'
  $('keys').textContent=''
  sheet5.querySelector('.brief').append($('resume'))
@@ -9238,7 +9278,7 @@ function showSheet(){
   $('goal').textContent='귀신을 피해 학생을 찾아 1층으로 탈출하세요.'
   $('guideText').textContent=''
   $('keys').innerHTML=touch?'왼쪽 이동 · 오른쪽 시점 전환<br>이동 중 뒤돌기 · 180° 회전 후 질주':[
-   ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문·학생·사물'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
+   ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기'],['C','앉기/일어서기'],['Q','뒤보기'],['E','문 · 사물'],['R','학생 확인'],['F','손전등'],['G','조명'],['L','잠금'],['P','지도']
   ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')
   $('keys').append(fieldKeys50.querySelector('.tips52').cloneNode(true))
   $('resume').textContent='게임 시작하기';window.OMSStageGuide?.opening(sheet5,$('resume'));sheet5.showModal();return
@@ -9249,7 +9289,7 @@ function showSheet(){
  $('guideText').textContent=unlocked?guide():'교실 또는 화장실의 학생에게 다가가 어깨를 두드리세요. 진짜 학생을 찾으면 1층 운동장으로 탈출하세요.'
  $('keys').innerHTML=touch?'<span class="touchGuide31">왼쪽 스틱으로 이동하고 오른쪽을 밀어 둘러보세요.<br>뒤돌기는 이동 중 반대로 돌아 질주합니다. 걷거나 멈추면 체력이 회복됩니다.</span>':[
   ['WASD','이동'],['Space','뒤돌기·질주'],['Shift','달리기 · 걸으면 회복'],['C','앉기 / 일어서기'],
-  ['Q','뒤보기'],['F','손전등'],['E','문 · 학생 · 사물'],['L','잠금'],['G','조명'],['P','지도']
+  ['Q','뒤보기'],['F','손전등'],['E','문 · 사물'],['R','학생 확인'],['L','잠금'],['G','조명'],['P','지도']
  ].map(([k,label])=>'<span><kbd>'+k+'</kbd>'+label+'</span>').join('')
  window.OMSStageGuide?.pauseStamina($('keys'))
  sheet5.querySelector('.footbar').append($('resume'))
@@ -10089,7 +10129,7 @@ function frame(now){
  washTick(dt,oz)
  flightChase18.follow(dt,distance)
  const pursuer=threat18()
- if(pursuer.root.visible){pursuer.tick(dt,distance,running,crouch);pursuer.detail40()}
+ if(pursuer.root.visible){pursuer.tick(dt,distance,running,crouch);if(won)return;pursuer.detail40()}
  for(const h of helpers)if(h.root.visible){
   const dx=h.x-x,dz=h.z-z
   const d2=dx*dx+dz*dz,tapped=tap17?.person===h.person
