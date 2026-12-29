@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>관리자 | ONE MORE STUDENT</title>
+<link rel="icon" href="../assets/brand/roll-call.svg">
+<style>
+:root{color-scheme:dark;--bg:#101416;--ink:#f2f1eb;--muted:#a6adb0;--border:#343a3c;--accent:#af715c}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.03em}
+header{border-bottom:1px solid var(--border)}.bar{max-width:1024px;margin:auto;padding:20px 28px;display:flex;justify-content:space-between;align-items:center;gap:20px}.brand{font:600 13px/1.4 system-ui;letter-spacing:.15em;text-decoration:none;color:var(--ink)}.bar a:last-child{font-size:13px;color:var(--muted);text-decoration:none}
+main{max-width:1024px;margin:auto;padding:56px 28px}h1{font-size:26px;font-weight:650;line-height:1.3;margin:0 0 28px}h2{font-size:15px;font-weight:600;margin:0 0 12px}.panel{border:1px solid var(--border);background:#161b1d;padding:28px;max-width:620px;position:relative}.panel:before{content:"";position:absolute;top:-1px;left:-1px;width:48px;height:2px;background:var(--accent)}label{display:block;margin-bottom:7px;font-size:13px;color:var(--muted)}input,button{border:1px solid var(--border);border-radius:0;font:inherit;color:var(--ink);min-height:46px;padding:10px 14px;background:var(--bg)}input{width:100%;min-width:0}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button{cursor:pointer;background:#e3e2d8;color:#111719;border-color:#e3e2d8;font-weight:650;white-space:nowrap}button:disabled{opacity:.55;cursor:wait}form{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto;align-items:end}.hint,#status{font-size:13px;color:var(--muted);margin:12px 0 0}.error{color:#e3a18d!important}.num{font-size:clamp(48px,9vw,80px);line-height:1.12;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.055em;margin:18px 0 10px;overflow-wrap:anywhere}.controls{display:flex;gap:8px;margin-top:26px}.controls button:last-child{background:transparent;color:var(--muted);border-color:var(--border)}[hidden]{display:none!important}@media(max-width:480px){.bar{padding:16px 20px}main{padding:40px 20px}.panel{padding:20px}form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="../">ONE MORE STUDENT</a><a href="../">게임으로</a></div></header>
+<main><h1>관리자 대시보드</h1>
+<section class="panel" id="login"><h2>관리자 접속</h2><form id="form"><div><label for="password">관리자 비밀번호</label><input type="password" id="password" required autocomplete="current-password"></div><button type="submit" id="submit">확인</button></form><p class="hint">플레이 횟수는 관리자만 열람할 수 있습니다.</p></section>
+<section class="panel" id="dashboard" hidden><h2>누적 게임 플레이 횟수</h2><div class="num" id="count">—</div><p class="hint">실제 수색 시작 기준 · 일시정지 후 재개 제외</p><div class="controls"><button id="refresh">새로고침</button><button id="logout">로그아웃</button></div></section>
+<p id="status" role="status" aria-live="polite"></p>
+</main>
+<script src="../assets/play-counter.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let secret = '', busy = false;
+  const status = (message,error=false) => { $('status').textContent=message; $('status').classList.toggle('error',error); };
+  async function load() {
+    if(busy)return;
+    const endpoint=window.OMSPlayCounter?.endpoint;
+    if(!endpoint){status('집계 서버가 연결되지 않았습니다.',true);return;}
+    busy=true;$('submit').disabled=$('refresh').disabled=true;status('조회 중…');
+    try{
+      const r=await fetch(endpoint,{method:'GET',headers:{Authorization:'Bearer '+secret},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+      if(r.status===401){secret='';$('login').hidden=false;$('dashboard').hidden=true;status('비밀번호를 확인해 주세요.',true);return;}
+      if(!r.ok)throw Error('api');
+      const data=await r.json();if(!Number.isSafeInteger(data.total)||data.total<0)throw Error('invalid');
+      $('count').textContent=data.total.toLocaleString('ko-KR')+'회';$('dashboard').hidden=false;$('login').hidden=true;
+      $('password').value='';status('최근 확인 '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}));
+    }catch{status('집계 서버에 연결할 수 없습니다. 다시 시도해 주세요.',true);}
+    finally{busy=false;$('submit').disabled=$('refresh').disabled=false;}
+  }
+  if(location.protocol!=='https:'){ $('login').hidden=true; status('관리자 조회는 HTTPS 보안 연결에서만 가능합니다. 게임 집계 서버 연결이 필요합니다.',true); }
+  else if(!window.OMSPlayCounter?.endpoint){ $('login').hidden=true; status('집계 서버가 아직 연결되지 않았습니다.',true); }
+  $('form').onsubmit=e=>{e.preventDefault();secret=$('password').value;load();};
+  $('refresh').onclick=load;
+  $('logout').onclick=()=>{secret='';$('count').textContent='—';$('login').hidden=false;$('dashboard').hidden=true;status('');$('password').focus();};
+})();
+</script>
+</body></html>
