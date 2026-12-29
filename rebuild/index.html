@@ -19,6 +19,18 @@
 
 <link rel="preload" as="image" href="../assets/brand/logo-title.svg"><link rel="preload" as="image" href="../assets/backgrounds/hall.webp">
 <link rel="preload" as="script" href="./vendor/three-160.min.js">
+<link rel="preload" as="script" href="./ghost15.js">
+<link rel="preload" as="script" href="./faces12.js">
+<link rel="preload" as="script" href="./schoolyard.js">
+<link rel="preload" as="script" href="./finishes.js">
+<link rel="preload" as="script" href="./moss10.js">
+<script>
+if(new URLSearchParams(location.search).get('chapter')==='2'){
+ const feed=document.createElement('link')
+ feed.rel='preload';feed.as='image';feed.crossOrigin='anonymous';feed.href='./watch-cameras.jpg?v=7'
+ document.head.append(feed)
+}
+</script>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#080e12;color:#edf5ee;font:14px system-ui;overflow:hidden}canvas,#veil{position:fixed;inset:0}#veil{background:radial-gradient(ellipse,transparent 38%,#01050885);pointer-events:none}header,aside,#hint,#dot,#pad,button{position:fixed}header,aside{top:26px;text-shadow:0 1px 6px black;letter-spacing:1px}header{left:6%}aside{right:6%;font:16px monospace}small{display:block;font:10px monospace;letter-spacing:3px;color:#bdd0c7;margin-bottom:6px}#dot{left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:white;box-shadow:0 0 3px black}#hint{bottom:6%;left:50%;transform:translateX(-50%);text-align:center;background:#07100ddd;padding:10px 16px;width:max-content;max-width:92%;line-height:1.7;transition:opacity 1s;font-size:13px}#pad,button{display:none;border-radius:50%;border:1px solid #ffffff63;background:#15242766;color:white;bottom:9%}#pad{width:112px;height:112px;left:7%}i{position:absolute;left:34px;top:34px;width:42px;height:42px;background:#ffffff55;border-radius:50%}button{right:8%;width:72px;height:72px}button.on{background:#e7f1e4;color:black}.touch #pad,.touch button{display:block}.touch #hint{bottom:calc(9% + 120px)}
 
@@ -421,7 +433,7 @@ body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:
 #actions:has(#student11:not([hidden])) #student11{border-color:#bf806b;color:#efc9b7;background:linear-gradient(90deg,#28130fef,#100b09e8)}
 #actions:has(#student11:not([hidden])) #action{border-left-color:#8c9884}
 </style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">챕터 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>다음 챕터 · 야간경비</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=10"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=10"></script><script src="./night-watch.js?v=7"></script><script src="./watch-office.js?v=7"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=10"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=10"></script><script src="./night-watch.js?v=7"></script><script src="./watch-office.js?v=8"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const nightMode=new URLSearchParams(location.search).get("chapter")==="2";
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
@@ -454,7 +466,8 @@ document.body.prepend(gl.domElement)
 const gpu6=gl.getContext(),debug6=gpu6.getExtension('WEBGL_debug_renderer_info')
 const cpu6=debug6&&/swiftshader|llvmpipe|software|softpipe/i.test(gpu6.getParameter(debug6.UNMASKED_RENDERER_WEBGL))
 const coarse6=matchMedia('(pointer:coarse)').matches
-const lowMemory65=cpu6||coarse6||navigator.deviceMemory<=4
+// Night patrol only needs the guard office at boot. Build encounters on demand.
+const lowMemory65=nightMode||cpu6||coarse6||navigator.deviceMemory<=4
 const pixels6=cpu6?420000:coarse6?845000:1600000
 let parked10=false,scale10=cpu6?.42:1,samples10=0,cost10=0
 let streak33=0,changed33=0
@@ -3364,8 +3377,11 @@ function watchTick(dt){watchPose(false,dt)}
 function watchUse(o){
  if(o.watchReturn){if(watch.complete&&level===1)finishRun();return}
  if(!watch.close(level,o.watchSlot.id,elapsed))return
+ const floorClear=!watch.floorRemaining(level)
+ if(floorClear){spent57=wind57=0;mix57(0)}
  hit(430,.16,.24);hit(180,.12,.22,.2);progress()
  if(watch.complete){notify('순찰 완료 · 1층 동쪽 경비실로 복귀하세요');signal47(false)}
+ else if(floorClear)notify(level+'층 순찰 완료 · 체력 회복 · 남은 창문 '+watch.remaining+'개')
  else notify(level+'층 창문 폐쇄 · 남은 창문 '+watch.remaining+'개')
 }
 let glance=0,offset=0,low=0,sprint=0,bob=0,mouseFallback=false
@@ -4647,9 +4663,13 @@ async function prepare23(){
   // Decode photographic textures and upload them before permitting movement.
   const textures=await Promise.race([Promise.all(textureJobs33),new Promise(done=>setTimeout(()=>done([]),6500))])
   if(studentAtlas.image)for(const f of floors)f.root.userData.loaded=true
+  let batchStart=performance.now()
   for(const tex of textures){
    if(epoch57!==generation57||document.hidden||gpu6.isContextLost())return
-   if(tex?.image){gl.initTexture(tex);await yield33()}
+   if(tex?.image){
+    gl.initTexture(tex)
+    if(!nightMode||performance.now()-batchStart>=6){await yield33();batchStart=performance.now()}
+   }
   }
   if(!lowMemory65)for(let id=0;id<8;id++){floors[0].prepare39(id);if(id%2)await yield33()}
   if(!started&&!lowMemory65)for(let id=0;id<11;id++){floors[0].build41(id);if(id%2)await yield33()}
@@ -4938,6 +4958,11 @@ document.addEventListener('visibilitychange',()=>{
   for(const g of buffers)g.dispose()
   for(const t of images)if(!t.isRenderTargetTexture)t.dispose()
   gl.renderLists.dispose()
+  if(nightMode&&!won){
+   ready23=false
+   if(started){recover57=true;$('resume').disabled=true}
+   else syncMission33()
+  }
  },15000)
 })
 function wake10(){
@@ -9065,10 +9090,12 @@ function syncStorey(direction){
  shatter35=null;splinters35.visible=false
  if(handoff21)next.receive21(handoff21)
  stairsWorld.position.y=-floorY()
+ if(officeLights)officeLights(level===1)
  storey.value=level;levels.fill(0);flickerZone=-1;progress();hit(235,.13,.34);notify(nightMode?level+'층 · 열린 창문 '+watch.floorRemaining(level)+'개':unlocked?guide():level+'층 · 교실과 화장실 칸을 살펴보세요')
 }
 // South exit. The two leaves only unlock after the last required rescue.
 const forecourt=new T.Group(),leaves=[]
+let officeLights=null
 scene.add(forecourt);outdoors37.push(forecourt)
 const iron=new T.MeshStandardMaterial({color:0x273431,roughness:.54,metalness:.28})
 const concrete=new T.MeshBasicMaterial({map:surfaces[1],color:0x36434b})
@@ -9115,7 +9142,7 @@ if(nightMode){
  for(const {leaf,s} of leaves)leaf.rotation.y=s*1.53
  indicator.color.setHex(0x8adbc2)
  const office=new T.Group();forecourt.add(office)
- window.buildNightOffice(T,office,surfaces,loadTexture33)
+ officeLights=window.buildNightOffice(T,office,surfaces,loadTexture33,scene)
 }
 glowLamp17.visible=glowTile17.visible=false
 function guide(){
@@ -9489,7 +9516,7 @@ function showMission32(){
  $('chapter').textContent=''
  $('title5').textContent=nightMode?'열린 창문을 모두 닫으세요.':'진짜 학생은 단 한 명뿐입니다.'
  $('goal').textContent=nightMode?'1층부터 4층까지 순찰하며 '+watch.total+'개의 창문을 닫으세요.': '교실과 화장실을 수색해 '+(touch?'학생을 터치하세요.':'R키로 학생의 정체를 확인하세요.')
- $('guideText').textContent=nightMode?'주황색 표시가 있는 창문을 닫으세요. 모두 닫으면 1층 동쪽 경비실로 복귀하세요.':'귀신을 피해 학생과 함께 1층 운동장으로 탈출하세요.'
+ $('guideText').textContent=nightMode?'주황색 창문을 닫으세요. 한 층을 마치면 체력이 회복됩니다. 모두 닫으면 1층 동쪽 경비실로 복귀하세요.':'귀신을 피해 학생과 함께 1층 운동장으로 탈출하세요.'
  $('keys').textContent=''
  sheet5.querySelector('.brief').append($('resume'))
  syncMission33();if(ready23)$('resume').focus()

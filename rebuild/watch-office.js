@@ -1,5 +1,5 @@
 // South guard office. Static fittings are batched by geometry and material.
-window.buildNightOffice=function(T,room,surfaces,load){
+window.buildNightOffice=function(T,room,surfaces,load,world=room){
  const batches=new Map(),cube=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,18)
  const plain=color=>new T.MeshBasicMaterial({color})
  const lit=(color,metalness=.14)=>new T.MeshStandardMaterial({color,roughness:.68,metalness,emissive:color,emissiveIntensity:.095})
@@ -177,6 +177,8 @@ window.buildNightOffice=function(T,room,surfaces,load){
   const mesh=new T.InstancedMesh(geo,mat,poses.length)
   poses.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingSphere();room.add(mesh)
  }
- const light=new T.PointLight(0xffbc71,1.1,1.92,1.8);light.position.set(19.31,1.279,10.51);room.add(light)
- const fill=new T.PointLight(0xd4efe7,2.4,4.1,1.7);fill.position.set(21,2.61,11.12);room.add(fill)
+ const light=new T.PointLight(0xffbc71,1.1,1.92,1.8);light.position.set(19.31,1.279,10.51);world.add(light)
+ const fill=new T.PointLight(0xd4efe7,2.4,4.1,1.7);fill.position.set(21,2.61,11.12);world.add(fill)
+ // Keep the shader light count stable across stair transitions.
+ return active=>{light.intensity=active?1.1:0;fill.intensity=active?2.4:0}
 }
