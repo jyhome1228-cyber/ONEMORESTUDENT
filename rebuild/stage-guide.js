@@ -24,7 +24,7 @@
       menu.innerHTML='<div class="sg-stage sg-available"><span class="sg-stage-number">STAGE 01</span><strong>본관 수색</strong><div class="sg-stage-start"></div></div><div class="sg-stage sg-upcoming"><span class="sg-stage-number">STAGE 02</span><strong>다음 수색</strong><span class="sg-stage-notice">준비 중</span></div>';
       sheet.querySelector('.brief').insertBefore(menu,sheet.querySelector('#keys'));
     }
-    resume.hidden=false;resume.textContent='스테이지 1 시작';menu.querySelector('.sg-stage-start').append(resume);
+    resume.hidden=false;resume.textContent='들어가기';menu.querySelector('.sg-stage-start').append(resume);
     menu.hidden=false;
   }
   function build(){
@@ -50,6 +50,7 @@
     if(!root||root.hidden)return;
     index=Math.max(0,Math.min(stages.length-1,next));
     const data=stages[index],last=index===stages.length-1;
+    root.setAttribute('data-step',String(index+1));
     root.querySelector('.sg-position').textContent=(index+1)+' / '+stages.length;
     root.querySelectorAll('.sg-bars i').forEach((bar,i)=>bar.classList.toggle('active',i<=index));
     const picture=root.querySelector('.sg-image');
