@@ -433,7 +433,7 @@ body.finalCry::after{content:"";position:fixed;inset:0;z-index:99999;background:
 #actions:has(#student11:not([hidden])) #student11{border-color:#bf806b;color:#efc9b7;background:linear-gradient(90deg,#28130fef,#100b09e8)}
 #actions:has(#student11:not([hidden])) #action{border-left-color:#8c9884}
 </style><div id=urgent role=alert hidden><span></span><small></small></div><div id=note></div><div id=actions><button id=student11 hidden></button><button id=action hidden></button><button id=latch hidden></button></div><dialog id="finish" aria-labelledby="clearTitle"><small>본관 1층　·　운동장</small><h2 id="clearTitle">챕터 1 클리어</h2><p>학생과 함께 학교를 빠져나왔다.<br>다음 챕터 · 야간경비</p><div class=record><span id=recordTime></span><span id=recordCaught></span></div><button id=restart>다시 수색하기</button></dialog>
-<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=10"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=10"></script><script src="./night-watch.js?v=7"></script><script src="./watch-office.js?v=8"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
+<button id=power hidden aria-label="현재 공간 형광등 전환">조명</button><link rel="stylesheet" href="./stage-guide.css?v=10"><link rel="stylesheet" href="./pause-panel.css?v=1"><script src="../assets/firebase-config.js"></script><script src="../assets/play-counter.js?v=2"></script><script src="./stage-guide.js?v=10"></script><script src="./night-watch.js?v=9"></script><script src="./watch-office.js?v=8"></script><script src="./ghost15.js"></script><script src="./faces12.js"></script><script src="./moss10.js"></script><script src="./schoolyard.js"></script><script src="./finishes.js"></script>
 <script>
 const nightMode=new URLSearchParams(location.search).get("chapter")==="2";
 const hint=document.querySelector('#hint'),boot33=document.querySelector('#boot33')
@@ -3337,7 +3337,7 @@ hint.hidden=true
 let paused=true,started=false,elapsed=0,caughtCount=0
 let x=0,z=2.25,y=0,yaw=0,pitch=-.06,look,stick,ax=0,az=0,step=0
 if(nightMode){
- watch=new NightWatch(watchSlots);x=21.16;z=12.38;yaw=touch?.46:.30;pitch=-.095;gate=1
+ watch=new NightWatch(watchSlots);watch.hauntWindows();x=21.16;z=12.38;yaw=touch?.46:.30;pitch=-.095;gate=1
  document.title='마지막 출석 · CHAPTER 02 야간경비'
  document.body.classList.add('nightWatch')
  document.querySelector('header small').textContent='CHAPTER 02 · 야간경비'
@@ -3373,10 +3373,48 @@ function watchPose(snap=false,dt=0){
   slot.tape.position.y=.75-slot.tape.scale.y/2
  }
 }
-function watchTick(dt){watchPose(false,dt)}
+let visitor9=null,figure9=null
+function watchTick(dt){
+ watchPose(false,dt)
+ const v=visitor9
+ if(!v)return
+ const t=elapsed-v.start
+ if(v.floor!==level||won||refuge||threat18().root.userData.phase==='caught'){
+  figure9.root.visible=false;visitor9=null;return
+ }
+ const {root,face,trunk,mask65}=figure9
+ const ease=T.MathUtils.smoothstep,inward=v.slot.x<0?1:-1
+ const rise=ease(t,0,.29),fall=ease(t,.75,1.12)
+ root.visible=t<1.12
+ root.rotation.y=inward*Math.PI/2
+ // Keep the nose and both hands on the exterior side of the moving pane.
+ root.position.set(v.slot.x-inward*(.28+.29*(1-rise)+.35*fall),.55+1.09*rise-1.23*fall,v.slot.z+.47)
+ face.rotation.set(-.12+.19*rise,.17*Math.sin(t*4),v.tilt*(1-ease(t,.46,.61)),'YXZ')
+ trunk.position.y=-.066*ease(t,.38,.87)
+ mask65(t)
+ if(t>.25&&!v.knock){v.knock=true;hit(265,.16,.16);hit(710,.055,.08,.11)}
+ if(t<1.16)return
+ visitor9=null
+ // An active pursuer always keeps its own path and flashlight cooldown.
+ if(!v.follow||flightChase18.actor||current().root.visible||breach||tap17||z< -24||protected41()||Math.hypot(v.slot.x-x,v.slot.z-z)>6)return
+ for(const d of [5.4,4.7,4.1]){
+  for(const [dx,dz] of [[inward,0],[0,v.side],[0,-v.side],[inward*.8,.6],[inward*.8,-.6]]){
+   const a=x+dx*d,b=z+dz*d
+   if(b< -25||b>4.8||!openLine22(a,b,x,z))continue
+   if(current().ambush38({kind:'blackout',x:a,z:b,tx:a,tz:b})){
+    nextScare38=elapsed+20;scareTravel38=0;return
+   }
+  }
+ }
+}
 function watchUse(o){
  if(o.watchReturn){if(watch.complete&&level===1)finishRun();return}
  if(!watch.close(level,o.watchSlot.id,elapsed))return
+ if(watch.at(level,o.watchSlot.id).haunted&&!visitor9){
+  visitor9={slot:o.watchSlot,floor:level,start:elapsed,tilt:Math.random()<.5?-.32:.32,
+   side:Math.random()<.5?-1:1,follow:!threat18().root.visible}
+  cue17('inhale',o.watchSlot.x,o.watchSlot.z)
+ }
  const floorClear=!watch.floorRemaining(level)
  if(floorClear){spent57=wind57=0;mix57(0);prepareNextPatrolActor()}
  hit(430,.16,.24);hit(180,.12,.22,.2);progress()
@@ -10456,7 +10494,7 @@ const gallery64=(()=>{
   rail.position.set(v?sign*(.67+off):0,v?0:sign*(.84+off),trim?.052:0);frame65.add(rail)
  }
  const sphere=new T.SphereGeometry(1,16,12)
- function make(art){
+ function make(art,exterior=false){
   const root=new T.Group(),face=new T.Group(),visit=visit64()
   scene.add(root);root.add(face);root.visible=false
   root.name=art?'Canvas64':'Sink64'
@@ -10467,7 +10505,14 @@ const gallery64=(()=>{
   }
   const skin=art?0x938371:0x837878,hair=0x110f12
   oval(hair,0,.015,-.04,.167,.216,.137)
-  const mask65=sculpt65(face,art?7:1)
+  if(exterior)for(const side of [-1,1]){
+   oval(0x121012,side*.091,.101,-.024,.082,.099,.11,side*.52)
+   for(let i=0;i<15;i++){
+    const w=Math.sin(i*5.9+side),len=.24+.063*w+(side<0?.063:0)
+    oval(i%3?0x100e10:0x211d20,side*(.119+.003*i),.094-len,.092-.009*i,.012,len,.019,side*(.04+.073*w))
+   }
+  }
+  const mask65=sculpt65(face,exterior?5:art?7:1)
   for(const a of [-1,1]){
    for(let j=0;j<8;j++)oval(hair,a*(.117+j*.006),.018-.012*j,.075-j*.017,.018,.18+.024*Math.sin(j*5),.033,a*.11)
    for(let k=0;k<9;k++){
@@ -10483,8 +10528,17 @@ const gallery64=(()=>{
   parts.length=0
   oval(0x544443,0,-.223,-.078,.076,.155,.073)
   oval(0x252529,0,-.328,-.105,.197,.104,.095)
+  if(exterior){
+   oval(0x211f23,0,-.641,-.122,.208,.376,.135)
+   oval(0x19191c,0,-.278,-.078,.107,.05,.09)
+   for(const a of [-1,1]){
+    oval(0x202025,a*.161,-.374,-.079,.085,.103,.083,a*.42)
+    oval(0x50494a,a*.059,-.317,.004,.031,.091,.013,-a*.62)
+    oval(0x252328,a*.19,-.391,-.015,.06,.074,.052)
+   }
+  }
   for(const a of [-1,1]){
-   const tilt=a===1?.021:0
+   const tilt=exterior?a*.047:a===1?.021:0
    oval(0x4b4042,a*.191,-.31,-.023,.049,.151,.049,-a*.13)
    oval(0x695b5b,a*.209,-.212,.028,.036,.09,.033,-a*.15)
    oval(skin,a*.216,-.157+tilt,.061,.046,.065,.024,-a*.13)
@@ -10492,6 +10546,14 @@ const gallery64=(()=>{
    oval(skin,a*.168,-.133+tilt,.096,.014,.041,.014,-a*.63)
    for(let j=0;j<4;j++){
     const x1=a*(.185+j*.021),y1=-.088+tilt-.008*Math.abs(j-1),bend=a*(j-1.5)*.085
+    if(exterior){
+     const length=[.073,.089,.081,.061][j],spread=a*(j-1.5)*.152
+     const base=-.119+tilt
+     oval(skin,x1,base+length*.31,.077,.0105,length*.46,.012,-spread)
+     oval(0x827373,x1+spread*length*.43,base+length*.76,.082,.009,length*.34,.01,-spread*.76)
+     oval(0x665959,x1+spread*length*.57,base+length*.96,.083,.008,.014,.009,-spread*.54)
+     continue
+    }
     oval(skin,x1,y1,.074,.010,.043,.013,-bend)
     oval(0x655657,x1+bend*.045,y1+.031,.085,.010,.016,.012,-bend)
     oval(skin,x1+bend*.06,y1+.049,.096,.009,.024,.012,-bend)
@@ -10501,6 +10563,11 @@ const gallery64=(()=>{
   const body=new T.InstancedMesh(sphere,mesh.material,parts.length)
   parts.forEach(([mat,col],i)=>{body.setMatrixAt(i,mat);body.setColorAt(i,col)})
   trunk.add(body)
+  if(exterior){
+   root.name='NightWindowVisitor'
+   root.scale.setScalar(1.22)
+   return {root,face,trunk,mask65}
+  }
   let sounded=false,delay=0,life=0
   return ()=>{
    const a=x-(art?16:0),b=z+(art?18:9)
@@ -10545,6 +10612,7 @@ const gallery64=(()=>{
   }
  }
  const lab=make(false),art=make(true)
+ if(nightMode)figure9=make(false,true)
  return ()=>{lab();art()}
 })()
 

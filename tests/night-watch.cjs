@@ -20,3 +20,15 @@ assert.equal(w.tick(120,2,()=>false).length,3);assert.equal(w.reopened,4);
 for(const t of w.targets)if(t.open)assert(w.close(t.floor,t.id,120));
 assert(w.complete);assert.equal(w.tick(999,1,()=>false).length,0);assert.equal(w.closed,20);
 console.log('night watch: all assertions passed');
+for(let i=0;i<100;i++){
+ const round=new global.NightWatch(slots)
+ round.hauntWindows()
+ const spooky=round.targets.filter(t=>t.haunted)
+ assert.equal(spooky.length,2)
+ assert(spooky[0].floor<=2&&spooky[1].floor>=3)
+ for(const t of round.targets){
+  assert(round.close(t.floor,t.id,0))
+  assert(!round.close(t.floor,t.id,1))
+ }
+ assert(round.complete&&round.closed===6&&!round.tick(99,1,()=>false).length)
+}

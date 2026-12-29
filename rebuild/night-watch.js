@@ -15,6 +15,14 @@
    });
    this.total=this.targets.length;
   }
+  // One surprise per half of the route, independent of the closing order.
+  hauntWindows(){
+   for(const t of this.targets)t.haunted=false
+   for(const upper of [false,true]){
+    const pool=this.targets.filter(t=>(t.floor>2)===upper)
+    if(pool.length)pool[Math.floor(this.random()*pool.length)].haunted=true
+   }
+  }
   get remaining(){return this.targets.filter(t=>t.open).length}
   get closed(){return this.total-this.remaining}
   get complete(){return this.remaining===0}
