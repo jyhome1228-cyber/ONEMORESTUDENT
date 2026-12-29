@@ -4468,7 +4468,9 @@ function reset(keepStance31=false){
 onblur=()=>{if(started&&!won&&!paused){if(!document.hidden&&sprintInputRecent58()){reset(true);if(!document.pointerLockElement)fallback();return}showSheet()}}
 // A single submitted frame at a time prevents a GPU backlog across windows.
 let fence23=null,pending23=0,waiting23=false,lastSubmit23=-1
+let retry59=0
 function cancel23(){
+ if(retry59){clearTimeout(retry59);retry59=0}
  if(pending23)cancelAnimationFrame(pending23)
  pending23=0
  if(fence23&&!gpu6.isContextLost())gpu6.deleteSync(fence23)
@@ -4549,7 +4551,14 @@ async function prepare23(){
     // Upload restroom-only vertex/instance buffers before play, in small
     // batches; never do the first upload on the door threshold.
     // First-use morph texture packing and vertex uploads stay off the chase frame.
-    const models40=floors[0].warm40(),unique40=new Set()
+    const models40=floors[0].warm40(),unique40=new Set(models40.map(m=>m.geometry))
+    // The rush distance switch also uses student hair and face LODs.
+    // Upload those buffers here, before the first chase.
+    for(const h of helpers)h.root.traverse(m=>{
+     if(!m.isMesh)return
+     const g=reduced45.get(m.geometry)
+     if(g&&!unique40.has(g)){unique40.add(g);models40.push(new T.Mesh(g,m.material))}
+    })
     // Prime one copy of each shared rig buffer, including hidden hands and hair.
     for(const floor of floors)floor.root.traverse(m=>{
      if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||unique40.has(m.geometry))return
@@ -4693,12 +4702,13 @@ async function prepare23(){
 let heartbeat58=0,check58=null
 setInterval(()=>{
  if(!started||paused||won||document.hidden||!ready23||gpu6.isContextLost()||
-    performance.now()-heartbeat58<1200)return
+    performance.now()-heartbeat58<(pending23||waiting23?1200:90))return
+ if(retry59){clearTimeout(retry59);retry59=0}
  if(pending23)cancelAnimationFrame(pending23)
  pending23=0;last=heartbeat58=performance.now()
  if(waiting23&&fence23&&check58)pending23=requestAnimationFrame(check58)
  else schedule23()
-},750)
+},150)
 function schedule23(){
  if(paused||won||document.hidden||pending23||waiting23||gpu6.isContextLost())return
  if(!ready23){hint.hidden=false;hint.textContent='학교를 불러오는 중…';prepare23();return}
@@ -4727,14 +4737,19 @@ function submit23(){
     $('guideText').textContent='그래픽 응답이 지연돼 수색을 멈췄습니다. 현재 위치에서 계속할 수 있습니다.'
     return
    }
-   pending23=requestAnimationFrame(check);return
+   // Recheck once between display ticks under load. Keep rAF pacing on
+   // fast devices, and back off when a tab or the driver is stalled.
+   if(pressure54&&polls57<16&&(polls57&1)){
+    retry59=setTimeout(()=>{retry59=0;check(performance.now())},6)
+   }else pending23=requestAnimationFrame(check)
+   return
   }
   if(status===gpu6.WAIT_FAILED){
    cancel23();if(!gpu6.isContextLost()){showSheet();$('guideText').textContent='그래픽 응답이 늦어 수색을 멈췄습니다. 현재 위치에서 계속할 수 있습니다.'}
    return
   }
   gpu6.deleteSync(fence23);fence23=null;waiting23=false;check58=null
-  frame(now)
+  frame(Math.max(now,last))
  }
  pending23=requestAnimationFrame(check)
 }
@@ -9606,7 +9621,7 @@ const shell25=new T.MeshBasicMaterial({colorWrite:false})
 // the visible prefix. Instance order is immaterial for these opaque solids.
 const ranges44=[],cells44=new WeakMap()
 for(const m of static25){
- if(m.count<2||m.material.transparent||((m.geometry===cube||m.geometry===slab6)&&m.count<12))continue
+ if(m.count<2||m.material.transparent)continue
  if(!m.boundingBox)m.computeBoundingBox()
  if(!m.boundingSphere)m.computeBoundingSphere()
  const g=m.geometry
@@ -9623,6 +9638,8 @@ for(const m of static25){
   boxes.push(bounds.clone().applyMatrix4(platePose37).expandByScalar(.008))
  }
  cells44.set(m,{boxes})
+ m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ m.instanceColor.setUsage(T.DynamicDrawUsage)
 }
 function swap44(a,i,j,n){
  for(let k=0;k<n;k++){
@@ -9631,7 +9648,7 @@ function swap44(a,i,j,n){
 }
 function compact44(m,eye,clip=clip25){
  const pool=cells44.get(m)
- if(!pool||m.count*(m.geometry.index?.count||m.geometry.attributes.position.count)<420)return
+ if(!pool)return
  const boxes=pool.boxes
  let n=0,changed=false
  for(let i=0;i<boxes.length;i++){
@@ -9643,7 +9660,11 @@ function compact44(m,eye,clip=clip25){
   }
   n++
  }
- if(changed){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+ if(changed){
+  // The prefix is rendered now, but the tail may become visible on the
+  // next pass with no further swaps. Upload both sides of each swap.
+  m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true
+ }
  if(n<m.count){ranges44.push(m);m.count=n}
 }
 // Static batches already store world matrices. Join only opaque, identically
@@ -9683,7 +9704,7 @@ function filter53(){
   const {mesh,stride,ranges,attrs,original}=r
   if(!mesh.visible)continue
   let mask=0
-  for(let i=0;i<ranges.length;i++)if(clip25.intersectsBox(ranges[i]))mask|=1<<i
+  for(let i=0;i<ranges.length;i++)if(!behind41(ranges[i],cam.position,clip25))mask|=1<<i
   if(mask===r.mask)continue
   r.mask=mask
   let n=0
@@ -9843,6 +9864,43 @@ function clipFlights58(eye){
   if(n!==m.count){flights58.push(m);m.count=n}
  }
 }
+// Classroom panels translate along the wall. Keep their local transforms
+// intact for wood grain, handles, gameplay and shadow passes. Clip trim
+// against the view using its union across all three mesh resolutions.
+const trims59=[],restore59=[],worldBox59=new T.Box3()
+for(const o of panels23)for(const m of o.depthParts46){
+ if(!m.isInstancedMesh||!m.userData.trim22)continue
+ const base=new T.Box3(),boxes=[],pose=new T.Matrix4()
+ for(const geo of [m.userData.trim22,cheapTrim22,cube]){
+  if(!geo.boundingBox)geo.computeBoundingBox()
+  base.union(geo.boundingBox)
+ }
+ for(let i=0;i<m.count;i++){
+  m.getMatrixAt(i,pose);boxes.push(base.clone().applyMatrix4(pose).expandByScalar(.004))
+ }
+ m.computeBoundingSphere()
+ m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ trims59.push({m,boxes})
+}
+function clipTrim59(eye){
+ for(const t of trims59){
+  const {m,boxes}=t
+  if(!m.parent.visible||!m.visible||m.geometry===cube)continue
+  let n=0,dirty=false
+  for(let i=0;i<boxes.length;i++){
+   const b=boxes[i]
+   worldBox59.copy(b).translate(m.parent.position)
+   if(!clip25.intersectsBox(worldBox59)||occluded25(worldBox59.min,worldBox59.max,eye))continue
+   if(n!==i){
+    boxes[i]=boxes[n];boxes[n]=b
+    swap44(m.instanceMatrix.array,i,n,16);dirty=true
+   }
+   n++
+  }
+  if(dirty)m.instanceMatrix.needsUpdate=true
+  if(n!==m.count){restore59.push(t);m.count=n}
+ }
+}
 function world25(){
  cam.updateMatrixWorld()
  clip25.setFromProjectionMatrix(vp25.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
@@ -9888,12 +9946,13 @@ function world25(){
  doorCull41(cam.position,clip25,hidden25)
  const mask=cam.layers.mask,clear=gl.autoClear,bg=scene.background
  try{
+  clipTrim59(cam.position)
   if(!wash37)clipFlights58(cam.position)
   filter53()
   pack46(false)
-  // Prime opaque depth even during a chase. The fragment shader for aged
-  // surfaces otherwise runs behind nearby walls before their color is drawn.
-  {
+  // Keep the hardware depth prepass. Avoid replaying the same wall meshes
+  // on a software renderer in the small washroom or during a sprint.
+  if(!cpu6||(!wash37&&!breach&&!pressure54)){
    cam.layers.set(9);scene.overrideMaterial=shell25
    gl.render(scene,cam)
    cam.layers.mask=mask;scene.overrideMaterial=null
@@ -9904,6 +9963,8 @@ function world25(){
   unpack46()
   for(const m of flights58)m.count=m.userData.flight58.length
   flights58.length=0
+  for(const t of restore59)t.m.count=t.boxes.length
+  restore59.length=0
   for(const m of hidden25)m.visible=true
   hidden25.length=0
   gl.autoClear=clear;scene.background=bg;cam.layers.mask=mask;scene.overrideMaterial=null
