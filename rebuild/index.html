@@ -10394,8 +10394,13 @@ const gallery64=(()=>{
    }
   }
   const mask65=sculpt65(face,exterior?5:art?7:1)
+  if(art){
+   oval(hair,0,.137,-.018,.143,.076,.133)
+   for(const side of [-1,1])for(let j=0;j<9;j++)
+    oval(j%2?0x211b1b:hair,side*(.032+j*.011),.146-j*.008,.077-j*.003,.024,.056,.022,side*(1.14-j*.074))
+  }
   for(const a of [-1,1]){
-   for(let j=0;j<8;j++)oval(hair,a*(.117+j*.006),.018-.012*j,.075-j*.017,.018,.18+.024*Math.sin(j*5),.033,a*.11)
+   for(let j=0;j<8;j++)oval(hair,a*(.117+j*.006),(art?-.032:.018)-.012*j,.075-j*.017,.018,(art?.148:.18)+.024*Math.sin(j*5),.033,a*(art?.28:.11))
    for(let k=0;k<9;k++){
     const sway=Math.sin(k*4.7+a)
     oval(k%2?0x201b1b:0x121012,a*(.098+k*.007),-.115-.021*sway,.11-k*.016,.007,.153+.087*(.5+.5*sway),.011,a*(.016+.075*sway))
