@@ -500,7 +500,7 @@ const rooms=[
  {floor:4,id:3,title:'폐쇄 방송실',who:'은서',line:'그 애를 똑바로 보면 멈춰요. 등 돌리지 마요.'}
 ]
 const special=id=>rooms.find(r=>r.floor===level&&r.id===id)
-const roomId=i=>special(i)?.title||level+'0'+i+'호'
+const roomId=i=>level===4&&i===6?'미술실':special(i)?.title||level+'0'+i+'호'
 let unlocked=false,gate=0
 let mask=15
 const seatMap=Array.from({length:4},()=>[])
@@ -10503,6 +10503,111 @@ function pianoKey63(){
   o.connect(g).connect(pan);o.start(t);o.stop(t+life)
  }
 }
+// Re-arm only after a full exit. Roll once per visit, never per frame.
+function visit64(){
+ let latched=false,cue=Infinity,next=0
+ return (inside,away)=>{
+  if(away){latched=false;cue=Infinity}
+  if(!inside||refuge)return -1
+  if(!latched){
+   latched=true
+   if(elapsed>=next&&Math.random()<.68){
+    cue=elapsed+.28+Math.random()*1.55
+    next=elapsed+19
+   }
+  }
+  return elapsed-cue
+ }
+}
+const gallery64=(()=>{
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=640
+ const c=canvas.getContext('2d')
+ c.fillStyle='#574030';c.fillRect(0,0,512,640)
+ c.fillStyle='#bea982';c.fillRect(13,13,486,614)
+ c.fillStyle='#89806b';c.fillRect(32,32,448,576)
+ function dab(u,v,w,h,color){
+  c.fillStyle=color;c.beginPath();c.ellipse(u,v,w,h,0,0,Math.PI*2);c.fill()
+ }
+ dab(254,533,185,72,'#322d2b');c.fillRect(69,533,370,75)
+ dab(256,329,125,217,'#231d1b');dab(256,310,90,127,'#aaa08a')
+ for(const a of [-1,1]){
+  dab(256+a*39,301,23,13,'#372d29')
+  c.fillStyle='#594137';c.fillRect(255+a*39,311,4,66)
+ }
+ dab(256,378,19,6,'#552d25')
+ for(let i=0;i<4300;i++){
+  c.fillStyle=i%2?'#32262121':'#dbcba51c'
+  c.fillRect(32+i*173%438,32+(i*71+i*i)%546,1+i%7,3+i%26)
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ const portrait=new T.Mesh(new T.PlaneGeometry(1.35,1.68),new T.MeshStandardMaterial({map,roughness:1}))
+ portrait.position.set(21.9,1.79,-23.48);scene.add(portrait)
+ const sphere=new T.SphereGeometry(1,16,12)
+ function make(art){
+  const root=new T.Group(),face=new T.Group(),visit=visit64()
+  scene.add(root);root.add(face);root.visible=false
+  root.name=art?'Canvas64':'Sink64'
+  const parts=[],m=new T.Object3D()
+  function oval(color,a,b,d,w,h,l,rz=0){
+   m.position.set(a,b,d);m.scale.set(w,h,l);m.rotation.z=rz;m.updateMatrix()
+   parts.push([m.matrix.clone(),new T.Color(color)])
+  }
+  const skin=art?0xb5a287:0x9fa59c,hair=0x171317
+  oval(hair,0,.015,-.04,.167,.216,.137)
+  oval(skin,0,0,0,.126,.175,.124)
+  oval(skin,0,-.02,.12,.016,.04,.021)
+  oval(0x382021,0,-.09,.106,.036,.058,.016)
+  oval(0x0d080a,0,-.091,.116,.027,.047,.011)
+  for(const a of [-1,1]){
+   oval(0x292027,a*.052,.023,.112,.039,.025,.014,a*.16)
+   oval(0xdad5c6,a*.052,.023,.127,.006,.006,.005)
+   oval(0x5a3430,a*.055,-.019,.111,.005,.046,.006)
+   for(let j=0;j<8;j++)oval(hair,a*(.117+j*.006),.018-.012*j,.075-j*.017,.018,.18+.024*Math.sin(j*5),.033,a*.11)
+   oval(skin,a*.224,-.142,.039,.053,.077,.027)
+   for(let j=-2;j<=2;j++)oval(skin,a*(.222+.022*j),-.05+.011*Math.cos(j),.044,.009,.069-.008*Math.abs(j),.011,-a*j*.12)
+  }
+  const mesh=new T.InstancedMesh(sphere,new T.MeshStandardMaterial({roughness:.86,emissive:0x070606}),parts.length)
+  parts.forEach(([mat,col],i)=>{mesh.setMatrixAt(i,mat);mesh.setColorAt(i,col)})
+  face.add(mesh)
+  let sounded=false,delay=0,life=0
+  return ()=>{
+   const a=x-(art?16:0),b=z+(art?18:9)
+   const floor=level===(art?4:2)
+   if(art)portrait.visible=floor
+   const t=visit(floor&&a>2.12&&a<9.9&&b> -5.95&&b<2.96,!floor||a<1.7||b< -6.4||b>3.4)
+   root.visible=false
+   if(t<0){sounded=false;return}
+   if(!sounded){
+    sounded=true;delay=.77+Math.random()*1.23;life=4+Math.random()*3
+    root.position.set(art?21.9:3.47,art?1.79:.824,art?-23.46:-11.55)
+    if(art){
+     for(let i=0;i<6;i++)hit(1100+350*Math.sin(i),.035,.28,i*.115,.15)
+    }else if(ac?.state==='running'){
+     for(const d of [0,.22,.31]){
+      hit(3600,.04,.075,d,-.18)
+      for(const hz of [1383,2324,3628]){
+       const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+d
+       o.frequency.value=hz*(1-d*.25);g.gain.setValueAtTime(.009,at)
+       g.gain.exponentialRampToValueAtTime(.00001,at+.66)
+       o.connect(g).connect(ac.destination);o.start(at);o.stop(at+.68)
+      }
+     }
+    }
+   }
+   const age=t-delay
+   if(age<0||age>life)return
+   root.visible=true
+   const u=T.MathUtils.smoothstep(age,0,art?1.85:1.32)*(1-T.MathUtils.smoothstep(age,life-.34,life))
+   const look=Math.atan2(x-root.position.x,z-root.position.z)
+   face.position.set(0,art?0:-.24+.56*u,art?.44*u:0)
+   face.scale.set(art?1.75:1,art?1.75:1,art?.025+1.6*u:1)
+   face.rotation.set(.12*(1-u),art?T.MathUtils.clamp(look,-.9,.9)*u:look,.38*u*Math.sin(age*1.7),'YXZ')
+  }
+ }
+ const lab=make(false),art=make(true)
+ return ()=>{lab();art()}
+})()
+
 const pianist63=(()=>{
  const root=new T.Group(),head=new T.Group(),arms=new T.Group()
  root.name='MusicRoom-Pianist';root.position.set(21.9,0,-10.43)
@@ -10551,20 +10656,13 @@ const pianist63=(()=>{
   o(0x26131a,0,.064,-.118,.022,.036,.012)
   o(skin,0,.107,-.126,.013,.027,.018)
  })
- let start=-1,turn=0,spent=false
+ const visit=visit64()
+ let turn=0,sounded=false,delay=0
  return dt=>{
-  const inside=level===3&&x>18.12&&x<25.84&&z> -14.9&&z< -6.1
-  if(!inside){
-   root.visible=false;start=-1
-   if(level!==3||x<17.6||z< -15.4||z> -5.6)spent=false
-   return
-  }
-  if(start<0){
-   if(spent||refuge)return
-   spent=true;start=elapsed;turn=0;pianoKey63()
-  }
-  const age=elapsed-start
-  root.visible=age>=1.55&&age<11
+  const age=visit(level===3&&x>18.12&&x<25.84&&z> -14.9&&z< -6.1,level!==3||x<17.6||z< -15.4||z> -5.6)
+  if(age<0){root.visible=false;sounded=false;return}
+  if(!sounded){sounded=true;turn=0;delay=1+Math.random()*1.4;pianoKey63()}
+  root.visible=age>=delay&&age<11
   if(!root.visible)return
   if(age>3.6||Math.hypot(x-21.9,z+10.43)<2.35)turn=Math.min(1,turn+dt*.71)
   const u=T.MathUtils.smoothstep(turn,0,1)
@@ -10663,7 +10761,7 @@ function frame(now){
  else if(nightMode&&!refuge&&$('count').textContent==='숨을 죽이세요.')progress()
  const t=now*.001%8.7
  pulse.value=1-.79*Math.exp(-Math.pow((t-3.2)*13,2))-.56*Math.exp(-Math.pow((t-3.51)*22,2))
- pianist63(dt);updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();render41(dt);submit23()
+ gallery64();pianist63(dt);updateClassroomVisibility();distance6();leaks6();scene.updateMatrixWorld();render41(dt);submit23()
 }
 }
 load()
