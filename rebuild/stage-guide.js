@@ -30,7 +30,7 @@
   function build(){
     const el=document.createElement('section');
     el.id='omsStageGuide';el.hidden=true;el.setAttribute('aria-label','스테이지 1 게임 방법');
-    el.innerHTML='<div class="sg-top"><span>STAGE 01 · 본관 수색</span><span>게임 방법</span></div><div class="sg-content"><div class="sg-visual"><img class="sg-image" alt=""><span class="sg-image-label"></span></div><div class="sg-copy"><div class="sg-progress"><span class="sg-position" aria-live="polite"></span><div class="sg-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><h2 class="sg-title" tabindex="-1"></h2><p class="sg-body"></p><div class="sg-controls"></div></div></div><div class="sg-bottom"><button type="button" class="sg-skip">건너뛰기</button><div class="sg-actions"><button type="button" class="sg-prev">이전</button><button type="button" class="sg-next">다음</button></div></div>';
+    el.innerHTML='<div class="sg-top"><span>STAGE 01 · 본관 수색</span><span>게임 방법</span></div><div class="sg-content"><div class="sg-visual"><img class="sg-image" alt=""><span class="sg-image-label"></span></div><div class="sg-copy"><div class="sg-progress"><span class="sg-position" aria-live="polite"></span><div class="sg-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><h2 id="sgTitle60" class="sg-title" tabindex="-1"></h2><p class="sg-body"></p><div class="sg-controls"></div></div></div><div class="sg-bottom"><button type="button" class="sg-skip">건너뛰기</button><div class="sg-actions"><button type="button" class="sg-prev">이전</button><button type="button" class="sg-next">다음</button></div></div>';
     el.querySelector('.sg-prev').onclick=()=>go(index-1,true);
     el.querySelector('.sg-next').onclick=()=>go(index+1,true);
     el.querySelector('.sg-skip').onclick=()=>go(stages.length-1,true);
@@ -65,13 +65,13 @@
     root.querySelector('.sg-prev').disabled=index===0;
     root.querySelector('.sg-next').hidden=last;root.querySelector('.sg-skip').hidden=last;
     resume.hidden=!last;setReady(ready);
-    if(focus)root.querySelector('.sg-title').focus({preventScroll:true});
+    if(focus){sheet.scrollTop=0;root.querySelector('.sg-title').focus({preventScroll:true});}
     preload(index+1);
   }
   function show(target,touch,button){
     sheet=target;resume=button;mobile=!!touch;ready=false;index=0;
     if(!root)root=build();
-    sheet.classList.add('stageGuide');root.hidden=false;
+    sheet.classList.add('stageGuide');sheet.setAttribute('aria-labelledby','sgTitle60');root.hidden=false;
     if(menu)menu.hidden=true;
     root.querySelector('.sg-actions').append(resume);
     go(0,true);
@@ -80,7 +80,7 @@
     if(!root||root.hidden)return;
     root.hidden=true;resume.hidden=false;resume.disabled=false;
     sheet.querySelector('.brief').append(resume);
-    sheet.classList.remove('stageGuide');
+    sheet.classList.remove('stageGuide');sheet.setAttribute('aria-labelledby','title5');
   }
   window.OMSStageGuide=Object.freeze({opening,show,close,setReady,active:()=>!!root&&!root.hidden});
 })();
