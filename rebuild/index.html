@@ -5527,6 +5527,11 @@ function nextHall26(allowCrawl=false,lowSpace=false){
  return lastHall26
 }
 const skins24=[]
+function skinForActor(tile){
+ // An encounter can borrow a face from any floor before the player visits it.
+ if(nightMode&&!skins24[tile])ensurePatrolActor(tile)
+ return skins24[tile]
+}
 const neutralFaces23=[]
 // The four reliefs keep their original atlas registration. A separate
 // expression per student survives the transition from pursuit to contact.
@@ -7010,13 +7015,13 @@ function buildStudent(profile,index){
  function choose24(id){
   root.userData.identity24=identity24=id
   skull24.value.fromArray(skulls24[id]);twitch24.value.set(0,0,0,0)
-  const tile=id>>2,source=skins24[tile]
+  const tile=id>>2,source=skinForActor(tile)
   tileId24.value=tile
   face.geometry=source.geo;face.updateMorphTargets()
   sockets16.value.copy(source.sockets)
  }
  const original39=jacket.geometry
- if(!profile.helper)profile.prepare39=id=>form39(id,original39,skins24[hallStyles26[id].face>>2].geo)
+ if(!profile.helper)profile.prepare39=id=>form39(id,original39,skinForActor(hallStyles26[id].face>>2).geo)
  let active41=null,crawl41=false,drag41=0,palm41=0
  const nodes41=[]
  hips.traverse(m=>nodes41.push(m))
@@ -7167,7 +7172,7 @@ function buildStudent(profile,index){
  if(!profile.helper)profile.warm40=()=>{
   const list=[]
   for(const form of forms39)list.push(new T.Mesh(form.face,face.material),new T.Mesh(form.coat,jacket.material))
-  list.push(new T.Mesh(prepareTall40(skins24[hallStyles26[8].face>>2].geo),face.material))
+  list.push(new T.Mesh(prepareTall40(skinForActor(hallStyles26[8].face>>2).geo),face.material))
   return list
  }
  profile.build41=id=>{applyHall26(id);clearHall26();choose24(index*4)}
